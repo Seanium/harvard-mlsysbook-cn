@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol II · 第 14 章：鲁棒 AI 系统——对抗防御、OOD 检测与不确定性量化 · 交互精学版 · Harvard MLSysBook</title>
+  <meta name="description" content="对抗样本、分布偏移监测、校准与高可靠场景下的降级兜底机制" />
+  <link rel="stylesheet" href="../../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>交互精学版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="./" class="active">交互精学版</a>
+        <a href="../../vol2-14-robust-ai/" class="">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link active" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V2·C14 · 交互精学版</div>
+        <h1 class="chapter-title">Vol II · 第 14 章：鲁棒 AI 系统——对抗防御、OOD 检测与不确定性量化</h1>
+        <p class="chapter-subtitle">对抗样本、分布偏移监测、校准与高可靠场景下的降级兜底机制</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../../vol2-14-robust-ai/">切换至完整译文版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/cover_robust_ai_blueprint_labeled.webp" alt="鲁棒 AI 系统架构蓝图" loading="lazy" /><figcaption>鲁棒 AI 系统架构蓝图</figcaption></figure>
+<h2 id="本章系统视图为什么常规可用性监控对-ml-静默失效失明">本章系统视图：为什么常规可用性监控对 ML 静默失效失明？</h2>
+<p>传统分布式系统默认“进程存活、HTTP 200 返回、P99 延迟达标”即代表服务健康；而在机器学习机群（Fleet）中，<strong>静默失效（Silent Failure）</strong>打破了这一前提——模型可以在计算零异常、硬件探针全绿的前提下，持续向生产决策输送统计失效或被恶意操纵的预测。</p>
+<p>从规模化 ML 系统的 <strong>$C^3$ 三维框架</strong>与<strong>机群法则（Fleet Law）</strong>切入，鲁棒 AI 绝不是事后外挂的监控插件，而是一项必须在<strong>计算（Compute）</strong>、<strong>通信（Communication）</strong>与<strong>协调（Coordination）</strong>三轴显式付费的架构约束：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">鲁棒性机制</th>
+<th style="text-align:left">所在生命周期</th>
+<th style="text-align:left">主要成本落点（$C^3$ / Fleet Law）</th>
+<th style="text-align:left">核心系统收益</th>
+<th style="text-align:left">典型工程瓶颈</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>多步 PGD 对抗训练</strong></td>
+<td style="text-align:left">训练期</td>
+<td style="text-align:left">计算轴：$T_{\text{compute}}$ 放大 $(K+1)\times$</td>
+<td style="text-align:left">提升指定范数球内经验鲁棒准确率</td>
+<td style="text-align:left">训练算力暴增 + 干净准确率下降（Robustness Tax）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>拜占庭鲁棒聚合（Krum / 中位数）</strong></td>
+<td style="text-align:left">分布式/联邦训练</td>
+<td style="text-align:left">通信轴：$T_{\text{comm}}(N)$ 由 AllReduce 退化为 Gather</td>
+<td style="text-align:left">容忍有界比例恶意/损坏节点梯度</td>
+<td style="text-align:left">中心聚合带宽墙 + 非 i.i.d. 客户端误杀</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>随机平滑认证 / LLM 自一致性</strong></td>
+<td style="text-align:left">在线推理期</td>
+<td style="text-align:left">计算轴：前向或 Decode 算力/访存带宽放大 $k\times$</td>
+<td style="text-align:left">给出 $\ell_2$ 数学认证半径或生成不确定性信号</td>
+<td style="text-align:left">尾延迟（P99）违约，需转异步审计或分级路由</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>特征漂移监控（PSI / KS / MMD）</strong></td>
+<td style="text-align:left">运维观测期</td>
+<td style="text-align:left">计算 + 通信：本地草图计算或跨机样本回传</td>
+<td style="text-align:left">在业务指标恶化前预警输入分布迁移</td>
+<td style="text-align:left">纯概念漂移下完全静默；高维核检验 $\mathcal{O}(n^2)$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>选择性预测 / 共形路由 / 输出护栏</strong></td>
+<td style="text-align:left">在线服务期</td>
+<td style="text-align:left">计算 + 通信 + 协调：路由与兜底池容量</td>
+<td style="text-align:left">将高风险请求转交强模型、安全默认态或人工</td>
+<td style="text-align:left">兜底队列容量不足引发雪崩；偏移破坏可交换性</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>权重范围校验 / 金丝雀 / 跨副本比对</strong></td>
+<td style="text-align:left">运行时基础设施</td>
+<td style="text-align:left">计算 + 通信 + 协调：探针与共识剔除</td>
+<td style="text-align:left">拦截逃逸 NaN/Inf 的 SDC 与流水线伪装故障</td>
+<td style="text-align:left">全量双算成本翻倍，需抽样 Check-and-Verify</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>核心架构定律：鲁棒性 = 显式运行包络 + 行为级证据 + 有界兜底容量</strong></p>
+<p>复制 1,000 个健康推理副本无法消除所有副本共享的决策边界漏洞、伪相关捷径或依赖库 Bug。任何面向生产的鲁棒性声明都必须同时回答三个工程问题：</p>
+<ol>
+<li><strong>针对哪一类偏移、攻击权限或故障面？</strong>（超出声明包络的测试通过率无效）</li>
+<li><strong>检测信号如何区分真实病因与系统伪装？</strong>（先诊断，再触发重训或防御）</li>
+<li><strong>被检测拦截或拒识的流量由哪条有界路径承接？</strong>（必须核算兜底队列吞吐与延迟预算）</li>
+</ol>
+</div>
+<h2 id="1-静默失效现实事故与统一框架的数学底座">1. 静默失效、现实事故与统一框架的数学底座</h2>
+<h3 id="11-干净准确率与几何鲁棒性裕度的本质分野">1.1 干净准确率与几何鲁棒性裕度的本质分野</h3>
+<p>标准泛化度量的是同分布（i.i.d.）留出集上的平均正确率；鲁棒性则度量决策边界与数据点之间的<strong>鲁棒性裕度（Robustness Margin）</strong>——即输入扰动、量化截断误差或硬件数值噪声在翻转预测前所能被吸收的最大幅度。</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/clean-vs-robust-classification.svg" alt="干净预测与扰动鲁棒性对比：相同干净准确率的两条边界在固定扰动球下的抗翻转能力截然不同" loading="lazy" /><figcaption>干净预测与扰动鲁棒性对比：相同干净准确率的两条边界在固定扰动球下的抗翻转能力截然不同</figcaption></figure>
+<p>如上图所示，决策边界 A 与 B 在干净样本上取得完全相同的 100% 准确率，但边界 B 切入样本 $x_+$ 的允许扰动球内，使其鲁棒性裕度小于攻击半径。在生产部署中，<strong>INT8/FP8 量化、非结构化剪枝与知识蒸馏</strong>虽可能保住干净集 Top-1 准确率，却极易在无形中压缩这一裕度——因此模型压缩产物绝不能直接继承未压缩原模型的鲁棒性认证。</p>
+<h3 id="12-从真实事故看跨三层部署的失效耦合">1.2 从真实事故看跨三层部署的失效耦合</h3>
+<p>真实世界生产事故揭示了不同部署层级在<strong>时间边界与状态可逆性</strong>上的结构差异：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">部署层级</th>
+<th style="text-align:left">代表性事故</th>
+<th style="text-align:left">暴露支柱与机理</th>
+<th style="text-align:left">可逆性与系统约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>云端机群</strong></td>
+<td style="text-align:left">2015 Google Photos 切片误标；2017 AWS S3 级联宕机；大规模 CPU SDC 解压丢文件</td>
+<td style="text-align:left">总体准确率掩盖高危人群切片失效；硬件静默损坏沿 AllReduce 污染全部训练副本与检查点</td>
+<td style="text-align:left">训练可回滚至干净 Checkpoint，但需先定位污染边界并建立切片级行为门禁</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>边缘自主系统</strong></td>
+<td style="text-align:left">2016 Tesla Autopilot 撞半挂车；2018 Uber 坦佩行人事故（5.6s 探测→类别反复跳变清空轨迹→1.2s 识险→抑制 1s）</td>
+<td style="text-align:left">超出验证包络无自知；跨帧分类抖动瓦解下游跟踪器与人类接管窗口</td>
+<td style="text-align:left">物理动作一旦发出不可撤回，远程云端兜底超期，必须依赖本地传感器级兜底冗余</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>安全攸关嵌入式</strong></td>
+<td style="text-align:left">1999 NASA 火星极地着陆器虚假触地关机；2015 波音 787 连续通电 248 天全机 AC 失电</td>
+<td style="text-align:left">传感器假信号触发不可逆控制；长时运行累积状态触发测试期未覆盖的失效保护（Failsafe）</td>
+<td style="text-align:left">严格受控于 ISO 26262 ASIL 等功能安全论证，无法通过穷举输入证明安全</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="13-机群规模下的共享状态与静默错误放大推导">1.3 机群规模下的共享状态与静默错误放大推导</h3>
+<p>在分布式训练中，AllReduce 将单点局部数值损坏瞬间广播为全局权重污染：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/vol2_robust_ai_margin_001.svg" alt="AllReduce 单点梯度损坏扩散至全部训练副本" loading="lazy" /><figcaption>AllReduce 单点梯度损坏扩散至全部训练副本</figcaption></figure>
+<p>更进一步，以 175B 稠密 Transformer（FP16/BF16 推理仅权重即占 $175 \times 10^9 \times 2\text{ B} = 350\text{ GB}$，超出单卡 A100/H100 的 $80\text{ GB}$ HBM 容量）为例，必须经由张量并行（TP）与流水线并行（PP）切分跨多卡常驻。串联可靠性模型给出：</p>
+<p>\[
+R_{\text{system}}(t) = e^{-N_{\text{series}}\lambda t}
+\]</p>
+<p>而针对硬件静默数据损坏（SDC），若单卡在给定时间窗口内的残留静默错误概率为 $p$，则 $N$ 卡机群中<strong>至少出现一次静默错误</strong>的概率为：</p>
+<p>\[
+\Pr(\ge 1) = 1 - (1 - p)^N \approx 1 - e^{-Np} \quad (\text{当 } p \ll 1)
+\]</p>
+<p><strong>工程量级直觉</strong>：假设单卡每日静默损坏率仅为 $p = 10^{-4}$（单机运行 27 年才遇一次），当机群扩展至 $N = 16{,}384$ 卡时，$Np \approx 1.64$，全机群每日至少发生一次静默损坏的概率飙升至 $1 - e^{-1.64} \approx 80.6\%$！这直接将单机硬件问题转化为机群级的<strong>协调难题</strong>：运维平面必须持续产出行为证据以共识裁定哪些副本与检查点可信。</p>
+<h3 id="14-鲁棒性三大支柱与横切故障底座">1.4 鲁棒性三大支柱与横切故障底座</h3>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/robustness-taxonomy.svg" alt="鲁棒性分类体系与流水线防御墙映射" loading="lazy" /><figcaption>鲁棒性分类体系与流水线防御墙映射</figcaption></figure>
+<p>三大支柱（环境偏移、输入级攻击、系统级故障）加上横切底部的软件/流水线缺陷，共享<strong>检测 → 优雅降级 → 自适应响应</strong>的控制闭环。同时，评估体系必须在三大支柱之外单独切出<strong>单请求胜任力（Per-Request Competence）</strong>行，构成五维不可互代的鲁棒性评估矩阵（自然偏移、单请求胜任力、对抗操纵、数据投毒、系统故障）。</p>
+<h2 id="2-环境偏移漂移统计与单请求胜任力工程">2. 环境偏移、漂移统计与单请求胜任力工程</h2>
+<h3 id="21-三类分布偏移的概率分解与数学修复边界">2.1 三类分布偏移的概率分解与数学修复边界</h3>
+<p>联合分布 $p(x, y)$ 存在两种等价因式分解：$p(x, y) = p(y\mid x)p(x) = p(x\mid y)p(y)$。三种偏移精确对应不同因子的变动：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/shift-types.svg" alt="协变量偏移、标签偏移与概念漂移的几何与统计对比" loading="lazy" /><figcaption>协变量偏移、标签偏移与概念漂移的几何与统计对比</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">偏移类型</th>
+<th style="text-align:center">变化项</th>
+<th style="text-align:center">不变项</th>
+<th style="text-align:center">特征监控是否可见？</th>
+<th style="text-align:left">数学修复手段与成立前提</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>协变量偏移（Covariate Shift）</strong></td>
+<td style="text-align:center">$p(x)$</td>
+<td style="text-align:center">$p(y\mid x)$</td>
+<td style="text-align:center"><strong>可见</strong>（PSI/KL/KS/MMD 触发）</td>
+<td style="text-align:left"><strong>重要性加权</strong>：目标期望损失 $\mathbb{E}_{p_{\text{dep}}}[\mathcal{L}] = \mathbb{E}_{p_{\text{tr}}}\!\left[\frac{p_{\text{dep}}(x)}{p_{\text{tr}}(x)}\mathcal{L}\right]$；前提是训练集对新区域具正支撑覆盖</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>标签偏移（Label Shift）</strong></td>
+<td style="text-align:center">$p(y)$</td>
+<td style="text-align:center">$p(x\mid y)$</td>
+<td style="text-align:center"><strong>间接可见</strong>（$p(x)=\sum_y p(x\mid y)p(y)$ 随先验混合变）</td>
+<td style="text-align:left"><strong>混淆矩阵求逆（BBSE）+ 贝叶斯重校准</strong>：无需重训！由 $\hat{\boldsymbol{\mu}}_{\hat{y}}^{\text{dep}} = \mathbf{C}\hat{\boldsymbol{\pi}}_y^{\text{dep}}$ 解出新先验，再按 $p_{\text{dep}}(y\mid x) \propto \frac{p_{\text{dep}}(y)}{p_{\text{tr}}(y)}p_{\text{tr}}(y\mid x)$ 归一化</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>概念漂移（Concept Drift）</strong></td>
+<td style="text-align:center">$p(y\mid x)$</td>
+<td style="text-align:center">$p(x)$ 可完全不变</td>
+<td style="text-align:center"><strong>可能完全静默！</strong></td>
+<td style="text-align:left">必须引入近期真实结果标签重训或增量适配（如窗口自适应、集成切换），无法仅靠重加权修复</td>
+</tr>
+</tbody>
+</table></div>
+<p>另外两项深层失效机理值得架构师高度警惕：</p>
+<ol>
+<li><strong>表演性反馈（Performative Shift）</strong>：在风控、推荐与定价系统中，模型输出 $f_t(x)$ 直接改变下一时刻的输入分布 $p_{t+1}(x) = g(p_t(x), f_t(x))$，导致离线静态验证迅速过期。</li>
+<li><strong>经验风险最小化（ERM）的伪相关捷径</strong>：即便 $p(y\mid x)$ 客观未变，模型若依赖训练期高相关非因果特征（如草地背景识别奶牛），协变量偏移就会瞬间引爆泛化坍塌。<strong>Group DRO</strong> 将训练目标改写为 $\min_\theta \max_{g \in \mathcal{G}} \mathbb{E}_{(x,y)\sim P_g}[\mathcal{L}(f_\theta(x), y)]$，以牺牲部分平均损失换取最坏已知群体下界。即便在严格复刻流程重建的 <strong>ImageNet-V2</strong> 上，212 个主流视觉模型 Top-1 准确率也全线下跌 7–14 个百分点（中位数 12 个百分点），印证了离线留出集只是线上表现的乐观上界。</li>
+</ol>
+<h3 id="22-漂移统计量的数学性质与算力选型">2.2 漂移统计量的数学性质与算力选型</h3>
+<p>生产监控必须在<strong>检测维度（单变量 vs 联合分布）</strong>、<strong>数学性质</strong>与<strong>计算复杂度</strong>之间分层编排：</p>
+<ol>
+<li>
+<p><strong>PSI（群体稳定性指标）</strong>：
+\[
+   \text{PSI} = \sum_{b=1}^{n_{\text{bins}}} (A_b - E_b)\ln\!\left(\frac{A_b}{E_b}\right) = \mathcal{D}_{\text{KL}}(A \lVert E) + \mathcal{D}_{\text{KL}}(E \lVert A)
+   \]
+其本质正是对称化的 Jeffreys 散度。因为函数 $\ln(\cdot)$ 单调递增，总有 $(A_b - E_b)\ln(A_b/E_b) \ge 0$，既保证非负对称，又能逐箱分解定位偏移切片（如欺诈算例中总 PSI 仅 $0.065$，但“Other”国家分箱独占 $0.0470$）。<strong>工程红线</strong>：必须锁定基线分箱边界与平滑常数 $\epsilon_{\text{smooth}}$；版本化切换参考基线后 PSI 骤降只反映基准变更，绝非模型恢复证据。</p>
+</li>
+<li>
+<p><strong>KL 散度与 JS 散度</strong>：连续分布的高斯近似拥有零迭代闭式解：
+\[
+   \mathcal{D}_{\text{KL}}(\mathcal{N}(\mu_0, \sigma_0^2) \lVert \mathcal{N}(\mu_t, \sigma_t^2)) = \ln\frac{\sigma_t}{\sigma_0} + \frac{\sigma_0^2 + (\mu_0 - \mu_t)^2}{2\sigma_t^2} - \frac{1}{2}
+   \]
+JS 散度将其对称化并严格压缩至 $[0, \ln 2] \approx [0, 0.693]$。无参核密度估计（KDE）与联合分布 <strong>RBF-MMD</strong> 的直接评估开销均为 $\mathcal{O}(n^2)$。</p>
+</li>
+<li>
+<p><strong>假设检验与多重比较控制</strong>：</p>
+<ul>
+<li>双样本 KS 检验计算量仅为排序主导的 $\mathcal{O}(n\log n)$，临界值 $\mathcal{D}_{\text{KS}} > c(\alpha_{\text{sig}})\sqrt{\frac{n+m}{nm}}$，其中渐近系数 $c(\alpha_{\text{sig}}) = \sqrt{-\frac{1}{2}\ln(\alpha_{\text{sig}}/2)}$（$\alpha=0.05$ 时约 $1.36$，$\alpha=0.01$ 时约 $1.63$）。</li>
+<li>同时监控 $N_{\text{tests}}$ 个特征时，<strong>Bonferroni 校正</strong>将单特征阈值收紧为 $\alpha_{\text{sig}}/N_{\text{tests}}$ 以控制族错误率；但面对大样本（如 $n=m=10{,}000$），极微小的无害偏移也会触发 $p < 0.001$，因此必须严格区分<strong>统计显著性（$p$ 值）</strong>与<strong>实践显著性（PSI/KL 效应量）</strong>。</li>
+</ul>
+</li>
+</ol>
+<p><strong>H100 级机群分层监控架构实践</strong>：按窗口对每个特征连续运行 $\mathcal{O}(n\log n)$ 的 $1{,}000$ 样本 KS/PSI 边缘监控，同时每小时在 $10{,}000$ 抽样窗口上执行一次 $\mathcal{O}(n^2)$ 的 RBF-MMD 联合分布检验（约 $150\text{ ms}$），兼顾全特征低开销覆盖与跨特征相关性偏移捕获。</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/robust_ai_psi_drift_knee.svg" alt="性能退化但特征 PSI 无偏移：边缘统计面板的经典盲区" loading="lazy" /><figcaption>性能退化但特征 PSI 无偏移：边缘统计面板的经典盲区</figcaption></figure>
+<p>配合<strong>三级重训练决策框架</strong>（L1 自动告警仅开排查工单 → L2 关联性能定位“有退化无漂移”等盲区 → L3 凭标签确认与影子评估放行模型更新），才能彻底杜绝误报驱动的无效重训与灾难性遗忘（在线更新时可用 EWC 惩罚历史关键权重变动或采用自适应集成）。</p>
+<h3 id="23-单请求胜任力风险覆盖率曲线与共形预测推导">2.3 单请求胜任力：风险—覆盖率曲线与共形预测推导</h3>
+<p>群体指标稳定时单条请求仍可能致命失效。单请求胜任力将<strong>概率校准（ECE / Temperature Scaling）</strong>、<strong>OOD 打分</strong>与<strong>选择性预测</strong>整合为显式路由契约：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/selective-prediction-routing.svg" alt="单请求胜任力路由门限与风险—覆盖率曲线" loading="lazy" /><figcaption>单请求胜任力路由门限与风险—覆盖率曲线</figcaption></figure>
+<p>令接受集合 $\mathcal{A}_\tau = \{x : \kappa(x) \ge \tau\}$，覆盖率 $C(\tau) = \Pr(x \in \mathcal{A}_\tau)$，选择性风险 $R(\tau) = \mathbb{E}[\mathcal{L}(f(x), y) \mid x \in \mathcal{A}_\tau]$。架构师在设定阈值 $\tau$ 时必须同步核算<strong>兜底队列容量方程</strong>：</p>
+<p>\[
+\lambda_{\text{fallback}}(\tau) = \lambda_{\text{total}} \cdot \big(1 - C(\tau)\big) \le \mu_{\text{fallback}} \cdot \rho_{\text{max}}
+\]</p>
+<p>其中 $\lambda_{\text{total}}$ 为总请求到达率，$\mu_{\text{fallback}}$ 为强模型池或人工审核队列的服务速率，$\rho_{\text{max}} < 1$ 为满足尾延迟 SLA 允许的最大利用率上限。任意提高 $\tau$ 都会直接将流量压向兜底池，若未同步扩容将引发排队雪崩。</p>
+<p><strong>Split Conformal Prediction（分裂共形预测）的有限样本覆盖证明直觉</strong>：
+给定与预测器独立的 $n_{\text{cal}}$ 条校准样本，计算真实标签的非一致性分数 $s_i = s(x_i, y_i)$ 并升序排列为 $s_{(1)} \le \dots \le s_{(n_{\text{cal}})}$。取秩索引 $k_\epsilon = \lceil(n_{\text{cal}}+1)(1-\epsilon)\rceil$（设 $1/(n_{\text{cal}}+1) \le \epsilon < 1$），令阈值 $\widehat{q}_{1-\epsilon} = s_{(k_\epsilon)}$。若新测试样本 $(x_{n_{\text{cal}}+1}, y_{n_{\text{cal}}+1})$ 与校准集满足<strong>可交换性（Exchangeability）</strong>，则这 $n_{\text{cal}}+1$ 个分数的任意排列等概率出现，新样本分数 $s_{n_{\text{cal}}+1}$ 排在前 $k_\epsilon$ 位的概率至少为：</p>
+<p>\[
+\Pr\!\left(y_{n_{\text{cal}}+1} \in \mathcal{C}(x_{n_{\text{cal}}+1})\right) = \Pr\!\left(s_{n_{\text{cal}}+1} \le s_{(k_\epsilon)}\right) \ge \frac{k_\epsilon}{n_{\text{cal}} + 1} = \frac{\lceil (n_{\text{cal}}+1)(1-\epsilon)\rceil}{n_{\text{cal}} + 1} \ge 1 - \epsilon
+\]</p>
+<p><strong>三条系统工程铁律</strong>：</p>
+<ol>
+<li>分子中的 $(n_{\text{cal}} + 1)$ 有限样本秩修正不可或缺；直接取经验 $1-\epsilon$ 分位数在中小校准集上会出现系统性欠覆盖。</li>
+<li>该保证是<strong>边缘覆盖（Marginal Coverage）</strong>，而非按输入点或稀缺人群切片的条件覆盖——长尾高风险亚群在全局达标时仍可能严重漏检。</li>
+<li>严禁对着同一校准集反复调优超参（会破坏可交换性与独立性）；预测集合平均尺寸 $|\mathcal{C}(x)|$ 是实时路由负载信号，但分布偏移可能在集合未变宽时静默击穿覆盖率，因此必须版本化校准快照并随回流标签按切片审计覆盖率。</li>
+</ol>
+<details class="problem-details"><summary>自测推导 1：共形预测秩修正与兜底队列容量联合核算</summary><div class="details-body"><p><strong>题目</strong>：某临床影像分诊模型使用 $n_{\text{cal}} = 999$ 条留出校准样本部署共形预测，目标误覆盖率 $\epsilon = 0.05$。线上总到达率 $\lambda_{\text{total}} = 200\text{ req/s}$，任何输出预测集大小 $|\mathcal{C}(x)| > 1$（不确定）的请求将路由至高级多模态大模型复核池。实测在 $\epsilon = 0.05$ 下有 $18\%$ 的请求满足 $|\mathcal{C}(x)| > 1$；复核池单副本吞吐为 $6\text{ req/s}$，要求排队利用率不超过 $\rho_{\text{max}} = 0.75$ 以保住 P99 延迟。</p>
+<ol>
+<li>计算精确秩索引 $k_\epsilon$ 与有限样本保证的覆盖率下界。</li>
+<li>至少需要部署多少个复核池副本？若业务方将目标覆盖率提升至 $99\%$（$\epsilon = 0.01$）导致模糊路由比例升至 $42\%$，且未同步扩容复核池，系统会发生什么物理现象？</li>
+</ol>
+<p><strong>参考推导</strong>：</p>
+<ol>
+<li>$k_\epsilon = \lceil(999 + 1)(1 - 0.05)\rceil = \lceil 1000 \times 0.95 \rceil = 950$，即取排序后第 $950$ 个校准非一致性分数 $s_{(950)}$ 作为阈值 $\widehat{q}_{0.95}$，有限样本边缘覆盖率下界严格满足 $\ge 950 / 1000 = 0.95$。</li>
+<li>兜底流到达率 $\lambda_{\text{fallback}} = 200 \times 0.18 = 36\text{ req/s}$。单副本在 $\rho_{\text{max}}=0.75$ 下有效承载力为 $6 \times 0.75 = 4.5\text{ req/s}$，所需最少副本数为 $\lceil 36 / 4.5 \rceil = 8$ 个副本。</li>
+<li>若 $\epsilon$ 收紧至 $0.01$ 导致导流率升至 $42\%$，则 $\lambda'_{\text{fallback}} = 200 \times 0.42 = 84\text{ req/s}$，远超 8 个副本的绝对最大总吞吐 $8 \times 6 = 48\text{ req/s}$（利用率 $\rho = 84/48 = 1.75 > 1$），复核池队列将无限发散，P99 延迟彻底雪崩并触发上游级联超时。</li>
+</ol>
+</div></details>
+<h2 id="3-对抗攻击几何机理与对抗防御成本定价">3. 对抗攻击几何机理与对抗防御成本定价</h2>
+<h3 id="31-高维线性累积效应与按权限划分的攻击面">3.1 高维线性累积效应与按权限划分的攻击面</h3>
+<p>深度网络脆弱的数学根源不必归咎于高度非线性——仅考察最简线性打分 $s(x) = \mathbf{w}^\top \mathbf{x}$，令对抗扰动为 $\boldsymbol{\delta} = \epsilon_{\text{adv}}\cdot\operatorname{sign}(\mathbf{w})$（满足 $\|\boldsymbol{\delta}\|_\infty = \epsilon_{\text{adv}}$），则打分净增量为：</p>
+<p>\[
+\Delta s = \mathbf{w}^\top \boldsymbol{\delta} = \epsilon_{\text{adv}} \sum_{i=1}^{d} |w_i| = \epsilon_{\text{adv}}\|\mathbf{w}\|_1 \approx \epsilon_{\text{adv}} \cdot d \cdot \bar{w}
+\]</p>
+<p>即使单像素改动幅度 $\epsilon_{\text{adv}} = 0.007$ 肉眼不可见，在 $d \sim 10^5$ 的图像高维空间中，维度线性累加仍能轻易将输出推向高置信度错误区域（如下方 GoogLeNet 熊猫误判为长臂猿，置信度反升至 99.3%）。</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/adversarial_googlenet.png" alt="GoogLeNet 对抗扰动实例：ε=0.007 的不可察觉梯度符号扰动触发 99.3% 置信度的误分类" loading="lazy" /><figcaption>GoogLeNet 对抗扰动实例：ε=0.007 的不可察觉梯度符号扰动触发 99.3% 置信度的误分类</figcaption></figure>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/gradient-attack.svg" alt="FGSM 在 l_∞ 超立方体顶点跨越决策边界的几何机制" loading="lazy" /><figcaption>FGSM 在 l_∞ 超立方体顶点跨越决策边界的几何机制</figcaption></figure>
+<p>按攻击者访问能力划分，四类攻击暴露了截然不同的系统边界：</p>
+<ul>
+<li><strong>白盒梯度类</strong>：FGSM 单步直奔 $\ell_\infty$ 立方体顶点；PGD 多步迭代投影逼近内层极大值；JSMA 借雅可比显著图做稀疏攻击。</li>
+<li><strong>约束优化类</strong>：C&amp;W 联合优化最小范数扰动与错误置信度，曾直接击穿依赖梯度掩蔽的防御性蒸馏；DeepFool 局部线性化逼近最近边界；EAD 结合 $\ell_1+\ell_2$ 生成稀疏局部扰动。</li>
+<li><strong>黑盒迁移与查询类</strong>：代理模型迁移利用决策边界相似性绕过闭源壁垒（下图），边界攻击则通过高频硬标签查询沿边界逼近，迫使防御侧引入查询配额、速率限制与集成对抗训练。</li>
+<li><strong>物理世界攻击</strong>：对抗贴纸与 3D 实体穿越镜头畸变、光照与运动模糊（停车标志贴纸在实验室 100% 成功、行车实测 84.8% 成功），要求防御在全传感闭环下采用 EOT（Expectation Over Transformation）做自适应验证。</li>
+</ul>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/vol2_robust_ai_margin_002.svg" alt="黑盒迁移攻击：代理模型生成的扰动更易攻破结构与训练数据相近的目标模型" loading="lazy" /><figcaption>黑盒迁移攻击：代理模型生成的扰动更易攻破结构与训练数据相近的目标模型</figcaption></figure>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/stop_signs.png" alt="物理世界停车标志贴纸攻击：跨镜头与运动实测的 84.8% 成功率揭示静态图评测的盲区" loading="lazy" /><figcaption>物理世界停车标志贴纸攻击：跨镜头与运动实测的 84.8% 成功率揭示静态图评测的盲区</figcaption></figure>
+<h3 id="32-对抗训练的四格定价与-fleet-law-算力账本">3.2 对抗训练的四格定价与 Fleet Law 算力账本</h3>
+<p>采用极小极大目标 $\min_\theta \max_{\|\boldsymbol{\delta}\|_p \le \epsilon_{\text{adv}}} \mathcal{L}(f_\theta(x+\boldsymbol{\delta}), y)$ 的对抗训练，必须严格按<strong>四格矩阵</strong>定价，杜绝将不同模型与不同测试条件混减：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">评估维度</th>
+<th style="text-align:center">标准训练模型（ResNet-50）</th>
+<th style="text-align:center">$\ell_\infty$（$4/255$）对抗训练模型</th>
+<th style="text-align:left">差值工程含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>干净 ImageNet Top-1</strong></td>
+<td style="text-align:center"><strong>76%</strong></td>
+<td style="text-align:center"><strong>62%</strong></td>
+<td style="text-align:left"><strong>真实干净准确率税（Clean Penalty）= 14 pp</strong>（绝非 $76\%-50\%=26\text{ pp}$）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>$\ell_\infty$ 攻击下鲁棒准确率</strong></td>
+<td style="text-align:center">接近 0%</td>
+<td style="text-align:center"><strong>~50%</strong></td>
+<td style="text-align:left"><strong>鲁棒性净收益 $\approx +50\text{ pp}$</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>在 <strong>Fleet Law</strong> 计算成本上，单卡步长时间 $T_{\text{compute}}$ 随内层攻击步数 $K_{\text{PGD}}$ 线性膨胀：</p>
+<ul>
+<li><strong>标准训练</strong>：1 次前反向权重更新（$1\times$）。</li>
+<li><strong>FGSM 混合批次训练</strong>：1 次输入梯度步 + $2\times$ 拼接批次权重更新 $\approx 3\times$。</li>
+<li><strong>标准 PGD-$K$ 对抗训练（如 PGD-7）</strong>：$K$ 次内层输入梯度前反向步 + 1 次外层权重更新步 $= (K+1)\times = 8\times$（可通过 Free Adversarial Training 梯度复用压降倍率）。</li>
+</ul>
+<p>在 <strong>RobustBench（CIFAR-10, $\ell_\infty=8/255$）</strong> 的 91 项历年公开发表防御中，AutoAttack 标准化自适应评估既见证了最强鲁棒准确率从 2018 年 44% 攀升至 2024 年 75%（干净 94%），也暴露了 4 项高干净分防御在标准化攻击下暴跌至 $<5\%$ 的惨痛教训——任何不覆盖完整预处理/随机化/检测器的非自适应测试都会制造虚假安全感。</p>
+<h3 id="33-随机平滑认证半径与-ellinfty-to-ell2-高维换算陷阱">3.3 随机平滑认证半径与 $\ell_\infty \to \ell_2$ 高维换算陷阱</h3>
+<p>对于深度网络，逐层利普希茨常数乘积 $\prod_l K_l$ 会呈指数爆炸导致认证半径 $R \ge \text{Margin}/(2K)$ 趋近于零。<strong>随机平滑（Randomized Smoothing）</strong>通过在输入叠加各向同性高斯噪声 $\boldsymbol{\delta} \sim \mathcal{N}(\mathbf{0}, \sigma^2 \mathbf{I})$，以统计期望换取与网络内部陡峭度无关的紧致 $\ell_2$ 认证半径：</p>
+<p>\[
+R = \frac{\sigma}{2}\!\left(\Phi^{-1}(p_A) - \Phi^{-1}(p_B)\right) \;\xrightarrow{\;p_B \le 1 - p_A,\; p_A > 0.5\;}\; R = \sigma\Phi^{-1}(p_A)
+\]</p>
+<p><strong>极易踩坑的维度换算</strong>：高斯平滑认证的是全向量欧氏 $\ell_2$ 长度，而非逐像素 $\ell_\infty$ 预算。对于维度为 $d$ 的图像，逐像素 $\ell_\infty$ 扰动 $\epsilon_{\text{adv}}$ 的最大欧氏长度为：</p>
+<p>\[
+\|\boldsymbol{\delta}\|_2 \le \epsilon_{\text{adv}}\sqrt{d}
+\]</p>
+<p>以 ImageNet 标准尺寸 $224 \times 224 \times 3$ 为例，$d = 150{,}528$，$\sqrt{d} \approx 388$！因此，看似微小的 $\ell_\infty = 4/255 \approx 0.0157$ 对应高达 $0.0157 \times 388 \approx 6.09$ 的 $\ell_2$ 半径，远大于常规随机平滑在 ImageNet 上容易达到的 $R = 0.5\text{–}1.5$ 认证半径。此外，为以高置信度（如 $1-\alpha = 0.999$）用 Clopper-Pearson 下界估计 $p_A$，单次推理往往需要采样 $10^4\text{–}10^5$ 个噪声副本，在生产级低延迟服务中通常必须采用<strong>异步抽样审计</strong>或<strong>高危动作选择性安全互锁</strong>，而非全量串行阻塞。</p>
+<h2 id="4-数据投毒防御四层数据通路与分布式聚合代价">4. 数据投毒防御：四层数据通路与分布式聚合代价</h2>
+<p>干净标签投毒与后门攻击证明：<strong>干净集总体准确率完全无法排除训练语料污染</strong>。防御必须沿数据供应链构筑四道纵深防线，辅以自监督表示（SimCLR / BERT MLM / MAE）夯实去捷径特征底座（同时严防海量无标注预训练语料扩大投毒暴露面）：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/poisoning-interception.svg" alt="数据投毒与接入拦截工作流：在进入训练前筛查可疑交互并固化溯源血缘" loading="lazy" /><figcaption>数据投毒与接入拦截工作流：在进入训练前筛查可疑交互并固化溯源血缘</figcaption></figure>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/autoencoder.svg" alt="自编码器接入闸门：通过瓶颈重构误差筛查统计异常样本，需在投毒与罕见合法样本上双向标定阈值 τ" loading="lazy" /><figcaption>自编码器接入闸门：通过瓶颈重构误差筛查统计异常样本，需在投毒与罕见合法样本上双向标定阈值 τ</figcaption></figure>
+<h3 id="41-净化与鲁棒优化的数学机理对比">4.1 净化与鲁棒优化的数学机理对比</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">防线层级</th>
+<th style="text-align:left">核心技术</th>
+<th style="text-align:left">数学机理 / 关键公式</th>
+<th style="text-align:left">系统代价与典型盲区</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>L1 准入控制</strong></td>
+<td style="text-align:left">最小权限、血缘追踪、Registry 生产别名锁定</td>
+<td style="text-align:left">限制写表与模型晋升 <code>production</code> 权限，记录源批次 ID</td>
+<td style="text-align:left">无法拦住合法账号（如 DLRM 中伪装正常的 Sybil 网络）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>L2 异常与净化</strong></td>
+<td style="text-align:left">马氏距离 / 自编码器 / 谱特征 SVD / 影响函数</td>
+<td style="text-align:left">谱特征投影至目标类中心化激活矩阵第一奇异向量；影响函数 $I(z, z_{\text{test}}) \approx -\nabla_\theta\mathcal{L}(z_{\text{test}},\theta^*)^\top \mathbf{H}^{-1}\nabla_\theta\mathcal{L}(z,\theta^*)$</td>
+<td style="text-align:left">干净标签投毒可逃逸原始特征离群检验；影响函数在深度非凸大模型上近似误差大，适合定向排障</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>L3 鲁棒目标与聚合</strong></td>
+<td style="text-align:left">Huber / Tukey / 截断均值损失；Krum / 逐坐标中位数</td>
+<td style="text-align:left">Huber 超阈值转为线性斜率，压制离群残差；Krum 选取最近邻距离和最小的单个更新</td>
+<td style="text-align:left">Huber 仍乘以预测雅可比故未绝对封顶参数更新；鲁棒聚合破坏 Ring AllReduce 通信效率</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>L4 训练后验收</strong></td>
+<td style="text-align:left">触发器逆向搜索、留出金丝雀探针、亚群切片门禁</td>
+<td style="text-align:left">针对可用性、定向、后门（BadNets）、亚群四类目标分别测试攻击成功率</td>
+<td style="text-align:left">需持续演进探针集，防范对手针对公开测试集过拟合</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/vol2_robust_ai_margin_004.svg" alt="Huber 损失在残差超越阈值后由二次转为线性，抑制幸存离群点梯度爆炸" loading="lazy" /><figcaption>Huber 损失在残差超越阈值后由二次转为线性，抑制幸存离群点梯度爆炸</figcaption></figure>
+<p><strong>两个关键定量推导</strong>：</p>
+<ol>
+<li><strong>Huber vs MSE 离群点梯度比</strong>：当幸存投毒点残差 $r$ 达到正常值的 $100\times$ 时，MSE（$\frac{1}{2}r^2$）的损失放大 $10{,}000\times$、残差梯度放大 $100\times$；而阈值为 $\delta$ 的 Huber 损失在 $|r| > \delta$ 区域退化为 $\delta(|r| - \frac{1}{2}\delta)$，其残差导数严格封顶为 $\pm\delta$，阻止单点撕裂权重。</li>
+<li><strong>拜占庭鲁棒聚合的通信相变</strong>：标准数据并行利用 <strong>Ring AllReduce</strong> 沿环逐跳累加求和，单卡发送与接收通信量恒定为 $2\frac{N-1}{N}S \approx 2S$（与节点数 $N$ 无关，仅取决于模型字节数 $S$）。但逐坐标中位数、截断均值与 Krum 属于<strong>非可交换/非线性顺序统计量</strong>，无法边传边加，必须将 $N$ 份完整梯度向量全部汇集（Gather）至聚合器，聚合器入口通信量飙升至 $\mathcal{O}(N \cdot S)$，直接将瓶颈砸在 $C^3$ 的通信轴 $T_{\text{comm}}(N)$ 上。</li>
+</ol>
+<h2 id="5-生成式模型的语义鲁棒性与推理预算核算">5. 生成式模型的语义鲁棒性与推理预算核算</h2>
+<p>大语言模型（Archetype A: GPT-4/Llama-3）将静默失效升级为流畅笃定的<strong>语义幻觉</strong>，同时将对抗样本迁移至离散 Token 空间（跨模型可迁移的梯度搜索对抗后缀与提示词注入）。</p>
+<h3 id="51-评估三变体与-rag-错误解耦">5.1 评估三变体与 RAG 错误解耦</h3>
+<ul>
+<li><strong>命名证据源约束</strong>：幻觉率必须锚定明确参考源（检索文档、校验知识库或专家标准集），并注明解码温度与提示词版本。</li>
+<li><strong>提示词扰动族与业务切片</strong>：用改写、上下文乱序与插入干扰段替代图像 $\ell_\infty$ 球，并按高危垂直领域切片验收。</li>
+<li><strong>RAG 双因素解耦</strong>：必须将线上样本拆分为“检索已命中真实证据”与“检索未命中/混入检索噪声”两类子集分别计算回答支撑率，才能厘清故障在检索器/重排器还是在生成器本身；且检索索引必须视作潜在投毒入口纳入准入控制。</li>
+</ul>
+<h3 id="52-自一致性解码成本与输出护栏排队建模">5.2 自一致性解码成本与输出护栏排队建模</h3>
+<ol>
+<li>
+<p><strong>自一致性（Self-Consistency）的 Prefill/Decode 不对称代价</strong>：
+对同一提示词并行采样 $k$ 条推理路径时，借助<strong>前缀缓存（Prefix Caching）</strong>可复用提示词的 KV Cache，使算力受限的 Prefill 仅执行 $1\times$；但每条路径独立生成答案，致使<strong>显存带宽受限（Memory-Bound）的 Decode 阶段访存与算力消耗严格放大约 $k\times$</strong>。因此工程最佳实践是<strong>两级级联路由</strong>：仅对廉价单次采样 Token 熵/对数概率落入灰区的少数请求（如 10% 流量）触发 $k$ 路自一致性采样，将机群额外解码开销控制在 $0.1(k-1)$ 倍而非全量 $(k-1)$ 倍。</p>
+</li>
+<li>
+<p><strong>输出护栏（Output Guardrail）的真实导流率公式</strong>：
+设总请求到达率为 $\lambda_{\text{in}}$，真实有害响应占比为 $p_{\text{harm}}$，轻量护栏分类器在选定阈值下的真阳性率为 $\text{TPR}$、假阳性率为 $\text{FPR}$。则：</p>
+<ul>
+<li><strong>误拒/多余升级速率</strong>：$\lambda_{\text{false\_refusal}} = \lambda_{\text{in}}(1 - p_{\text{harm}})\text{FPR}$</li>
+<li><strong>漏放残余风险速率</strong>：$\lambda_{\text{residual\_risk}} = \lambda_{\text{in}} p_{\text{harm}}(1 - \text{TPR})$</li>
+<li><strong>下游复核/兜底通道总到达率</strong>：
+\[
+     \lambda_{\text{divert}} = \lambda_{\text{in}}\!\left[p_{\text{harm}}\cdot\text{TPR} + (1 - p_{\text{harm}})\cdot\text{FPR}\right]
+     \]
+同时，护栏推理延迟直接叠加在端到端 TTFT/总延迟关键路径上，且护栏自身必须经受知晓其存在的自适应红队压测。</li>
+</ul>
+</li>
+</ol>
+<details class="problem-details"><summary>自测推导 2：自一致性分级路由算力账本与输出护栏误拒冲击</summary><div class="details-body"><p><strong>题目</strong>：某在线 LLM 服务单请求平均 Decode 耗时占比为总推理成本的 $80\%$（Prefill 占 $20\%$ 且支持 Prefix Caching）。团队拟引入 $k = 5$ 的自一致性采样检验幻觉。此外，服务出口部署了输出护栏，线上总流量 $\lambda_{\text{in}} = 1{,}000\text{ req/s}$，真实策略违规占比 $p_{\text{harm}} = 0.5\%$；当前阈值下护栏 $\text{TPR} = 95\%$、$\text{FPR} = 2\%$，所有被拦截请求统一送入人工/强模型复审队列。</p>
+<ol>
+<li>比较“全量开启 $k=5$ 自一致性”与“仅对高熵前 $15\%$ 流量开启 $k=5$”两种策略下，集群平均单请求总推理成本相对基线的倍率。</li>
+<li>计算护栏触发的下游复审队列总到达率 $\lambda_{\text{divert}}$，并指出复审队列中<strong>实际合法请求（误拦）</strong>占比高达多少？</li>
+</ol>
+<p><strong>参考推导</strong>：</p>
+<ol>
+<li>设基线单请求总成本为 $1.0$（Prefill $0.2$ + Decode $0.8$）。开启 Prefix Caching 后，$k=5$ 采样的单次总成本为 $0.2 + 5 \times 0.8 = 4.2$。
+<ul>
+<li><strong>全量开启</strong>：集群平均成本升至 <strong>$4.2\times$</strong>（增幅 $+320\%$）。</li>
+<li><strong>仅对 $15\%$ 流量分级触发</strong>：平均成本为 $0.85 \times 1.0 + 0.15 \times 4.2 = 0.85 + 0.63 =$ <strong>$1.48\times$</strong>（增幅仅 $+48\%$），在保住核心高风险流覆盖的同时节省了超过八成新增算力。</li>
+</ul>
+</li>
+<li>护栏导流分解：
+<ul>
+<li>真阳性拦截速率：$1{,}000 \times 0.005 \times 0.95 = 4.75\text{ req/s}$。</li>
+<li>假阳性误拦速率：$1{,}000 \times 0.995 \times 0.02 = 19.90\text{ req/s}$。</li>
+<li>总复审到达率 $\lambda_{\text{divert}} = 4.75 + 19.90 = 24.65\text{ req/s}$。</li>
+<li>复审队列中合法误拦占比高达 $19.90 / 24.65 \approx \mathbf{80.7\%}$！这揭示了低基础违规率下高 FPR 对业务体验与兜底资源的巨大杀伤力，必须依托实测 ROC/PR 曲线精细校准护栏阈值。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+<h2 id="6-系统级故障ieee-754-静默损坏与伪装故障排查">6. 系统级故障、IEEE-754 静默损坏与伪装故障排查</h2>
+<h3 id="61-ieee-754-fp32-指数位翻转的精确力学">6.1 IEEE-754 FP32 指数位翻转的精确力学</h3>
+<p>为什么硬件比特翻转能够悄无声息地逃逸所有 NaN / Inf 检查？拆解 IEEE-754 单精度浮点数（FP32）的 32 位布局（1 位符号 $s$ + 8 位偏置指数 $E \in [1, 254]$ + 23 位尾数 $M$）：</p>
+<p>\[
+w = (-1)^s \times (1.M)_2 \times 2^{E - 127}
+\]</p>
+<p>以训练权重 $w = 0.042 \approx 1.344 \times 2^{-5}$ 为例，其存储指数 $E = 127 - 5 = 122 = (01111010)_2$。一旦宇宙射线或显存单元退化翻转了最高指数位（<strong>Bit 30</strong>，位权 $2^7 = 128$），指数瞬间跃变为 $E' = 122 + 128 = 250$（注意 $250 < 255$，<strong>绝不会变成 Inf 或 NaN</strong>！），数值立即放大 $2^{128} \approx 3.40 \times 10^{38}$ 倍：</p>
+<p>\[
+w' = w \times 2^{128} \approx 0.042 \times 3.4028 \times 10^{38} \approx 1.43 \times 10^{37}
+\]</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/weight-corruption.svg" alt="FP32 第 30 位翻转导致的权重损坏与前向传播级联：有限极大值逃逸 NaN/Inf 检查，但可被廉价权重范围校验拦截" loading="lazy" /><figcaption>FP32 第 30 位翻转导致的权重损坏与前向传播级联：有限极大值逃逸 NaN/Inf 检查，但可被廉价权重范围校验拦截</figcaption></figure>
+<p>这一有限极大值不仅让全部 NaN/Inf 熔断器保持沉默，在 175B 稠密模型的常驻显存中还会随每次前向传播持续污染每一条线上请求。因此必须布设三层成本递增的行为校验：</p>
+<ol>
+<li><strong>极低开销不变量检查</strong>：权重范围校验 $|w| \le W_{\text{max}}$（每权重仅一次浮点比较）与各层激活值包络检查。</li>
+<li><strong>定时金丝雀探针（Golden-Input Canaries）</strong>：周期性向各副本回放固定样本核验输出一致性，揪出存活探针全绿的损坏副本。</li>
+<li><strong>抽样跨副本比对（Check-and-Verify）</strong>：对抽样实时流量双副本执行比对，以极小比例额外算力捕获仅在特定输入路径显现的隐蔽硬件错误。</li>
+</ol>
+<h3 id="62-穿透系统故障伪装的三大诊断信号">6.2 穿透系统故障伪装的三大诊断信号</h3>
+<p>当“准确率下滑而延迟、错误率与在线率全绿”时，切忌直接把锅扣给分布偏移或黑客攻击。预处理库默认参数变动可以完美伪装成协变量偏移，激活值溢出可以完美伪装成对抗攻击。一线架构师必须按序排查三大互补信号：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">诊断信号</th>
+<th style="text-align:left">环境偏移（真实世界变化）</th>
+<th style="text-align:left">输入级攻击（恶意操纵）</th>
+<th style="text-align:left">系统级故障（硬件/软件伪装）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1. 时间边界</strong></td>
+<td style="text-align:left">渐进演变，或对齐可解释的现实大促/季节/政策事件</td>
+<td style="text-align:left">突发性波动，常伴随特定来源/IP/账号聚合</td>
+<td style="text-align:left"><strong>精准卡在代码发布、依赖库升级、Schema 变更或硬件告警边界</strong>；多特征违背物理规律齐步跳变</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>2. 固定输入回放</strong></td>
+<td style="text-align:left">新旧版本流水线输出一致，仅线上新输入本身不同</td>
+<td style="text-align:left">特定攻击输入在固定模型上稳定复现误判</td>
+<td style="text-align:left"><strong>成对流水线回放</strong>暴露中间张量在预处理/算子层首次分叉；瞬态硬件错重放消失，常驻位翻转同卡必现、换卡消失</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3. 跨层系统遥测</strong></td>
+<td style="text-align:left">业务/流量结构变动，底层基础设施无异常</td>
+<td style="text-align:left">查询频率骤增、探测模式异常、账号关联异常</td>
+<td style="text-align:left">发布日志、ECC 纠错计数飙升、SDC 校验告警、显存/温度压力告警</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="book-figure"><img src="../../assets/images/vol2-14-robust-ai/paired-pipeline-replay.svg" alt="成对流水线回放定位预处理故障：锁定输入字节与模型产物，通过中间张量逐阶段比对精准锁定预处理库差异" loading="lazy" /><figcaption>成对流水线回放定位预处理故障：锁定输入字节与模型产物，通过中间张量逐阶段比对精准锁定预处理库差异</figcaption></figure>
+<p>在信用风控依赖升级事故中，若仅对比最终风控分只能知道“分数变了”，唯有用<strong>版本锁定的成对回放测试台（Paired Replay Harness）</strong>比对每一阶段的中间张量，才能在团队错误启动“拿损坏特征重训模型”之前，一锤定音地将回滚指向预处理依赖库变更。</p>
+<details class="problem-details"><summary>架构思考题 3：线上多特征漂移告警的根因排查与止损决策</summary><div class="details-body"><p><strong>场景</strong>：周二上午 10:00，某核心风控模型监控大盘突然告警：5 个连续金额特征的 PSI 全部在 15 分钟内从 $<0.03$ 飙升至 $>0.35$，线上拦截率暴跌 $30\%$，但服务 P99 延迟、GPU 利用率、HTTP 错误率及 ECC 硬件计数全部正常。值班工程师重发几条线上请求，均正常返回合法浮点数。值班群里有人提议“立即用过去 24 小时最新数据触发紧急自动重训”。</p>
+<p><strong>问题</strong>：</p>
+<ol>
+<li>为什么“立即触发自动重训”极可能是灾难性决策？</li>
+<li>请设计一套在 15 分钟内区分“真实突发环境偏移”“黑产协同对抗攻击”与“上游软件/流水线故障”的标准排查协议，并说明每一步需要比对的核心产物。</li>
+</ol>
+<p><strong>参考架构方案</strong>：</p>
+<ol>
+<li><strong>为何严禁盲目重训</strong>：首先，5 个特征在 15 分钟内同步跃升且缺乏明确宏观业务事件，高度疑似发布边界引入的预处理或特征抽取 Bug（例如单位从分变为元、或归一化常数变更）；若拿已被 Bug 污染的特征重训模型，会把错误映射固化到权重中，且在后续修复 Bug 时反而导致线上模型彻底崩溃。其次，即便确系黑产突发攻击，未清洗即重训也会把投毒样本直接吃进模型。</li>
+<li><strong>15 分钟三信号排查协议</strong>：
+<ul>
+<li><strong>第 1 步（时间边界与变更审计，0–3 min）</strong>：拉取 09:30–10:00 窗口内全链路变更记录（特征工程服务、上游 ETL Schema、序列化库/推理镜像版本），核查是否存在发布与 10:00 告警精准重合。</li>
+<li><strong>第 2 步（成对金丝雀回放，3–10 min）</strong>：取昨日留存的黄金测试请求原始字节，分别喂入 <code>v_prev</code>（09:00 前镜像与特征流水线）与 <code>v_curr</code>（当前线上流水线）并固定同一模型权重产物，逐层比对<strong>原始输入张量 → 预处理后特征张量 → 模型 Logit</strong>。若原始字节相同而预处理张量出现系统性缩放/偏移，直接定性为系统级软件故障，立即回滚预处理/依赖版本并复测黄金验收集。</li>
+<li><strong>第 3 步（跨层流量与切片归因，10–15 min）</strong>：若回放中间张量完全一致，排除软件伪装，随即按地域、渠道、设备指纹与账号聚类切分 10:00 后的流量：若异常高度集中于少数高频新账号或特定探测特征，按对抗/黑产攻击启动限流与规则熔断；若均匀分布于正常客群且对应真实业务活动（如大促满减改写客单价分布），则定性为环境偏移，先以保守选择性预测阈值保护高风险兜底通道，再等待真实标签回流后按 L3 流程决定校准或重训。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+<h2 id="7-工程实践清单避开八大高频谬误与闭环治理">7. 工程实践清单：避开八大高频谬误与闭环治理</h2>
+<p>在将鲁棒性方案推向全机群生产发布前，架构师应以如下检查清单逐项把关，避免落入本章总结的八大典型陷阱：</p>
+<ul>
+<li><strong>拒绝“静态图 = 现实鲁棒”</strong>：面向物理传感器的模型必须在全传感链路与 EOT 物理变换下实测，不可拿数字图像 PGD 分数替代物理贴纸防护。</li>
+<li><strong>拒绝“i.i.d. 测试集平均分 = 鲁棒证明”</strong>：所有发布门禁必须包含留出分布偏移集与高危人群切片验收，严防 Google Photos 式切片静默失效。</li>
+<li><strong>拒绝“上线即免监控”</strong>：持续部署按场景校准的分层漂移监控，但严格执行 L1→L2→L3 决策纪律，把漂移告警与自动重训彻底解耦。</li>
+<li><strong>拒绝“内网封闭 = 免投毒”</strong>：任何接入公开语料、用户交互反馈或 RAG 外部文档的流水线均面临干净标签投毒风险，必须四层布防并维护全链路血缘。</li>
+<li><strong>拒绝“单范数对抗训练 = 全能护盾”</strong>：$\ell_\infty$ 对抗训练不自动担保 $\ell_2$ 或几何变换鲁棒性，所有防御（含输入过滤器与输出护栏）都必须通过自适应攻击验证。</li>
+<li><strong>拒绝“重模型、轻流水线”</strong>：模型权重加固与 Schema 校验、训推特征一致性、成对金丝雀回放及回滚演练同等重要，缺一不可。</li>
+</ul>
+<p>最终，所有鲁棒性评估结果都必须固化为与具体模型产物、预处理版本、校准快照及运行包络绑定的<strong>端到端发布档案（Release Record）</strong>，移交上层治理体系形成版本化可信保障论证（Assurance Case）。同时，本章每一项加固措施——多步对抗训练、随机平滑、自一致性采样与冗余核验——最终都在物理世界转化为实打实的电力与散热负荷，这也直接引出了下一章的核心主题：<strong>可持续 AI 与机群能源碳足迹约束</strong>。</p>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol2-13-security-privacy/"><span class="pager-dir">← 上一章 (V2·C13)</span><span class="pager-title">安全与隐私保护系统</span></a>
+        <a class="pager-card next" href="../vol2-15-sustainable-ai/"><span class="pager-dir">下一章 (V2·C15) →</span><span class="pager-title">可持续 AI 与碳足迹</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章系统视图为什么常规可用性监控对-ml-静默失效失明">本章系统视图：为什么常规可用性监控对 ML 静默失效失明？</a></li><li class="toc-h2"><a href="#1-静默失效现实事故与统一框架的数学底座">1. 静默失效、现实事故与统一框架的数学底座</a></li><li class="toc-h3"><a href="#11-干净准确率与几何鲁棒性裕度的本质分野">1.1 干净准确率与几何鲁棒性裕度的本质分野</a></li><li class="toc-h3"><a href="#12-从真实事故看跨三层部署的失效耦合">1.2 从真实事故看跨三层部署的失效耦合</a></li><li class="toc-h3"><a href="#13-机群规模下的共享状态与静默错误放大推导">1.3 机群规模下的共享状态与静默错误放大推导</a></li><li class="toc-h3"><a href="#14-鲁棒性三大支柱与横切故障底座">1.4 鲁棒性三大支柱与横切故障底座</a></li><li class="toc-h2"><a href="#2-环境偏移漂移统计与单请求胜任力工程">2. 环境偏移、漂移统计与单请求胜任力工程</a></li><li class="toc-h3"><a href="#21-三类分布偏移的概率分解与数学修复边界">2.1 三类分布偏移的概率分解与数学修复边界</a></li><li class="toc-h3"><a href="#22-漂移统计量的数学性质与算力选型">2.2 漂移统计量的数学性质与算力选型</a></li><li class="toc-h3"><a href="#23-单请求胜任力风险覆盖率曲线与共形预测推导">2.3 单请求胜任力：风险—覆盖率曲线与共形预测推导</a></li><li class="toc-h2"><a href="#3-对抗攻击几何机理与对抗防御成本定价">3. 对抗攻击几何机理与对抗防御成本定价</a></li><li class="toc-h3"><a href="#31-高维线性累积效应与按权限划分的攻击面">3.1 高维线性累积效应与按权限划分的攻击面</a></li><li class="toc-h3"><a href="#32-对抗训练的四格定价与-fleet-law-算力账本">3.2 对抗训练的四格定价与 Fleet Law 算力账本</a></li><li class="toc-h3"><a href="#33-随机平滑认证半径与-ellinfty-to-ell2-高维换算陷阱">3.3 随机平滑认证半径与 $\ell_\infty \to \ell_2$ 高维换算陷阱</a></li><li class="toc-h2"><a href="#4-数据投毒防御四层数据通路与分布式聚合代价">4. 数据投毒防御：四层数据通路与分布式聚合代价</a></li><li class="toc-h3"><a href="#41-净化与鲁棒优化的数学机理对比">4.1 净化与鲁棒优化的数学机理对比</a></li><li class="toc-h2"><a href="#5-生成式模型的语义鲁棒性与推理预算核算">5. 生成式模型的语义鲁棒性与推理预算核算</a></li><li class="toc-h3"><a href="#51-评估三变体与-rag-错误解耦">5.1 评估三变体与 RAG 错误解耦</a></li><li class="toc-h3"><a href="#52-自一致性解码成本与输出护栏排队建模">5.2 自一致性解码成本与输出护栏排队建模</a></li><li class="toc-h2"><a href="#6-系统级故障ieee-754-静默损坏与伪装故障排查">6. 系统级故障、IEEE-754 静默损坏与伪装故障排查</a></li><li class="toc-h3"><a href="#61-ieee-754-fp32-指数位翻转的精确力学">6.1 IEEE-754 FP32 指数位翻转的精确力学</a></li><li class="toc-h3"><a href="#62-穿透系统故障伪装的三大诊断信号">6.2 穿透系统故障伪装的三大诊断信号</a></li><li class="toc-h2"><a href="#7-工程实践清单避开八大高频谬误与闭环治理">7. 工程实践清单：避开八大高频谬误与闭环治理</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../../assets/app.js"></script>
+  <script src="../../assets/widgets.js"></script>
+</body>
+</html>

@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol I · 第 11 章：AI 硬件加速——CPU、GPU、TPU 与脉动阵列 · 交互精学版 · Harvard MLSysBook</title>
+  <meta name="description" content="SIMD/SIMT、Tensor Core、脉动阵列数据流（WS/OS/RS）与片上存储层级" />
+  <link rel="stylesheet" href="../../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>交互精学版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="./" class="active">交互精学版</a>
+        <a href="../../vol1-11-hw-acceleration/" class="">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link active" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V1·C11 · 交互精学版</div>
+        <h1 class="chapter-title">Vol I · 第 11 章：AI 硬件加速——CPU、GPU、TPU 与脉动阵列</h1>
+        <p class="chapter-subtitle">SIMD/SIMT、Tensor Core、脉动阵列数据流（WS/OS/RS）与片上存储层级</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../../vol1-11-hw-acceleration/">切换至完整译文版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../../assets/images/vol1-11-hw-acceleration/cover_hw_acceleration_blueprint_labeled.webp" alt="AI 硬件加速微架构全景蓝图：从片外 HBM、共享 L2 到 PE 内部 Tensor Core / Vector / SFU 数据通路" loading="lazy" /><figcaption>AI 硬件加速微架构全景蓝图：从片外 HBM、共享 L2 到 PE 内部 Tensor Core / Vector / SFU 数据通路</figcaption></figure>
+<blockquote>
+<p><strong>本指南定位</strong>：本章把全书的 <strong>D·A·M 框架</strong> 推进至最硬核的<strong>机器轴（Machine Axis）</strong>。全篇围绕一条核心物理主线展开——<strong>在现代硅片上，算术极其廉价，数据搬运才是时间与能耗的真正统治者</strong>。我们将以 <strong>ResNet-50（INT8，算力受限灯塔）</strong> 与 <strong>GPT-2 XL（$B=1$ 自回归解码，带宽受限灯塔）</strong> 为双对照轴，从晶体管能耗阶梯、计算微架构、存储带宽锥减，一路推演到 Roofline 拐点穿越、分块容量不等式、编译运行时调度与异构 SoC 功耗立方律。</p>
+</blockquote>
+<h2 id="1-加速器解剖与双层物理上限iron-law-amdahl">1. 加速器解剖与双层物理上限：Iron Law × Amdahl</h2>
+<figure class="book-figure"><img src="../../assets/images/vol1-11-hw-acceleration/hw_acceleration_dam_locator.svg" alt="硬件加速在 D·A·M 三维坐标系中聚焦机器轴（Machine Axis）" loading="lazy" /><figcaption>硬件加速在 D·A·M 三维坐标系中聚焦机器轴（Machine Axis）</figcaption></figure>
+<p>在数据筛选缩小样本量、模型压缩缩小算术量 $O$ 与数据量 $D_{\text{vol}}$ 之后，这些收益有多少能真正兑现到墙钟时间，完全由硬件的 $\text{Seconds/FLOP}$ 决定。一个现代 AI 加速器并不是“主频更高的 CPU”，而是由四大物理部件构成的<strong>操作数喂料机器</strong>：</p>
+<ol>
+<li><strong>主机接口（PCIe / NVLink）</strong>：连接 Host CPU 与设备，负责指令下发、异步 DMA 搬运与不支持算子的回退。</li>
+<li><strong>片外高带宽内存（HBM / GDDR / LPDDR）</strong>：提供数十 GB 至 TB 级容量，但受限于封装引脚与信号功耗，带宽远低于片上。</li>
+<li><strong>片上共享存储（共享 L2 / Unified Buffer）</strong>：在芯片内部拦截片外流量，跨处理单元共享复用张量块。</li>
+<li><strong>模块化处理单元（PE，如 GPU SM / TPU Core）</strong>：将私有 L1/Scratchpad、<strong>矩阵单元（Tensor Core / 脉动阵列）</strong>、<strong>向量单元（Vector/SIMT）</strong>与<strong>特殊功能单元（SFU）</strong>紧邻排布。</li>
+</ol>
+<h3 id="第一性原理推导为何端到端提速受双层天花板夹击">第一性原理推导：为何端到端提速受“双层天花板”夹击？</h3>
+<p>将 ML 系统铁律（Iron Law）与阿姆达尔定律（Amdahl's Law）联立，可以看到硬件升级面临两道相互独立的上限：</p>
+<p>\[
+T_{\text{step}} = \underbrace{(1 - f_{\text{parallel}}) T_{\text{base}}}_{\text{外层上限：主机/I/O/发射开销}} + \underbrace{\max\!\left(\frac{O}{R_{\text{peak}}\cdot \eta_{\text{hw}}},\; \frac{D_{\text{vol}}}{\text{BW}}\right)}_{\text{内层上限：路径增益 } G_{\text{accel}} \text{ 受限于算力或带宽}}
+\]</p>
+<p>\[
+\text{Speedup} = \frac{1}{(1 - f_{\text{parallel}}) + \frac{f_{\text{parallel}}}{G_{\text{accel}}}} \le \frac{1}{1 - f_{\text{parallel}}}
+\]</p>
+<p>以 <strong>NVIDIA H100</strong> 对比无矩阵扩展的参考服务器 CPU（假设 INT8 算力比 $247\times$，本地内存带宽比 $3.35\text{ TB/s} / 200\text{ GB/s} = 16.8\times$）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">工作负载（@ H100）</th>
+<th style="text-align:center">受加速比例 $f_{\text{parallel}}$</th>
+<th style="text-align:left">主导路径瓶颈</th>
+<th style="text-align:center">有效路径增益 $G_{\text{accel}}$</th>
+<th style="text-align:center">端到端理论加速比</th>
+<th style="text-align:left">真正卡死上限的因素</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>ResNet-50（大 Batch INT8）</strong></td>
+<td style="text-align:center">$0.95$</td>
+<td style="text-align:left">算力（矩阵乘）</td>
+<td style="text-align:center">$247\times$</td>
+<td style="text-align:center">$\frac{1}{0.05 + 0.95/247} \approx \mathbf{18.6\times}$</td>
+<td style="text-align:left">5% 未加速数据加载与调度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2 XL 解码（误按算力算）</strong></td>
+<td style="text-align:center">$0.80$</td>
+<td style="text-align:left"><em>(错误假设)</em></td>
+<td style="text-align:center">$247\times$</td>
+<td style="text-align:center">$\approx 4.9\times$</td>
+<td style="text-align:left">严重高估路径增益</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2 XL 解码（真实带宽约束）</strong></td>
+<td style="text-align:center">$0.80$</td>
+<td style="text-align:left"><strong>HBM 带宽</strong></td>
+<td style="text-align:center"><strong>$16.8\times$</strong></td>
+<td style="text-align:center">$\frac{1}{0.20 + 0.80/16.8} \approx \mathbf{4.0\times}$</td>
+<td style="text-align:left">带宽比压缩 $G_{\text{accel}}$ + 20% 采样/主机开销</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>工程铁律 #1</strong>：未加速比例 $(1 - f_{\text{parallel}})$ 并非硬件固有常数，而是由你施加的具体优化干预所定义。仅升级 Tensor Core 只加速计算项，此时搬运与发射开销全部落入 $(1-f)$；只有同步压缩主机开销（CUDA Graph/异步流水）并抬高瓶颈通路（带宽或算力），加速比才能真正向右上角突破。</p>
+</div>
+<hr>
+<h2 id="2-硬件专用化与能耗阶梯为何数据搬运统治微架构">2. 硬件专用化与能耗阶梯：为何数据搬运统治微架构？</h2>
+<p>登纳德缩放失效与<strong>暗硅（Dark Silicon）</strong>约束封死了通用多核的频率与功耗红利，而前沿模型训练算力需求每 <strong>3.4–6 个月</strong> 翻倍（晶体管密度约 24 个月翻倍）。Google 在 2013 年测算“每天 3 分钟语音搜索即需翻倍全球 CPU 机群”后推出 <strong>TPU v1</strong>（以 $256\times 256$ 8-bit 脉动阵列 + 24 MB 软件管理 Unified Buffer 取代通用控制与缓存，在 6 项生产推理负载上实现 <strong>15–30× 吞吐</strong> 与 <strong>30–80× 能效比</strong>），奠定了 AI 领域专用架构（DSA）的物理范式。</p>
+<h3 id="45-nm-工艺能耗阶梯horowitz-模型定量账本">45 nm 工艺能耗阶梯（Horowitz 模型定量账本）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">存储 / 计算事件</th>
+<th style="text-align:center">单事件能耗（45 nm）</th>
+<th style="text-align:center">相对 INT8 加法</th>
+<th style="text-align:center">相对 FP32 乘法</th>
+<th style="text-align:left">微架构含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>INT8 加法</strong></td>
+<td style="text-align:center">$0.03\text{ pJ}$</td>
+<td style="text-align:center">$1\times$</td>
+<td style="text-align:center">$0.008\times$</td>
+<td style="text-align:left">低精度算术本身几乎“零能耗”</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>邻近寄存器 L1 访问</strong></td>
+<td style="text-align:center">$\sim 0.5\text{ pJ}$</td>
+<td style="text-align:center">$17\times$</td>
+<td style="text-align:center">$0.14\times$</td>
+<td style="text-align:left">寄存器堆是唯一能全速喂饱乘加阵列的层级</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>FP32 乘法</strong></td>
+<td style="text-align:center">$3.7\text{ pJ}$</td>
+<td style="text-align:center">$123\times$</td>
+<td style="text-align:center">$1\times$</td>
+<td style="text-align:left">浮点算术仍位于阶梯底层</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>8 KB 片上 SRAM 读取</strong></td>
+<td style="text-align:center">$5.0\text{ pJ}$</td>
+<td style="text-align:center">$167\times$</td>
+<td style="text-align:center">$1.35\times$</td>
+<td style="text-align:left">局部暂存器代价与单次乘法同量级</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>片外 DRAM（32-bit 读取）</strong></td>
+<td style="text-align:center"><strong>$640\text{ pJ}$</strong></td>
+<td style="text-align:center"><strong>21,333×</strong></td>
+<td style="text-align:center"><strong>173×</strong></td>
+<td style="text-align:left"><strong>128× 于 8 KB SRAM！一切架构设计的头号敌人</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>按字节换算，读取 1 字节 DRAM 与执行 1 次 FP16 运算存在约 <strong>145×</strong> 能耗差距。因此，加速器微架构的核心并非堆砌更多 MAC 逻辑门，而是克服<strong>集成瓶颈（Integration Bottleneck）</strong>：通过 3D 堆叠 HBM、软件管理片上 Scratchpad 与二维空间数据流，让每一个跨越封装边界的字节在片上被复用数十至数百次。</p>
+<hr>
+<h2 id="3-计算原语与微架构执行单元simd-simt-tensor-core-脉动阵列">3. 计算原语与微架构执行单元：SIMD / SIMT / Tensor Core / 脉动阵列</h2>
+<p>神经网络算子归约到三大计算原语，对应芯片内部三类独立物理通路：</p>
+<ol>
+<li><strong>矩阵原语（Matrix）</strong>：GEMM、卷积（经 im2col / implicit-GEMM 降维）、注意力投影与 $QK^T$ 打分——多对多归约，具备二维块复用，是 <strong>ResNet-50</strong> 的绝对主力。</li>
+<li><strong>向量原语（Vector）</strong>：偏置广播、ReLU、残差加、LayerNorm 归约、Embedding Gather/Scatter——逐元素或一维归约；RISC-V 向量扩展（RVV）通过 <code>vsetvli</code> 实现向量长度无关（VLA）编码。</li>
+<li><strong>特殊功能原语（SFU）</strong>：$\exp$、$\log$、$\text{rsqrt}$、$\tanh$/GELU——采用 LUT 查表 + 多项式插值或牛顿迭代硬件实现。<strong>对比</strong>：ResNet-50 推理时 BatchNorm 折叠进卷积权重且仅用 ReLU，几乎不碰 SFU；<strong>GPT-2 XL</strong> 每步每头都要做全序列 Softmax 与前馈 GELU，SFU 负载随序列长度 $S$ 持续攀升。</li>
+</ol>
+<h3 id="五代计算微架构深度对比矩阵">五代计算微架构深度对比矩阵</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">执行模型</th>
+<th style="text-align:left">核心调度单元</th>
+<th style="text-align:left">如何隐藏访存延迟</th>
+<th style="text-align:left">寄存器 / 端口压力</th>
+<th style="text-align:left">典型硬件与适用边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>标量 / 超标量 CPU</strong></td>
+<td style="text-align:left">单指令流 + 乱序 ROB</td>
+<td style="text-align:left">多级大缓存 + 硬件预取</td>
+<td style="text-align:left">极低并行度，控制能耗占比极高</td>
+<td style="text-align:left">不规则控制流、NMS、小批量低延迟分支逻辑</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>宽 SIMD（AVX-512 / SVE）</strong></td>
+<td style="text-align:left">128–512 bit 显式向量寄存器</td>
+<td style="text-align:left">仍受制于 CPU 缓存与 ROB</td>
+<td style="text-align:left">缓存缺失时整条流水线冻结；分支需掩码串行</td>
+<td style="text-align:left">CPU 侧向量化前/后处理、轻度推理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPU SIMT（CUDA Core）</strong></td>
+<td style="text-align:left">32 线程锁步 <strong>Warp</strong></td>
+<td style="text-align:left">静态划分大寄存器堆，<strong>零开销 Warp 切换</strong></td>
+<td style="text-align:left">每条标量 <code>fma</code> 都读寄存器堆，易打满发射与读端口；怕 <strong>Warp 分化</strong></td>
+<td style="text-align:left">逐元素核函数、归约、自定义非规则并行计算</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPU Tensor Core</strong></td>
+<td style="text-align:left">Warp 级块指令 <code>mma.sync</code></td>
+<td style="text-align:left">继承 SIMT 并发 + 异步全局到共享内存拷贝</td>
+<td style="text-align:left"><strong>单指令读片段一次、内部复用多次</strong>；要求维度 8/16 对齐</td>
+<td style="text-align:left">NVIDIA Volta → Hopper/Blackwell 稠密与 2:4 稀疏 GEMM</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>二维脉动阵列（Systolic）</strong></td>
+<td style="text-align:left">$N\times N$ 紧耦合 MAC 网格</td>
+<td style="text-align:left">片上 Unified Buffer 预取 + 边缘流式供料</td>
+<td style="text-align:left"><strong>彻底消除中间部分和往返寄存器堆</strong>；最怕维度不齐与零复用</td>
+<td style="text-align:left">Google TPU v1–v5（v4 为 $128\times 128$ BF16，16,384 MAC/cycle）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="微架构定量拆解tensor-core-ptx-与-脉动阵列复用">微架构定量拆解：Tensor Core PTX 与 脉动阵列复用</h3>
+<p><strong>1. Tensor Core 指令级拆解（<code>mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32</code>）</strong></p>
+<ul>
+<li>单条 Warp（32 线程）同步指令完成 $[16\times 16] \times [16\times 8] + [16\times 8]$ 的混合精度乘加（FP16 输入，FP32 累加）。</li>
+<li>每线程 32-bit 寄存器打包 2 个 FP16：
+<ul>
+<li><code>{a0..a3}</code>（4 寄存器/线程）$\Rightarrow 32 \times 8 = 256$ 元素（$16\times 16$ 矩阵 $\mathbf{A}$）；</li>
+<li><code>{b0, b1}</code>（2 寄存器/线程）$\Rightarrow 32 \times 4 = 128$ 元素（$16\times 8$ 矩阵 $\mathbf{B}$）；</li>
+<li><code>{c0..c3}</code> / <code>{d0..d3}</code>（4 寄存器/线程）$\Rightarrow 32 \times 4 = 128$ 个 FP32 累加器。</li>
+</ul>
+</li>
+<li><strong>收益</strong>：1 条指令退休 $16\times 8\times 16 = \mathbf{2{,}048\text{ MACs}}$，等价于替代每线程 <strong>64 条</strong>标量 <code>fma</code>，一举解放指令发射带宽与寄存器堆读端口。</li>
+</ul>
+<p><strong>2. 脉动阵列能耗复用账本（$128\times 128$ 网格 vs 朴素 DRAM 流）</strong></p>
+<ul>
+<li>朴素无复用基线：每次 MAC 需 3 读（$A, B, C$）+ 1 写（$C$）= 4 次 DRAM 访问 $\Rightarrow 4 \times 640 + 1 = \mathbf{2{,}561\text{ pJ/op}}$。</li>
+<li>$128\times 128$ 脉动阵列：边缘加载 $A, B$ 一次并脉冲穿越 128 个 PE $\Rightarrow \frac{2}{128} \approx 0.016$ 次 DRAM 访问/MAC $\Rightarrow 0.016 \times 640 + 1 \approx \mathbf{11\text{ pJ/op}}$，单靠空间局部性即斩获 <strong>232.8×</strong> 能效优势。</li>
+</ul>
+<p><strong>3. 低精度与 2:4 结构化稀疏数据通路</strong></p>
+<ul>
+<li><strong>跨精度峰值膨胀</strong>：H100 FP32 CUDA Core 仅 <strong>67 TFLOP/s</strong> → FP16 Tensor Core <strong>989 TFLOP/s</strong>（~15×）→ FP8/INT8 <strong>1,979 TFLOP/s / TOPS</strong>（再翻倍）→ Blackwell B200 FP4 达 <strong>9 PFLOP/s（稠密）/ 18 PFLOP/s（稀疏）</strong>。窄格式一方面缩小乘法器面积、一方面减少流量，但累加器仍需宽位宽（FP32/INT32）防止溢出。</li>
+<li><strong>2:4 结构化稀疏机制</strong>：每 4 个连续权重强制保留恰好 2 个非零值 + 4-bit 索引元数据（每非零值 2-bit）。硬件 MUX 依据索引从稠密激活 4 元组中直接挑出匹配的 2 个激活送入乘法器，跳过零乘，实现标称 <strong>2× 算力</strong>。对比非结构化稀疏（CSR 间接索引导致非合并访存与负载偏斜），规整的 2:4 是目前硅片可高效硬件化的黄金折中。</li>
+</ul>
+<hr>
+<h2 id="4-存储层级带宽锥减与不规则访存诊断">4. 存储层级、带宽锥减与不规则访存诊断</h2>
+<h3 id="张量的一生h100-上的物理时空能耗标尺">张量的一生：H100 上的物理时空能耗标尺</h3>
+<p>追踪 ResNet-50 Stage-2 卷积输出激活图（$56\times 56\times 64$：单图 INT8 = <strong>201 KB</strong>，FP16 = <strong>401 KB</strong>；$B=32$ INT8 = <strong>6.4 MB</strong>）在 H100 各层级的物理表现：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">存储层级（NVIDIA H100）</th>
+<th style="text-align:center">容量参考</th>
+<th style="text-align:center">典型访问延迟</th>
+<th style="text-align:center">能耗量级（45 nm 参考）</th>
+<th style="text-align:left">对 ResNet-50 激活图的关键影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>寄存器堆（Registers）</strong></td>
+<td style="text-align:center">每 SM 256 KB（跨线程静态切分）</td>
+<td style="text-align:center">数周期</td>
+<td style="text-align:center">$\sim 0.1\text{ pJ}$</td>
+<td style="text-align:left">Tensor Core 直接取数；单线程占太多会压低 Occupancy</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Shared Memory（Scratchpad）</strong></td>
+<td style="text-align:center">每 SM <strong>228 KB</strong></td>
+<td style="text-align:center"><strong>~17 ns</strong></td>
+<td style="text-align:center">$\sim 0.5\text{–}5\text{ pJ}$</td>
+<td style="text-align:left"><strong>相变点</strong>：INT8 单图（201 KB）整张装得下，FP16（401 KB）装不下！</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>片上共享 L2 Cache</strong></td>
+<td style="text-align:center">全芯片共享 <strong>50 MB</strong></td>
+<td style="text-align:center"><strong>~150 ns</strong></td>
+<td style="text-align:center">低于片外一个量级</td>
+<td style="text-align:left">足以装下整个 $B=32$ INT8 激活图（6.4 MB），衔接相邻核函数</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>片外 HBM3</strong></td>
+<td style="text-align:center">80 GB（3.35 TB/s）</td>
+<td style="text-align:center"><strong>~273 ns</strong>（100+ 周期）</td>
+<td style="text-align:center"><strong>~160 pJ/B</strong>（单图 32.1 μJ）</td>
+<td style="text-align:left">行激活与协议开销主导（非毫米级光速传播 ~130 ps）；需高并发隐藏延迟</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="节点级带宽锥减bandwidth-taper">节点级带宽锥减（Bandwidth Taper）</h3>
+<figure class="book-figure"><img src="../../assets/images/vol1-11-hw-acceleration/vol1_hw_acceleration_margin_002.svg" alt="随着数据离计算核心越来越远，带宽从 HBM 经 NVLink、PCIe 到跨机网络呈断崖式衰减" loading="lazy" /><figcaption>随着数据离计算核心越来越远，带宽从 HBM 经 NVLink、PCIe 到跨机网络呈断崖式衰减</figcaption></figure>
+<p>\[
+\underbrace{\text{HBM3 (3,350 GB/s)}}_{\text{1× 基准}} \;\gg\; \underbrace{\text{NVLink (900 GB/s 双向)}}_{\sim 0.27\times} \;\gg\; \underbrace{\text{PCIe Gen5 (64 GB/s)}}_{\sim 0.019\times\text{（52× 悬崖！）}} \;>\; \underbrace{\text{Network (50 GB/s)}}_{\sim 0.015\times}
+\]</p>
+<ul>
+<li><strong>主机传输隐藏法则</strong>：使用 Pinned Host Memory + 异步 DMA 双缓冲，仅当 $T_{\text{compute}} \ge T_{\text{transfer}}$ 时跨 PCIe 拷贝才被完全掩盖；Unified Memory 的按需缺页中断极易引发 PCIe 页面抖动，生产高吞吐场景应避免依赖。</li>
+</ul>
+<h3 id="不规则访存的三种独立失效模式切勿混为一谈">不规则访存的三种独立失效模式（切勿混为一谈！）</h3>
+<p>DLRM 嵌入表查表、非结构化 CSR 稀疏与 MoE 动态路由会击穿缓存与预取，但它们背后存在三种完全不同的硬件瓶颈，<strong>仅看 Cache Hit Rate 无法区分</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">失效模式</th>
+<th style="text-align:left">物理症状与 Profiler 特征</th>
+<th style="text-align:left">根因机制</th>
+<th style="text-align:left">有效工程解法（与无效操作）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1. 空间利用率低（扇区浪费）</strong></td>
+<td style="text-align:left">有效载荷字节 / 实际传输字节 极低；HBM 带宽虚高</td>
+<td style="text-align:left">离散请求跨越多条缓存行/扇区（如读 4 个 4 B 离散字却拉回 4 个 16 B 扇区，有效率 25%）</td>
+<td style="text-align:left"><strong>有效</strong>：数据打包、内存合并布局重排、分块<br><strong>无效</strong>：单纯增大算力</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>2. 依赖地址链串行化</strong></td>
+<td style="text-align:left">漫长 Memory Stall，但实测 HBM 带宽<strong>远未打满</strong></td>
+<td style="text-align:left">指针/索引必须先返回才能算出下一跳地址，在途并发请求数（MLP）枯竭</td>
+<td style="text-align:left"><strong>有效</strong>：改用结构化稀疏去除间接寻址、软件预取、指令重排<br><strong>无效</strong>：<strong>加高 HBM 带宽救不了串行延迟！</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3. 动态负载不均衡</strong></td>
+<td style="text-align:left">部分 SM/PE 队列过长，其余单元早早空闲</td>
+<td style="text-align:left">MoE 路由热点或稀疏行非零元数方差过大，木桶效应</td>
+<td style="text-align:left"><strong>有效</strong>：容量因子限制、动态负载均衡调度与重切分<br><strong>无效</strong>：<strong>扩容缓存救不了偏斜路由！</strong></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="5-性能边界与-roofline-深度剖析含交互实验室">5. 性能边界与 Roofline 深度剖析（含交互实验室）</h2>
+<figure class="book-figure"><img src="../../assets/images/vol1-11-hw-acceleration/hw_acceleration_roofline_elbow.svg" alt="Roofline 模型拐点：低算术强度落于带宽斜坡，高算术强度撞上算力屋顶" loading="lazy" /><figcaption>Roofline 模型拐点：低算术强度落于带宽斜坡，高算术强度撞上算力屋顶</figcaption></figure>
+<p>Roofline 模型将算子算术强度 $I = O/D_{\text{vol}}$ 与目标路径的<strong>硬件拐点</strong> $I_{\text{ridge}} = R_{\text{peak}}/\text{BW}$ 直接对撞：</p>
+<p>\[
+R_{\text{attain}} = \min\!\left(R_{\text{peak}},\; \text{BW}\times I\right), \qquad \text{BW}_{\text{req}} = \frac{R_{\text{ops}}}{I}
+\]</p>
+<p>你可以拖动下方交互实验室的滑块，实时验证不同运算量 $O$、搬运量 $D$ 与加速器规格（例如切换 A100 <code>312 TF / 2.04 TB/s</code>、H100 FP16 <code>989 TF / 3.35 TB/s</code>、H100 INT8/FP8 <code>1979 TF / 3.35 TB/s</code>）下的瓶颈相变与理论利用率上限：</p>
+<div data-widget="mlsys-iron-law"></div>
+<h3 id="跨代拐点抬升与int8-反向穿越拐点现象">跨代拐点抬升与“INT8 反向穿越拐点”现象</h3>
+<p>2017–2024 年间，NVIDIA 旗舰卡稠密 FP16 算力暴增 <strong>18×</strong>，带宽仅增 <strong>8.9×</strong>，导致 FP16 拐点从 <strong>V100（139）→ A100（153）→ H100（295.2）</strong> 翻倍抬升（B200 约 <strong>281</strong>）。全行业 53 款加速器相对 TPU v2 更是呈现 <strong>55× 算力 vs 11× 带宽</strong> 的剪刀差。这导致两大反直觉的工程现象：</p>
+<ol>
+<li><strong>跨代升级利用率塌缩</strong>：一个 $I = 200\text{ FLOP/byte}$ 的核函数在 A100 上（$200 > 153$）满载跑在 312 TFLOP/s 屋顶；原样搬到 H100 后（$200 < 295.2$）跌落至带宽斜坡（上限 670 TFLOP/s，仅 67.7% 峰值），峰值算力虽翻了 3.2×，实际理想提速仅 <strong>2.1×</strong>。</li>
+<li><strong>INT8 量化反把算力受限层拉成带宽受限层（Ridge Crossing）</strong>：
+<ul>
+<li>在 H100 上启用 INT8，算力屋顶翻倍至 1,979 TOPS，带宽仍为 3.35 TB/s，因此<strong>拐点从 295.2 暴涨至 590.7 FLOP/byte</strong>。</li>
+<li>考察 ResNet-50 Stage-3 $3\times 3$ 卷积（$B=32, C=128, 28\times 28$，7.4 GFLOP）：
+<ul>
+<li><strong>全 FP16</strong>：流量 = 6.4 MB（入）+ 0.3 MB（权重）+ 6.4 MB（出）= 13.1 MB $\Rightarrow I = \mathbf{563.1} > 295.2$（<strong>算力受限</strong>）。</li>
+<li><strong>全 INT8（权重+激活皆 8-bit）</strong>：流量减半至 6.55 MB $\Rightarrow I = \mathbf{1{,}126} > 590.7$（<strong>稳居算力受限，兑现 2× 提速</strong>）。</li>
+<li><strong>混合陷阱（INT8 权重 + FP16 激活）</strong>：由于激活占总流量 97.7%，权重减半几乎不减总字节（12.95 MB）$\Rightarrow I$ 仅升至 <strong>569 &lt; 590.7</strong>，<strong>反而跌穿 INT8 拐点变成带宽受限！</strong></li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="全章典型算子在-h100335-tbs上的-roofline-定量坐标">全章典型算子在 H100（3.35 TB/s）上的 Roofline 定量坐标</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">算子与配置</th>
+<th style="text-align:center">运算量 $O$</th>
+<th style="text-align:center">流量 $D_{\text{vol}}$</th>
+<th style="text-align:center">算术强度 $I$</th>
+<th style="text-align:center">H100 对应拐点</th>
+<th style="text-align:center">可达上限 $R_{\text{attain}}$</th>
+<th style="text-align:center">峰值利用率上限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>GPT-2 XL QKV 投影（Prefill $B=8, S=1024$）</strong></td>
+<td style="text-align:center">125.8 GF</td>
+<td style="text-align:center">120.2 MB</td>
+<td style="text-align:center"><strong>1,046.7</strong></td>
+<td style="text-align:center">295.2 (FP16)</td>
+<td style="text-align:center"><strong>989 TFLOP/s</strong></td>
+<td style="text-align:center"><strong>100%（算力受限）</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ResNet-50 Stage-3 $3\times 3$（$B=32$, 全 INT8）</strong></td>
+<td style="text-align:center">7.4 GOP</td>
+<td style="text-align:center">6.55 MB</td>
+<td style="text-align:center"><strong>1,126</strong></td>
+<td style="text-align:center">590.7 (INT8)</td>
+<td style="text-align:center"><strong>1,979 TOPS</strong></td>
+<td style="text-align:center"><strong>100%（算力受限）</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ResNet-50 Stage-3 $3\times 3$（$B=32$, FP16）</strong></td>
+<td style="text-align:center">7.4 GF</td>
+<td style="text-align:center">13.1 MB</td>
+<td style="text-align:center"><strong>563.1</strong></td>
+<td style="text-align:center">295.2 (FP16)</td>
+<td style="text-align:center"><strong>989 TFLOP/s</strong></td>
+<td style="text-align:center"><strong>100%（算力受限）</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ResNet-50 Stage-2 $1\times 1$ 升维（$B=32$, FP16）</strong></td>
+<td style="text-align:center">—</td>
+<td style="text-align:center">—</td>
+<td style="text-align:center"><strong>51</strong></td>
+<td style="text-align:center">295.2 (FP16)</td>
+<td style="text-align:center">170.9 TFLOP/s</td>
+<td style="text-align:center">17.3%（带宽受限）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ResNet-50 分类头 FC（$B=32$, FP16）</strong></td>
+<td style="text-align:center">131.1 MF</td>
+<td style="text-align:center">4.3 MB</td>
+<td style="text-align:center"><strong>30.5</strong></td>
+<td style="text-align:center">295.2 (FP16)</td>
+<td style="text-align:center">102.3 TFLOP/s</td>
+<td style="text-align:center">10.3%（带宽受限）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2 XL LayerNorm（$B=8, S=1024$, FP16）</strong></td>
+<td style="text-align:center">104.9 MF</td>
+<td style="text-align:center">52.4 MB</td>
+<td style="text-align:center"><strong>2.0</strong></td>
+<td style="text-align:center">295.2 (FP16)</td>
+<td style="text-align:center">6.7 TFLOP/s</td>
+<td style="text-align:center">0.7%（极度带宽受限）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2 XL 解码（$B=1$, 1.5B FP16）</strong></td>
+<td style="text-align:center">3 GF/tok</td>
+<td style="text-align:center">3 GB/tok</td>
+<td style="text-align:center"><strong>1.0</strong></td>
+<td style="text-align:center">295.2 (FP16)</td>
+<td style="text-align:center">3.4 TFLOP/s</td>
+<td style="text-align:center"><strong>0.3%</strong>（单 Token 下界 <strong>0.90 ms</strong>）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2 XL Softmax（$B=8, S=1024$, FP16）</strong></td>
+<td style="text-align:center">629.1 MF</td>
+<td style="text-align:center">838.9 MB</td>
+<td style="text-align:center"><strong>0.75</strong></td>
+<td style="text-align:center">295.2 (FP16)</td>
+<td style="text-align:center">2.5 TFLOP/s</td>
+<td style="text-align:center">0.25%（FlashAttention 靶心）</td>
+</tr>
+</tbody>
+</table></div>
+<p>对全连接层 $(B\times d_{\text{in}})\times (d_{\text{in}}\times d_{\text{out}})$（FP16），当权重流量主导时 $I \approx B$：以 $d=2048$ 为例，$B=1 \to I\approx 1$，$B=32 \to I\approx 31$，直至 $B=512$ 方达 $I=341.3$ 跨过 H100 拐点——这就是动态批处理（Dynamic Batching）提升推理吞吐的数学根源。</p>
+<details class="problem-details"><summary>自测推导 1：70B 大模型解码带宽下界与 INT4 量化收益</summary><div class="details-body"><p><strong>题目</strong>：一颗 70B 参数的稠密模型（FP16 权重占 140 GB）部署在聚合 HBM 带宽为 <strong>1 TB/s</strong>（例如多卡切分后的有效单卡等效或受限带宽节点）的平台上执行 $B=1$ 自回归解码，延迟 SLA 要求单 Token 时间（TPOT）$\le 50\text{ ms}$。</p>
+<ol>
+<li>在 FP16 权重流式读取下，理想单 Token 延迟下界是多少？能否满足 50 ms SLA？</li>
+<li>若将权重量化为 <strong>INT4（0.5 字节/参数）</strong>，权重搬运下界降为多少？真实端到端 TPOT 还会包含哪些被简化模型忽略的项？</li>
+</ol>
+<p><strong>分步推导</strong>：</p>
+<ol>
+<li><strong>FP16 权重流式下界</strong>：
+\[T_{\text{token, FP16}} = \frac{D_{\text{vol}}}{\text{BW}} = \frac{140\text{ GB}}{1{,}000\text{ GB/s}} = \mathbf{140\text{ ms/token}}\]
+$140\text{ ms} \gg 50\text{ ms}$，在 FP16 下即使算力无限大、零通信开销也<strong>绝对无法满足 SLA</strong>。</li>
+<li><strong>INT4 权重流式下界</strong>：
+量化为 INT4 后权重体积缩减 $4\times$ 至 $D_{\text{vol}} = 35\text{ GB}$：
+\[T_{\text{token, INT4}} = \frac{35\text{ GB}}{1{,}000\text{ GB/s}} = \mathbf{35\text{ ms/token}} < 50\text{ ms}\]
+此时权重读取本身低于 50 ms 预算，留下 15 ms 余量。</li>
+<li><strong>真实端到端还必须扣除的开销</strong>：
+<ul>
+<li>长上下文下的 <strong>KV Cache 读取流量</strong>（随序列长度 $S$ 线性增长，长文本时甚至反超权重流量）；</li>
+<li>多卡张量并行（TP）每层两次 <strong>AllReduce 集合通信延迟</strong>；</li>
+<li>INT4 反量化计算开销、非融合逐元素核函数与核函数启动延迟；</li>
+<li>实测 HBM 有效持续带宽通常仅达标称峰值的 75%–85%。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+<hr>
+<h2 id="6-硬件映射四件套驻留分块布局与融合">6. 硬件映射四件套：驻留、分块、布局与融合</h2>
+<figure class="book-figure"><img src="../../assets/images/vol1-11-hw-acceleration/vol1_hw_acceleration_margin_003.svg" alt="单级存储的组合映射空间爆炸：放置 $4^5=1,024$、循环顺序 $7!=5,040$、并行化 $6!/3!=120$" loading="lazy" /><figcaption>单级存储的组合映射空间爆炸：放置 $4^5=1,024$、循环顺序 $7!=5,040$、并行化 $6!/3!=120$</figcaption></figure>
+<p>面对 7 层卷积循环单级存储就高达 $7!=5,040$ 种排序、跨多级存储达 $(n_{\text{loops}}!)^{N_{\text{mem}}}$ 与 $4^{15}$ 种放置的组合爆炸，编译器通过四大规范化杠杆将搜索收敛为可解工程问题：</p>
+<h3 id="杠杆一驻留数据流stationary-dataflows">杠杆一：驻留数据流（Stationary Dataflows）</h3>
+<p>最内层循环保持下标不变的张量钉在片上寄存器/SRAM，其余二者流式经过：</p>
+<ul>
+<li><strong>权重驻留（WS）</strong>：固定权重，流式输入与部分和。适合小卷积核高空间复用（如 $16$ 个 $3\times 3$ 滤波器扫 $8\times 8$ 输入：WS 仅 144 次权重读 vs 寄存器溢出的 OS 需 5,184 次，<strong>36× 流量差</strong>）。</li>
+<li><strong>输出驻留（OS）</strong>：固定高精度部分和累加器，写回仅一次。适合宽扇入全连接与注意力投影。</li>
+<li><strong>输入驻留（IS）</strong>：固定输入激活，流式多组权重（如同一 Token 激活同时喂给 Q/K/V 投影）。</li>
+<li><strong>行驻留（RS，Eyeriss）</strong>：将卷积核行与输入特征图行协同锚定，兼顾多维复用。</li>
+</ul>
+<h3 id="杠杆二分块tiling容量不等式与边缘悬崖">杠杆二：分块（Tiling）、容量不等式与边缘悬崖</h3>
+<figure class="book-figure"><img src="../../assets/images/vol1-11-hw-acceleration/vol1_hw_acceleration_margin_001.svg" alt="维度超出硬件分块宽度 1 个元素（128 → 129）即触发边缘惩罚，沿该轴利用率断崖跌至 ~50%" loading="lazy" /><figcaption>维度超出硬件分块宽度 1 个元素（128 → 129）即触发边缘惩罚，沿该轴利用率断崖跌至 ~50%</figcaption></figure>
+<ol>
+<li><strong>分块容量硬不等式</strong>（FP16 操作数 2 B + FP32 累加器 4 B，统一局部存储单缓冲）：
+\[2 M_{\text{tile}} K_{\text{tile}} + 2 K_{\text{tile}} N_{\text{tile}} + 4 M_{\text{tile}} N_{\text{tile}} \le C_{\text{local}}\]
+<ul>
+<li>若开启<strong>双缓冲（Double Buffering）</strong>掩盖预取延迟，操作数项系数翻倍为 $4 M_t K_t + 4 K_t N_t + 4 M_t N_t \le C_{\text{local}}$。</li>
+<li>在真实 GPU 上需<strong>分仓检验</strong>：Shared Memory 容量检验操作数块（兼防 Bank Conflicts），寄存器堆容量检验累加器与片段（兼保 SM Occupancy）。</li>
+</ul>
+</li>
+<li><strong>边缘惩罚（Fringe Penalty）公式</strong>：在宽度为 $W$ 的固定物理阵列（如 TPU $128\times 128$）上，当维度 $D$ 不整除 $W$ 时，有效利用率跌至：
+\[\eta_{\text{1D}} = \frac{D}{\lceil D/W \rceil \cdot W}, \qquad \eta_{\text{2D}} = \frac{M \cdot N}{\lceil M/W \rceil \lceil N/W \rceil W^2}\]
+$128 \to 129$ 导致单维利用率腰斩至 $129/256 \approx 50.4\%$，二维 $129\times 129$ 暴跌至 <strong>25.4%</strong>——这是深度学习隐藏维/通道数/词表大小严格对齐 64/128/256 倍数的底层物理原因！</li>
+<li><strong>脉动阵列时间偏斜（Time Skew）</strong>：权重驻留网格中第 $r$ 行输入必须比第 0 行晚 $r$ 个周期进入，保证横向传播的激活 $A_{i,r}$ 与纵向累加的部分和在物理坐标 $(r, c)$ 处对应完全相同的归约下标 $r$。</li>
+</ol>
+<h3 id="杠杆三内存高效布局nhwc-vs-nchw">杠杆三：内存高效布局（NHWC vs. NCHW）</h3>
+<ul>
+<li><strong>NHWC（Channels-Last）</strong>：同像素所有通道内存紧邻，完美匹配 Tensor Core 卷积（沿输入通道归约）整块加载与 CPU SIMD 向量化，避免运行时隐式转置白耗带宽。</li>
+<li><strong>NCHW（Channels-First）</strong>：单通道空间像素连续，适配传统按 $(H, W)$ 并行以触发 GPU <strong>内存合并（Coalescing）</strong>的旧 FP32 核函数。</li>
+</ul>
+<h3 id="杠杆四核函数融合kernel-fusion与寄存器盈亏平衡">杠杆四：核函数融合（Kernel Fusion）与寄存器盈亏平衡</h3>
+<ul>
+<li><strong>收益</strong>：对 $k$ 个连续逐元素算子链，融合把中间张量留在寄存器/SRAM，理想外部读写流量缩减约 $k\times$（如 3 算子链省 $3\times$），且减少核函数启动次数。</li>
+<li><strong>两大硬约束</strong>：
+<ol>
+<li><strong>归约截断</strong>：训练态 BatchNorm 等跨 Batch 归约会打断单遍流；GEMM/Conv 通常只融合后续逐元素 <strong>Epilogue</strong>（Bias + ReLU/GELU + Requantization）。</li>
+<li><strong>寄存器溢出临界点</strong>：过度融合使单线程寄存器需求超限，触发向本地显存（DRAM 支撑）的 <strong>Register Spilling</strong> 或把 Occupancy 压垮至无法隐藏延迟，反而引发负优化。</li>
+</ol>
+</li>
+</ul>
+<details class="problem-details"><summary>自测推导 2：双缓冲分块容量核算与边缘惩罚对比</summary><div class="details-body"><p><strong>题目</strong>：某加速器单个计算核拥有 <strong>128 KB（131,072 字节）</strong> 软件管理片上 SRAM，用于同时存放 FP16（2 B）的 $\mathbf{A}$ 块、$\mathbf{B}$ 块以及 FP32（4 B）的 $\mathbf{C}$ 累加块。</p>
+<ol>
+<li>检验方形分块 $M_t = N_t = K_t = 128$ 在<strong>单缓冲</strong>与<strong>双缓冲（$\mathbf{A}, \mathbf{B}$ 双缓冲，$\mathbf{C}$ 单缓冲）</strong>下是否分别合法？</li>
+<li>若需启用双缓冲，同时保持 $M_t = N_t = 128$ 以匹配底层 $128\times 128$ 脉动阵列，最大允许的 $K_t$ 是多少？</li>
+</ol>
+<p><strong>分步推导</strong>：</p>
+<ol>
+<li><strong>单缓冲检验</strong>（$M_t = N_t = K_t = 128$）：
+<ul>
+<li>$\mathbf{A}$ 块：$2 \times 128 \times 128 = 32{,}768\text{ B} = 32\text{ KB}$</li>
+<li>$\mathbf{B}$ 块：$2 \times 128 \times 128 = 32{,}768\text{ B} = 32\text{ KB}$</li>
+<li>$\mathbf{C}$ 块：$4 \times 128 \times 128 = 65{,}536\text{ B} = 64\text{ KB}$</li>
+<li>合计：$32 + 32 + 64 = \mathbf{128\text{ KB}} \le 128\text{ KB}$，<strong>单缓冲恰好装满</strong>（但未给其他状态留余量）。</li>
+</ul>
+</li>
+<li><strong>双缓冲检验</strong>（$M_t = N_t = 128$）：
+<ul>
+<li>$\mathbf{C}$ 块已占满 $64\text{ KB}$，剩余给双缓冲 $\mathbf{A}, \mathbf{B}$ 的空间仅剩 $128 - 64 = 64\text{ KB} = 65{,}536\text{ B}$。</li>
+<li>双缓冲操作数需求：$2 \times (2 M_t K_t + 2 K_t N_t) = 4 (128 + 128) K_t = 1{,}024 K_t\text{ B}$。</li>
+<li>令 $1{,}024 K_t \le 65{,}536 \implies K_t \le \mathbf{64}$。</li>
+<li>因此启用双缓冲时必须将归约分块 $K_t$ 从 128 减半至 <strong>64</strong>，以空间换时间（计算与预取重叠），在总容量约束内平衡延迟隐藏与局部复用。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+<hr>
+<h2 id="7-ml-编译器五阶段流水线与运行时三维诊断">7. ML 编译器五阶段流水线与运行时三维诊断</h2>
+<h3 id="为何-resnet-50-b1-编译提速-106而-int8-几乎纹丝不动">为何 ResNet-50 $B=1$ 编译提速 10.6×，而 INT8 几乎纹丝不动？</h3>
+<ul>
+<li><strong>实测/建模数据（H100 @ $B=1$）</strong>：Eager 框架（174 个核函数逐次 Python 发射）耗时 <strong>3.53 ms</strong> $\xrightarrow{\text{图编译融合为 56 核函数 + 整图下发}}$ 编译 FP16 引擎仅 <strong>0.33 ms（10.6× 提速）</strong>。</li>
+<li><strong>物理根因</strong>：单图 ResNet-50 运算量仅 8.2 GFLOP，在 H100 上 FP16 算术下界为 <strong>8 μs</strong>、INT8 为 <strong>4 μs</strong>。即便编译后，$0.33\text{ ms} = 330\text{ μs}$ 仍远大于算术时间——$B=1$ 延迟被牢牢按在<strong>固定发射与调度开销地板</strong>上，将算术从 8 μs 砍到 4 μs 对 330 μs 几乎不可见。</li>
+</ul>
+<h3 id="ml-编译五阶段与运行时核心机制">ML 编译五阶段与运行时核心机制</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">阶段 / 层级</th>
+<th style="text-align:left">核心动作</th>
+<th style="text-align:left">关键系统机制与踩坑点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1. 图优化</strong></td>
+<td style="text-align:left">算子融合、BN 常量折叠、布局传播、内存感知拓扑重排</td>
+<td style="text-align:left">在丢失张量语义前完成；消除中间 HBM 往返与冗余转置</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>2. 核函数选择</strong></td>
+<td style="text-align:left">规则启发 / 代价模型 / 自动调优（AutoTVM, Ansor, TensorRT）</td>
+<td style="text-align:left">对 INT8 ResNet-50，必须选中带 <strong>Requantization Epilogue</strong> 的核函数保持层间 8-bit</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3. 内存规划</strong></td>
+<td style="text-align:left">全局布局统一、<strong>活跃期分析（Liveness）</strong> 缓冲复用、片上分块参数</td>
+<td style="text-align:left">生命周期不重叠的激活共享物理显存偏移，压低峰值显存</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>4. 计算调度</strong></td>
+<td style="text-align:left">SM/阵列切分、无依赖分支并发、多 Stream 异步 DMA 重叠</td>
+<td style="text-align:left">避免核函数空泡，确保计算完全掩盖拷贝</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>5. 代码生成</strong></td>
+<td style="text-align:left">发射专用矩阵扩展指令（PTX <code>mma.sync</code> / Intel AMX）</td>
+<td style="text-align:left">严防退化为普通标量/向量指令损失一个数量级性能</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>6. AI 运行时</strong></td>
+<td style="text-align:left">Arena 显存池、<strong>Optimization Profiles</strong>、Tactics（GEMV vs GEMM, <strong>Split-$K$</strong>）</td>
+<td style="text-align:left">避免 <code>cudaMalloc</code> 同步；Split-$K$ 需额外 Workspace 显存存部分和；严守 TDP（A100 SXM 400 W vs PCIe 300 W）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="低利用率核函数的-profiler-三维判别树">低利用率核函数的 Profiler 三维判别树</h3>
+<p>看到低 TFLOP/s 切忌盲目优化，打开 Nsight Systems / Compute 时间线按三类特征秒级定位：</p>
+<ol>
+<li><strong>连续核函数 + HBM 带宽逼近天花板</strong> $\implies$ <strong>真·带宽受限</strong> $\implies$ 做核函数融合、低精度量化、增大 Batch。</li>
+<li><strong>核函数持续运行 + 严重 Load Stall + HBM 带宽远低于上限</strong> $\implies$ <strong>依赖延迟受限（MLP 不足）</strong> $\implies$ 消除间接寻址、加强预取、提高并发度（<strong>加带宽无效！</strong>）。</li>
+<li><strong>短核函数间充斥大量 GPU 空闲缝隙</strong> $\implies$ <strong>主机发射瓶颈（Launch Bound）</strong> $\implies$ 启用 CUDA Graph 整图捕获与算子融合（<strong>换更快 GPU 无效！</strong>）。</li>
+</ol>
+<hr>
+<h2 id="8-尺度两端多卡通信边界异构-soc-功耗立方律与选型决策">8. 尺度两端：多卡通信边界、异构 SoC 功耗立方律与选型决策</h2>
+<h3 id="向上扩展超越单卡的通信账单">向上扩展：超越单卡的通信账单</h3>
+<p>从 Chiplet/Wafer-Scale 到节点内 NVLink（数据/模型并行）再到跨节点 InfiniBand，每跨出一层通信边界，带宽再跌一个台阶。节点内切分矩阵乘的核心判据是<strong>算力/显存收益 &gt; 暴露通信时间</strong>。例如 8 卡节点执行 Ring AllReduce 同步 1 GB 梯度（每卡收发 $1.75\times$ 载荷，在单向 300 GB/s NVLink 上需 <strong>5.83 ms</strong>），若单步计算仅 50 ms 且未重叠，通信直接吃掉 11.7%，8 卡加速比跌至 <strong>7.2×（效率 89.6%）</strong>。</p>
+<h3 id="向下极致异构-soc-的热包络与立方律">向下极致：异构 SoC 的热包络与立方律</h3>
+<p>无风扇手机/边缘设备持续热设计功耗仅 <strong>3–5 W</strong>，芯片将 CPU、GPU、DSP、NPU 集成在同一硅片并共享 <strong>LPDDR 统一内存</strong>：</p>
+<ul>
+<li><strong>CMOS 功耗立方律与 DVFS</strong>：
+\[P_{\text{total}} = \alpha C V^2 f + I_{\text{leak}} V, \qquad V \propto f \implies P_{\text{dynamic}} \propto f^3\]
+主频翻倍导致动态功耗暴增 <strong>8×</strong>！这解释了为何 NPU/TPU 采用“低主频 + 海量并行阵列”，以及热节流时<strong>绝不能把张量任务从高能效 NPU 切回低能效 CPU</strong>（否则发热量更大）。</li>
+<li><strong>端侧三大隐性杀手</strong>：
+<ol>
+<li><strong>不支持算子引发 CPU/NPU 乒乓回退</strong>，每次跨越都要付 <strong>Cache Flush（写回 DRAM）+ Cache Invalidate（作废缓存）</strong> 的昂贵同步账单；</li>
+<li><strong>共享 LPDDR 优先级抢占</strong>：相机 ISP 与屏幕显示抢占最高总线优先级，直接拉长端侧 LLM 解码延迟；车载安全感知必须做硬件带宽隔离；</li>
+<li><strong>多引擎切分净收益测试</strong>：目标检测 <code>MobileNetV2 (NPU) → NMS (CPU) → 渲染 (GPU)</code> 仅在算力收益大于布局转换（NHWC ↔ NCHW）与同步开销时才成立。</li>
+</ol>
+</li>
+</ul>
+<h3 id="五大灯塔模型选型决策矩阵与单请求碳账本">五大灯塔模型选型决策矩阵与单请求碳账本</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">灯塔模型</th>
+<th style="text-align:left">原生瓶颈区间</th>
+<th style="text-align:left">单卡 H100 真实瓶颈</th>
+<th style="text-align:left">硬件采购第一优先级</th>
+<th style="text-align:left">典型误判陷阱</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>ResNet-50</strong></td>
+<td style="text-align:left">算力受限</td>
+<td style="text-align:left">大 Batch 算力（小 Batch 发射地板）</td>
+<td style="text-align:left">受支持 INT8 矩阵算力 + 编译器融合</td>
+<td style="text-align:left">以为 INT8 能压低 $B=1$ 延迟</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MobileNetV2</strong></td>
+<td style="text-align:left">算力受限（手机端）</td>
+<td style="text-align:left">启动开销与深度卷积带宽</td>
+<td style="text-align:left">端侧低功耗 NPU（TOPS/W 与算子覆盖）</td>
+<td style="text-align:left">搬上数据中心大卡反而效率低下</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2 XL（解码）</strong></td>
+<td style="text-align:left">带宽受限</td>
+<td style="text-align:left"><strong>HBM 显存带宽</strong></td>
+<td style="text-align:left"><strong>显存带宽 / 美元</strong> + 低比特量化</td>
+<td style="text-align:left">为 $B=1$ 解码买高算力卡（A100 vs T4 每美元天花板持平！）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DLRM</strong></td>
+<td style="text-align:left">容量受限</td>
+<td style="text-align:left"><strong>显存容量（100 GB &gt; 80 GB）</strong></td>
+<td style="text-align:left">显存容量与高随机访存带宽/互联</td>
+<td style="text-align:left">盲目看稠密 GEMM FLOP/s</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>KWS（语音唤醒）</strong></td>
+<td style="text-align:left">功耗受限</td>
+<td style="text-align:left">H100 严重过剩</td>
+<td style="text-align:left">毫瓦级 DSP / 微控制器（如 Cortex-M + Ethos-U）</td>
+<td style="text-align:left">忽视常驻待机漏电与电池寿命</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>工程铁律 #2（选型与碳效终极法则）</strong>：永远用 <strong>“总成本（或日均总能耗）÷ 瓶颈资源上的实测有效交付吞吐”</strong> 做采购决策，绝不用“标称单价 ÷ 纸面峰值 FLOP/s”。例如日均 10 亿次推理服务中，单台 NPU 服务器功耗（200 W）虽是 CPU 服务器（100 W）的 2 倍，但凭借 10× 有效吞吐（1,000 vs 100 req/s，80% 冗余上限下仅需 15 台 vs 145 台），单请求能耗从 <strong>1.2528 J/req</strong> 暴降至 <strong>0.2592 J/req</strong>，年减排运维 CO₂ 约 <strong>43.2 吨</strong>。</p>
+</div>
+<details class="problem-details"><summary>自测推导 3：综合架构会诊——为何换卡升级反而未达预期？</summary><div class="details-body"><p><strong>题目</strong>：某团队将一套在线 Transformer 推理服务从 NVIDIA T4（FP16 峰值 65 TFLOP/s，显存带宽 320 GB/s）迁移至 NVIDIA A100（FP16 峰值 312 TFLOP/s，显存带宽 2,040 GB/s），A100 的云实例单价是 T4 的 <strong>6 倍</strong>。业务场景为严格低延迟约束下的 $B=1$ 稠密线性层解码（$d_{\text{in}} = d_{\text{out}} = 2048$，FP16）。</p>
+<ol>
+<li>分别计算两张卡的 FP16 硬件拐点 $I_{\text{ridge}}$；</li>
+<li>计算该层在 $B=1$ 与 $B=256$ 时的近似算术强度 $I$；</li>
+<li>计算 $B=1$ 时两张卡的理论可达算力与<strong>每美元性价比比值</strong>，并给出架构改进建议。</li>
+</ol>
+<p><strong>分步推导</strong>：</p>
+<ol>
+<li><strong>硬件拐点</strong>：
+<ul>
+<li>T4：$I_{\text{ridge, T4}} = \frac{65\text{ TFLOP/s}}{0.32\text{ TB/s}} = \mathbf{203.1\text{ FLOP/byte}}$</li>
+<li>A100：$I_{\text{ridge, A100}} = \frac{312\text{ TFLOP/s}}{2.04\text{ TB/s}} = \mathbf{152.9\text{ FLOP/byte}}$</li>
+</ul>
+</li>
+<li><strong>工作负载算术强度</strong>（由 $I = \frac{2 B d^2}{2 B d + 2 d^2 + 2 B d} = \frac{B d}{d + 2B}$）：
+<ul>
+<li>$B = 1$：$I = \frac{1 \times 2048}{2048 + 2} \approx \mathbf{1.0\text{ FLOP/byte}}$（两张卡上均极端带宽受限！）</li>
+<li>$B = 256$：$I = \frac{256 \times 2048}{2048 + 512} = \mathbf{204.8\text{ FLOP/byte}}$（同时跨过 T4 与 A100 拐点，进入算力受限！）</li>
+</ul>
+</li>
+<li><strong>$B=1$ 可达算力与每美元性价比</strong>：
+<ul>
+<li>T4：$R_{\text{attain, T4}} = 320\text{ GB/s} \times 1.0 = \mathbf{0.32\text{ TFLOP/s}}$</li>
+<li>A100：$R_{\text{attain, A100}} = 2{,}040\text{ GB/s} \times 1.0 = \mathbf{2.04\text{ TFLOP/s}}$</li>
+<li>性能比：$\frac{2.04}{0.32} = \mathbf{6.375\times}$（恰好等于带宽比！A100 领先 4.8× 的峰值算力<strong>零贡献</strong>）。</li>
+<li>每美元吞吐比：$\frac{6.375}{6} \approx \mathbf{1.06\times}$——多花 6 倍租金，每美元交付算力几乎与 T4 持平！</li>
+</ul>
+</li>
+<li><strong>架构破局建议</strong>：
+<ul>
+<li>若必须维持 $B=1$ 超低延迟：优先采用 <strong>INT8/INT4 权重量化</strong> 直接将 $D_{\text{vol}}$ 砍半或砍至 $1/4$，或引入<strong>投机解码（Speculative Decoding）</strong>把单步验证变成多 Token 并行小批量矩阵乘；</li>
+<li>若 SLA 允许毫秒级排队：启用 <strong>Continuous / Dynamic Batching</strong> 将有效 $B$ 推高至数十乃至上百，方可释放 A100 的高算力与性价比红利。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol1-10-model-compression/"><span class="pager-dir">← 上一章 (V1·C10)</span><span class="pager-title">模型压缩与量化</span></a>
+        <a class="pager-card next" href="../vol1-12-benchmarking/"><span class="pager-dir">下一章 (V1·C12) →</span><span class="pager-title">基准测试与性能度量</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#1-加速器解剖与双层物理上限iron-law-amdahl">1. 加速器解剖与双层物理上限：Iron Law × Amdahl</a></li><li class="toc-h3"><a href="#第一性原理推导为何端到端提速受双层天花板夹击">第一性原理推导：为何端到端提速受“双层天花板”夹击？</a></li><li class="toc-h2"><a href="#2-硬件专用化与能耗阶梯为何数据搬运统治微架构">2. 硬件专用化与能耗阶梯：为何数据搬运统治微架构？</a></li><li class="toc-h3"><a href="#45-nm-工艺能耗阶梯horowitz-模型定量账本">45 nm 工艺能耗阶梯（Horowitz 模型定量账本）</a></li><li class="toc-h2"><a href="#3-计算原语与微架构执行单元simd-simt-tensor-core-脉动阵列">3. 计算原语与微架构执行单元：SIMD / SIMT / Tensor Core / 脉动阵列</a></li><li class="toc-h3"><a href="#五代计算微架构深度对比矩阵">五代计算微架构深度对比矩阵</a></li><li class="toc-h3"><a href="#微架构定量拆解tensor-core-ptx-与-脉动阵列复用">微架构定量拆解：Tensor Core PTX 与 脉动阵列复用</a></li><li class="toc-h2"><a href="#4-存储层级带宽锥减与不规则访存诊断">4. 存储层级、带宽锥减与不规则访存诊断</a></li><li class="toc-h3"><a href="#张量的一生h100-上的物理时空能耗标尺">张量的一生：H100 上的物理时空能耗标尺</a></li><li class="toc-h3"><a href="#节点级带宽锥减bandwidth-taper">节点级带宽锥减（Bandwidth Taper）</a></li><li class="toc-h3"><a href="#不规则访存的三种独立失效模式切勿混为一谈">不规则访存的三种独立失效模式（切勿混为一谈！）</a></li><li class="toc-h2"><a href="#5-性能边界与-roofline-深度剖析含交互实验室">5. 性能边界与 Roofline 深度剖析（含交互实验室）</a></li><li class="toc-h3"><a href="#跨代拐点抬升与int8-反向穿越拐点现象">跨代拐点抬升与“INT8 反向穿越拐点”现象</a></li><li class="toc-h3"><a href="#全章典型算子在-h100335-tbs上的-roofline-定量坐标">全章典型算子在 H100（3.35 TB/s）上的 Roofline 定量坐标</a></li><li class="toc-h2"><a href="#6-硬件映射四件套驻留分块布局与融合">6. 硬件映射四件套：驻留、分块、布局与融合</a></li><li class="toc-h3"><a href="#杠杆一驻留数据流stationary-dataflows">杠杆一：驻留数据流（Stationary Dataflows）</a></li><li class="toc-h3"><a href="#杠杆二分块tiling容量不等式与边缘悬崖">杠杆二：分块（Tiling）、容量不等式与边缘悬崖</a></li><li class="toc-h3"><a href="#杠杆三内存高效布局nhwc-vs-nchw">杠杆三：内存高效布局（NHWC vs. NCHW）</a></li><li class="toc-h3"><a href="#杠杆四核函数融合kernel-fusion与寄存器盈亏平衡">杠杆四：核函数融合（Kernel Fusion）与寄存器盈亏平衡</a></li><li class="toc-h2"><a href="#7-ml-编译器五阶段流水线与运行时三维诊断">7. ML 编译器五阶段流水线与运行时三维诊断</a></li><li class="toc-h3"><a href="#为何-resnet-50-b1-编译提速-106而-int8-几乎纹丝不动">为何 ResNet-50 $B=1$ 编译提速 10.6×，而 INT8 几乎纹丝不动？</a></li><li class="toc-h3"><a href="#ml-编译五阶段与运行时核心机制">ML 编译五阶段与运行时核心机制</a></li><li class="toc-h3"><a href="#低利用率核函数的-profiler-三维判别树">低利用率核函数的 Profiler 三维判别树</a></li><li class="toc-h2"><a href="#8-尺度两端多卡通信边界异构-soc-功耗立方律与选型决策">8. 尺度两端：多卡通信边界、异构 SoC 功耗立方律与选型决策</a></li><li class="toc-h3"><a href="#向上扩展超越单卡的通信账单">向上扩展：超越单卡的通信账单</a></li><li class="toc-h3"><a href="#向下极致异构-soc-的热包络与立方律">向下极致：异构 SoC 的热包络与立方律</a></li><li class="toc-h3"><a href="#五大灯塔模型选型决策矩阵与单请求碳账本">五大灯塔模型选型决策矩阵与单请求碳账本</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../../assets/app.js"></script>
+  <script src="../../assets/widgets.js"></script>
+</body>
+</html>

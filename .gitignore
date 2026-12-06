@@ -1,0 +1,5 @@
+node_modules/
+upstream/
+split-src/
+.venv/
+.DS_Store

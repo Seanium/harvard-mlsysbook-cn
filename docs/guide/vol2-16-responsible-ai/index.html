@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol II · 第 16 章：规模化负责任 AI——对齐、安全护栏与系统级治理 · 交互精学版 · Harvard MLSysBook</title>
+  <meta name="description" content="红队测试、内容安全护栏、审计追踪、模型卡与前沿系统风险管控框架" />
+  <link rel="stylesheet" href="../../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>交互精学版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="./" class="active">交互精学版</a>
+        <a href="../../vol2-16-responsible-ai/" class="">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link active" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V2·C16 · 交互精学版</div>
+        <h1 class="chapter-title">Vol II · 第 16 章：规模化负责任 AI——对齐、安全护栏与系统级治理</h1>
+        <p class="chapter-subtitle">红队测试、内容安全护栏、审计追踪、模型卡与前沿系统风险管控框架</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../../vol2-16-responsible-ai/">切换至完整译文版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/cover_responsible_ai_blueprint_labeled.webp" alt="负责任 AI 系统架构蓝图：将保障案例、分组公平监控、联邦隐私边界、可争议性栈与安全控制面统一纳入机群技术栈治理层。" loading="lazy" /><figcaption>负责任 AI 系统架构蓝图：将保障案例、分组公平监控、联邦隐私边界、可争议性栈与安全控制面统一纳入机群技术栈治理层。</figcaption></figure>
+<h2 id="导读把负责任-ai翻译成系统架构约束">导读：把“负责任 AI”翻译成系统架构约束</h2>
+<p>在单机基准测试中，系统性能由准确率与延迟主导；但在生产机群（Fleet）中，一个高精度、低延迟的模型仍可能被监管或内部风险委员会一票否决。从 <strong>C³（Compute / Communication / Coordination）</strong>与<strong>机群定律（Fleet Law）</strong>的视角审视，负责任 AI 并非贴在模型外层的伦理标语，而是一组具有硬性资源消耗与延迟代价的<strong>协同约束（Coordination Constraints）</strong>与<strong>容量预算项（Budgeted Capacity）</strong>：</p>
+<p>\[
+T_{\text{fleet}} = T_{\text{compute}} + T_{\text{comm}} + T_{\text{sync}} - T_{\text{overlap}}
+\]</p>
+<ul>
+<li><strong>计算项（$T_{\text{compute}}$）</strong>：DP-SGD 单样本梯度裁剪与加噪、对抗训练多步 PGD 生成、同步 SHAP 归因、RLHF 四模型 PPO 更新均直接放大算力与显存占用。</li>
+<li><strong>通信项（$T_{\text{comm}}$）</strong>：跨副本采集切片遥测（10,000 QPS 下 1% 采样即达 864 万条/天）、联邦安全聚合与端云异步解释证据回传持续消耗网络带宽与存储 I/O。</li>
+<li><strong>同步屏障项（$T_{\text{sync}}$）</strong>：上线前保障案例审批、红队对抗演练与重大变更重验证构成不可通过横向扩容副本消除的<strong>发布同步屏障（Release Synchronization Barrier）</strong>。</li>
+<li><strong>重叠边界（$T_{\text{overlap}}$）</strong>：仅当异步解释、延迟标签审计或抽样检测的交付时延严格小于业务响应/申诉截止时间（Deadline）时，离线卸载才构成有效时间重叠。</li>
+</ul>
+<div class="callout"><p><strong>核心工程心智模型</strong></p>
+<p>负责任 AI 工程由三根承重柱撑起：<strong>可度量的有界声明（Bounded Claims）</strong>、<strong>匹配部署层级的算力/存储/人力容量预算（Provisioned Capacity）</strong>，以及<strong>能阻断发布与纠正个体决策的问责闭环（Accountable Authority &amp; Remedy）</strong>。缺失任意一根，指标就会退化为无人问津的日志。</p>
+</div>
+<h2 id="一保障生命周期与治理控制面">一、保障生命周期与治理控制面</h2>
+<p>模型注册表（Model Registry）只能证明“哪份权重文件上线了”，却无法证明“为什么允许它上线”。工程上必须构建版本化的<strong>保障案例（Assurance Case）</strong>，并与发布期<strong>评估契约（Evaluation Contract）</strong>绑定至同一可复现工件。</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/assurance-case.svg" alt="保障案例的六要素结构：证据仅在既定假设下通过严密论证支撑声明；问责所有者据此授予发布权，而失效规则将重大变更转化为自动重验证触发器。" loading="lazy" /><figcaption>保障案例的六要素结构：证据仅在既定假设下通过严密论证支撑声明；问责所有者据此授予发布权，而失效规则将重大变更转化为自动重验证触发器。</figcaption></figure>
+<h3 id="保障案例的-6-元组工程建模">保障案例的 6 元组工程建模</h3>
+<p>在机群控制面（Control Plane）中，一次合法部署的保障记录可抽象为版本化六元组 $\mathcal{A} = \langle C, R, E, H, O, I \rangle$：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">要素</th>
+<th style="text-align:left">工程对象</th>
+<th style="text-align:left">典型系统失效模式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>声明 $C$（Claim）</strong></td>
+<td style="text-align:left">特定 ODD 与人口切片下的公平、隐私、鲁棒或安全属性</td>
+<td style="text-align:left">把“某单一测试集准确率达标”偷换为“全场景安全”</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>论证 $R$（Argument）</strong></td>
+<td style="text-align:left">控制措施与证据如何逻辑推出声明的推理链</td>
+<td style="text-align:left">存在日志/仪表盘却缺少与危害遏制的因果逻辑链</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>证据 $E$（Evidence）</strong></td>
+<td style="text-align:left">带样本分母、置信区间与版本哈希的实测报告、隐私会计档案、碳账</td>
+<td style="text-align:left">仅汇报点估计不报样本量与置信区间；证据与上线权重版本错位</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>假设 $H$（Assumptions）</strong></td>
+<td style="text-align:left">数据分布、威胁模型、供应商 SLA 与人工工作流前提</td>
+<td style="text-align:left">忽视 RAG 检索语料不可信，未建立独立于对齐的最小权限边界</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>所有者 $O$（Owner）</strong></td>
+<td style="text-align:left">持有停发权（Stop-Ship）与回滚权的具体责任人/委员会</td>
+<td style="text-align:left">权责跨部门割裂，发现分组漏洞无人拍板降级</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>失效规则 $I$（Invalidation）</strong></td>
+<td style="text-align:left">触发重评估的量化漂移阈值与重大变更清单</td>
+<td style="text-align:left">换基座模型、换检索库或扩区域上线后沿用过期审批</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>跨框架与法域的工程映射</strong>：NIST AI RMF（Govern / Map / Measure / Manage）、ISO/IEC 42001 管理体系与 EU AI Act（风险分级）、中国《生成式人工智能服务管理暂行办法》（安全评估与算法备案）、GDPR/CCPA 等法规无法压缩为单一打勾清单。控制面必须按<strong>业务用途 $\times$ 受影响群体 $\times$ 司法管辖区</strong>绑定版本化策略，而非仅按服务器机房所在地切分。</p>
+<h2 id="二部署层级约束与开销定量标价">二、部署层级约束与开销定量标价</h2>
+<p>护栏落位（Placement）不仅决定系统延迟与 TCO，还直接决定<strong>谁能受到保护</strong>。四个部署层级沿“算力/全局数据可见性”与“本地隐私/物理延迟约束”形成鲜明光谱：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">维度</th>
+<th style="text-align:left">Cloud ML（原型 A/B）</th>
+<th style="text-align:left">Edge ML</th>
+<th style="text-align:left">Mobile ML（原型 C）</th>
+<th style="text-align:left">TinyML（极限边界）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>数据可见性</strong></td>
+<td style="text-align:left">全局集中关联（受权限约束）</td>
+<td style="text-align:left">局部网关可见</td>
+<td style="text-align:left">原始数据留端侧，聚合看全局</td>
+<td style="text-align:left">极度稀疏，近乎无在线回传</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>典型解释落位</strong></td>
+<td style="text-align:left">异步 SHAP/LIME 集群</td>
+<td style="text-align:left">轻量梯度显著图</td>
+<td style="text-align:left">简化用户解释 + 云端异步归因</td>
+<td style="text-align:left">仅限编译期/出厂前静态分析</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>更新与救济路径</strong></td>
+<td style="text-align:left">实时热回滚、在线申诉队列</td>
+<td style="text-align:left">网关灰度更新与本地兜底</td>
+<td style="text-align:left">联邦聚合熔断、应用版本回退</td>
+<td style="text-align:left">出厂前锁死包络，靠检修/物理召回</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>典型架构冲突</strong></td>
+<td style="text-align:left">集中泄露面 vs 审计深度</td>
+<td style="text-align:left">毫秒控制 SLA vs 鲁棒/归因</td>
+<td style="text-align:left">电池/流量门槛引发老旧设备排斥</td>
+<td style="text-align:left">零更新通道 vs 分布漂移</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="护栏容量规划锚点capacity-sizing-anchors">护栏容量规划锚点（Capacity Sizing Anchors）</h3>
+<p>将负责任 AI 技术转化为可纳入机群 TCO 预算的工程倍数：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">护栏技术</th>
+<th style="text-align:center">训练时间放大</th>
+<th style="text-align:center">推理延迟/算力放大</th>
+<th style="text-align:center">内存/显存增量</th>
+<th style="text-align:center">精度折损区间</th>
+<th style="text-align:left">典型部署路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>DP-SGD</strong></td>
+<td style="text-align:center">$1.3\times\text{–}4\times$</td>
+<td style="text-align:center">$\approx 1\times$（后处理无增量）</td>
+<td style="text-align:center">$+10\%\text{–}20\%$</td>
+<td style="text-align:center">$1\%\text{–}20\%$</td>
+<td style="text-align:left">离线训练（微调低端、从零训高端）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>公平感知训练</strong></td>
+<td style="text-align:center">$1.05\times\text{–}1.15\times$</td>
+<td style="text-align:center">$\approx 1\times$</td>
+<td style="text-align:center">$+5\%\text{–}10\%$</td>
+<td style="text-align:center">$1\%\text{–}3\%$</td>
+<td style="text-align:left">训练优化目标约束</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>对抗训练（如 7 步 PGD）</strong></td>
+<td style="text-align:center">$2\times\text{–}11\times$（7 步约 $8\times$）</td>
+<td style="text-align:center">$\approx 1\times$</td>
+<td style="text-align:center">$+50\%\text{–}100\%$</td>
+<td style="text-align:center">$3\%\text{–}15\%$</td>
+<td style="text-align:left">训练期鲁棒加固</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>联邦学习</strong></td>
+<td style="text-align:center">$3\times\text{–}6\times$</td>
+<td style="text-align:center">$\approx 1\times$</td>
+<td style="text-align:center">$+100\%\text{–}300\%$</td>
+<td style="text-align:center">$5\%\text{–}15\%$</td>
+<td style="text-align:left">端云协同训练（需预算端侧电量与流量）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>采样 KernelSHAP</strong></td>
+<td style="text-align:center">N/A</td>
+<td style="text-align:center">$+50\%\text{–}200\%$（小批量抽样）</td>
+<td style="text-align:center">$+20\%\text{–}100\%$</td>
+<td style="text-align:center">N/A</td>
+<td style="text-align:left">异步解释工作节点池</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>穷举 SHAP 枚举</strong></td>
+<td style="text-align:center">N/A</td>
+<td style="text-align:center">$50\times\text{–}1{,}000\times$</td>
+<td style="text-align:center">$+50\%\text{–}200\%$</td>
+<td style="text-align:center">N/A</td>
+<td style="text-align:left">生产不可行；须用 TreeSHAP 或近似替代</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>计算公平性（Computational Equity）警示</strong>：每项开销都会在中小机构（如社区诊所、公立学区）形成准入壁垒，且低延迟云端护栏会排斥弱网用户，数据中心选址则涉及本地电网负荷与冷却废热的分配正义，均需记入保障案例。</p>
+<h2 id="三公平性数学基础不可能定理与实时监控工程">三、公平性数学基础、不可能定理与实时监控工程</h2>
+<h3 id="1-四大群体公平准则与不兼容性严格推导">1. 四大群体公平准则与不兼容性严格推导</h3>
+<p>设二分类决策 $h(x) \in \{0, 1\}$、连续风险分 $s(x) \in [0, 1]$、真实标签 $Y \in \{0, 1\}$、敏感属性 $G \in \{a, b\}$，各组正例基础率（Base Rate）记为 $q_g = \Pr(Y=1 \mid G=g)$：</p>
+<ol>
+<li><strong>人口统计均等（Demographic Parity）</strong>：$\Pr(h=1 \mid G=a) = \Pr(h=1 \mid G=b)$（完全独立于 $Y$）。</li>
+<li><strong>均等赔率（Equalized Odds）</strong>：$\text{TPR}_a = \text{TPR}_b$ 且 $\text{FPR}_a = \text{FPR}_b$。</li>
+<li><strong>机会均等（Equality of Opportunity）</strong>：仅约束 $\text{TPR}_a = \text{TPR}_b$。</li>
+<li><strong>分组分数校准（Groupwise Calibration）</strong>：$\Pr(Y=1 \mid s(x)=s, G=g) = s,\ \forall s, g$（注意：分组校准 $\not\Rightarrow$ 阈值化后 $\text{PPV}_a = \text{PPV}_b$，因为 $\text{PPV}_g = \mathbb{E}[s \mid s \ge \tau_g, G=g]$ 取决于阈值上方分数的尾部形状）。</li>
+</ol>
+<p><strong>Kleinberg–Chouldechova 分数平衡不可能定理推导</strong>：
+设模型同时满足<strong>分组校准</strong>与<strong>正负类分数均值平衡</strong>（记 $\mu_1 = \mathbb{E}[s \mid Y=1, G=g]$，$\mu_0 = \mathbb{E}[s \mid Y=0, G=g]$ 与 $g$ 无关）。</p>
+<ul>
+<li>由分组校准与塔性质（Law of Iterated Expectations），对任意群体 $g$ 有 $\mathbb{E}[s(x) \mid G=g] = \mathbb{E}\big[\Pr(Y=1 \mid s(x), G=g) \mid G=g\big] = \Pr(Y=1 \mid G=g) = q_g$。</li>
+<li>由全期望公式按 $Y \in \{0, 1\}$ 展开同一期望，得 $\mathbb{E}[s(x) \mid G=g] = q_g \mu_1 + (1 - q_g) \mu_0$。</li>
+<li>联立两式得 $q_g = q_g \mu_1 + (1 - q_g) \mu_0$。将 $g=a$ 与 $g=b$ 两式相减并因式分解：</li>
+</ul>
+<p>\[
+(q_a - q_b)\big(1 - \mu_1 + \mu_0\big) = 0
+\]</p>
+<p>由于 $\mu_1 \in [0, 1]$、$\mu_0 \in [0, 1]$，括号项 $1 - \mu_1 + \mu_0 = 0$ 当且仅当 $\mu_1 = 1$ 且 $\mu_0 = 0$（完美预测）。故只要<strong>基础率不等（$q_a \neq q_b$）且预测非完美</strong>，分组校准与正负类均值平衡必然互斥！</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/fairness-impossibility.svg" alt="条件公平性不可能定理：分组校准与正负类分数均值平衡仅在等基础率或完美预测两种退化情形下兼容，否则必须在治理层显式选定主导准则。" loading="lazy" /><figcaption>条件公平性不可能定理：分组校准与正负类分数均值平衡仅在等基础率或完美预测两种退化情形下兼容，否则必须在治理层显式选定主导准则。</figcaption></figure>
+<p>类似地，在硬决策层面，若基础率 $q_a \neq q_b$，则人口统计均等（$q_a \text{TPR}_a + (1-q_a)\text{FPR}_a = q_b \text{TPR}_b + (1-q_b)\text{FPR}_b$）与均等赔率（$\text{TPR}_a=\text{TPR}_b=\text{TPR},\ \text{FPR}_a=\text{FPR}_b=\text{FPR}$）相减立得 $(q_a - q_b)(\text{TPR} - \text{FPR}) = 0 \Rightarrow \text{TPR} = \text{FPR}$，分类器完全退化为无信息的随机/恒定猜测。</p>
+<h3 id="2-代理偏见交叉切片与阈值后处理代价">2. 代理偏见、交叉切片与阈值后处理代价</h3>
+<ul>
+<li><strong>目标代理失效优先于指标优化</strong>：Obermeyer 等人（2019）医疗算法用“医疗支出”代理“病情严重度”，导致自动入组阈值下黑人患者占比被压低至 17.7%（修正代理后升至 46.5%）。若标签 $Y$ 本身存在系统性代理扭曲，任何后处理阈值或基于该标签的 EOD 均无法修复根源。</li>
+<li><strong>交叉审计防范公平性杰利蝾螈</strong>：单轴评估种族与性别可能双双达标，却掩盖深肤色女性的灾难性误差（Gender Shades 中 IBM 浅肤色男性 99.7% vs 深肤色女性 65.3%；经 2018 公开复审后，被点名的 IBM/Face++/Microsoft 深肤色女性错误率分别降至 17.0%/4.1%/1.5%，而未点名的 Amazon/Kairos 首次实测仍高达 31.4%/22.5%）。</li>
+</ul>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/responsible_ai_intersectional_quadrant.svg" alt="交叉误差象限：单轴边缘平均掩盖了属性交集处的严重性能坍塌，必须实施多维切片审计与多校准。" loading="lazy" /><figcaption>交叉误差象限：单轴边缘平均掩盖了属性交集处的严重性能坍塌，必须实施多维切片审计与多校准。</figcaption></figure>
+<ul>
+<li><strong>分组阈值调控与公平性代价</strong>：通过设定分组阈值 $\tau_{\text{thr},a} \neq \tau_{\text{thr},b}$（如信用违约模型将 Group B 批准违约上限从 50% 放宽至 85% 以对齐 80% 批准率，或正态分数下按标准化截断点将 $\tau_{\text{thr},b}$ 从 0.60 调至 0.522 以对齐 TPR），可在不重训权重下满足 DP 或 EO（满足均等赔率甚至需在 ROC 凸包内对双阈值做随机化混合）。但其工程代价有三：（1）特定场景准确率折损（如信用案例总体准确率降 4 pp 至 81%）；（2）推理期需受控访问敏感属性并面临“同分不同判”的语义与合规审查；（3）改变获批群体 PPV 而不改变底层校准。</li>
+</ul>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/responsible_ai_fairness_tax.svg" alt="公平性代价量化：将少数群批准率强行拉平至多数群 80% 水平，翻转高违约风险切片决策导致总准确率下降 4 个百分点。" loading="lazy" /><figcaption>公平性代价量化：将少数群批准率强行拉平至多数群 80% 水平，翻转高违约风险切片决策导致总准确率下降 4 个百分点。</figcaption></figure>
+<h3 id="3-生产级实时公平监控与多指标误报膨胀">3. 生产级实时公平监控与多指标误报膨胀</h3>
+<p>生产系统必须将<strong>同步推理路径</strong>与<strong>异步治理层</strong>解耦，并在统计检验中正视样本量、延迟标签与多重比较问题：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/responsible-architecture.svg" alt="生产级负责任 AI 监控架构：同步推理路径仅执行访问控制、最小化日志与低延迟服务；异步治理层处理流式公平聚合、延迟标签回流与重型解释任务，所有策略更新经受治理门禁回流。" loading="lazy" /><figcaption>生产级负责任 AI 监控架构：同步推理路径仅执行访问控制、最小化日志与低延迟服务；异步治理层处理流式公平聚合、延迟标签回流与重型解释任务，所有策略更新经受治理门禁回流。</figcaption></figure>
+<p><strong>机群监控容量与统计推导</strong>：</p>
+<ol>
+<li><strong>计数与检验复杂度</strong>：$k$ 个分组 $\times\ m$ 项指标需 $\mathcal{O}(km)$ 个流式计数器与周期性统计检验（两比例 $z$ 检验中标准误 $\propto 1/\sqrt{n}$，置信区间宽度按 $\sqrt{n}$ 缓慢收敛；样本不足分组必须显式报 <code>NaN</code> / <code>insufficient_support</code>，绝不能默认零差异）。</li>
+<li><strong>吞吐与存储核算</strong>：10,000 QPS $\times\ 86{,}400\ \text{s/day} = 8.64 \times 10^8$ 次推理/天；1% 采样即 $8.64 \times 10^6$ 条/天，按 200 B/条计，原始事件流约 <strong>1.7 GB/天</strong>（未含索引、延迟标签关联表与审计留存副本）。</li>
+<li><strong>误报期望爆炸与多重比较校正</strong>：50 个子群 $\times$ 3 项指标（FPR/TPR/校准误差）$= 150$ 个并发检验。在全零假设下，若单指标第一类错误率 $\alpha = 0.05$，由期望线性性（不依赖指标间独立性），每轮期望误报数为 $\mathbb{E}[\text{False Alarms}] = \sum_{i=1}^{150} \alpha_i = 150 \times 0.05 = 7.5$ 次/周期。必须结合<strong>最小可检测效应（MDE）</strong>标定可监控子群下限，并采用 <strong>FDR 控制</strong>等多重比较校正压制告警疲劳。</li>
+</ol>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/responsible_ai_monitoring_scale.svg" alt="150 个并发公平指标在 5% 单指标误报率下产生 7.5 次/周期的期望误报，必须引入 MDE 与多重比较校正。" loading="lazy" /><figcaption>150 个并发公平指标在 5% 单指标误报率下产生 7.5 次/周期的期望误报，必须引入 MDE 与多重比较校正。</figcaption></figure>
+<details class="problem-details"><summary>自测推导 1：跨群组统计功效、MDE 与分组阈值标定</summary><div class="details-body"><p><strong>问题</strong>：</p>
+<ol>
+<li>在贯穿贷款示例中（$n_a = n_b = 100$，$\hat{p}_a = 0.70, \hat{p}_b = 0.40$），为何两比例 $z$ 检验得到 $z = 4.26$？若某长尾交叉子群在滑动窗口内仅有 $n_b = 25$ 个样本（其余条件不变，总体基线 $\hat{p} \approx 0.55$），在 $\alpha = 0.05$ 双侧检验下，能够达到显著的最小观测批准率差距（粗略近似 MDE 下界）约为多少？</li>
+<li>若在信用评分正态模型中，合格群体满足 $s \mid (Y=1, G=a) \sim \mathcal{N}(0.72, 0.15^2)$ 与 $s \mid (Y=1, G=b) \sim \mathcal{N}(0.65, 0.16^2)$，现政策要求将两组的 TPR 统一提升至 $\mathbf{84.13\%}$（对应标准正态分位 $z = -1.0$），请给出新的分组阈值 $(\tau_{\text{thr},a}, \tau_{\text{thr},b})$，并指出为何该计算仍不足以批准上线。</li>
+</ol>
+<p><strong>解答与工程解析</strong>：</p>
+<ol>
+<li>合并比例 $\hat{p} = \dfrac{100\times 0.70 + 100\times 0.40}{200} = 0.55$，标准误 $\text{SE} = \sqrt{0.55 \times 0.45 \times (\frac{1}{100} + \frac{1}{100})} \approx 0.0704$，故 $z = 0.30 / 0.0704 = 4.26 \gg 1.96$（$p < 0.001$）。当 $n_a = 100, n_b = 25$ 时，标准误放大为 $\text{SE}' = \sqrt{0.55 \times 0.45 \times (0.01 + 0.04)} \approx 0.1112$；仅达到 $z = 1.96$ 临界显著线就需要观测差距 $|\Delta \hat{p}| \ge 1.96 \times 0.1112 \approx \mathbf{21.8\ \text{pp}}$（若要求 80% 统计功效即 $z_{\alpha/2}+z_\beta \approx 2.80$，则 MDE 飙升至 $31.1\ \text{pp}$！）。这意味着小样本切片根本无法靠常规滑动窗口捕获 10–15 pp 的真实歧视，系统必须拉长窗口、采用分层抽样或显式报告“证据覆盖不足”。</li>
+<li>要使 $1 - \Phi\big((\tau - \mu)/\sigma\big) = 0.8413$，需令 $(\tau - \mu)/\sigma = -1.0$：
+<ul>
+<li>$\tau_{\text{thr},a} = 0.72 - 1.0 \times 0.15 = \mathbf{0.57}$</li>
+<li>$\tau_{\text{thr},b} = 0.65 - 1.0 \times 0.16 = \mathbf{0.49}$
+但上述计算完全未建模负例分布 $s \mid (Y=0, G=g)$ 与正例基础率，因而无法预估两组违约放行率（FPR）暴涨幅度、精确率（PPV）落差以及人工复核队列增量，必须在全量代表性验证集上完成多指标压测与法务审查后方能审批。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+<h2 id="四隐私边界dp-sgd-经济学与机器遗忘架构">四、隐私边界、DP-SGD 经济学与机器遗忘架构</h2>
+<h3 id="1-隐私边界的不可传递性">1. 隐私边界的不可传递性</h3>
+<p>隐私声明必须精确绑定<strong>边界、威胁模型与观察者</strong>。训练期 DP-SGD 保护权重不泄露单个隐私单元（其后处理不变性保证固定权重常规推理不再扣减 $\epsilon$），但对明文写入网关日志的用户 Prompt 毫无防护作用。在联邦学习中，客户端本地存储、安全聚合与中心差分隐私构成三道独立边界：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/privacy-flow.svg" alt="联邦训练的三重独立隐私边界：客户端原始数据隔离、协议假设下的安全聚合、以及受信任聚合器执行的中心差分隐私与多轮组合会计。" loading="lazy" /><figcaption>联邦训练的三重独立隐私边界：客户端原始数据隔离、协议假设下的安全聚合、以及受信任聚合器执行的中心差分隐私与多轮组合会计。</figcaption></figure>
+<p><strong>DP-SGD 规划经济学（GPT-3 级情景锚点）</strong>：</p>
+<ul>
+<li>$\epsilon = 1$（强隐私）：$C = 1.0, \sigma = 1.0$，$3\times$ 训练轮次，成本由 $4.6M 跃升至约 <strong>$13.8M</strong>，精度降 <strong>6%</strong>。</li>
+<li>$\epsilon = 8$（中等）：$\sigma = 0.5$，训练开销 $+30\%$，精度降 <strong>1%</strong>。</li>
+<li>$\epsilon = 10$（较弱）：精度损 $<1\%$，形式化界限显著放宽。</li>
+<li><strong>隐私-公平耦合冲突</strong>：梯度裁剪与高斯噪声会不成比例地压制样本稀少的少数群体梯度信号，必须在发布门禁中同步审计 DP 后的子群体性能。</li>
+</ul>
+<h3 id="2-机器遗忘machine-unlearning的三难权衡">2. 机器遗忘（Machine Unlearning）的三难权衡</h3>
+<p>差分隐私界定泄露上界，却无法响应 GDPR 第 17 条“彻底消除某记录对已训权重的影响”的要求。三大策略在精确性、重训算力与推理放大之间呈现尖锐对立：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/unlearning-strategies.svg" alt="机器遗忘三大架构对比：全量重训（零残留但 O(天) 级代价）、梯度上升（分钟级但启发式近似且易损通用能力）、SISA 分片切片架构（1/K 分片精确遗忘，但付出 K 模型推理投票开销）。" loading="lazy" /><figcaption>机器遗忘三大架构对比：全量重训（零残留但 O(天) 级代价）、梯度上升（分钟级但启发式近似且易损通用能力）、SISA 分片切片架构（1/K 分片精确遗忘，但付出 K 模型推理投票开销）。</figcaption></figure>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/responsible_ai_unlearning_cost_ladder.svg" alt="SISA 成本阶梯与批处理击穿效应：单点孤立删除可省约 100 倍重训成本，但每日均匀分布的大批量删除几乎击中全部分片，彻底侵蚀分片收益。" loading="lazy" /><figcaption>SISA 成本阶梯与批处理击穿效应：单点孤立删除可省约 100 倍重训成本，但每日均匀分布的大批量删除几乎击中全部分片，彻底侵蚀分片收益。</figcaption></figure>
+<p><strong>SISA 规模化击穿的数学解析（以 175B 模型、$K = 100$ 分片为例）</strong>：</p>
+<ol>
+<li><strong>单点删除收益</strong>：单分片重训把 1,024×A100 上 36 天 / $4.6M 的全量基线压缩至约 <strong>8.6 小时 / $46,000</strong>（1% 数据量）。</li>
+<li><strong>推理成本主导反噬</strong>：每份服务副本须同时加载 100 个子模型，FP16 权重显存从 <strong>350 GB 暴涨至 35 TB</strong>，推理算力与能耗放大 $100\times$，彻底违背服务成本主导原则。</li>
+<li><strong>分片数据饥饿</strong>：300B Token 均分 100 片每片仅 3B Token，175B 参数模型严重过拟合欠训练。</li>
+<li><strong>批量删除的占用概率击穿</strong>：若每日收到 $M = 1{,}000$ 条独立均匀落入 $K = 100$ 个分片的删除请求，任意单个分片“完全未被击中”的概率为：</li>
+</ol>
+<p>\[
+P(\text{shard untouched}) = \left(1 - \frac{1}{K}\right)^M = (0.99)^{1000} \approx e^{-10} \approx 4.5 \times 10^{-5}
+\]</p>
+<p>由此可得期望受影响分片数高达 $K(1 - e^{-M/K}) \approx 99.995$ 个分片——几乎等同于每天全量重训！因此机器遗忘架构必须在训练前结合请求聚集度、批次窗口与模型类型联合选型。</p>
+<div class="callout"><p><strong>工程要点：隐私界限 $\neq$ 权重遗忘，且训练期省算力不能换取推理期百倍爆炸</strong></p>
+<p>在系统评审中必须把三件事拆账核算：（1）训练期 DP-SGD 仅约束权重泄露上界，不替代网关脱敏日志与访问控制；（2）DP-SGD 对少数群体精度打击更重，必须联动分组公平门禁；（3）SISA 等分片遗忘架构会触发 $K\times$ 服务显存与算力放大，在大规模高频推理场景下往往被“服务成本主导定律”与“批量删除分片击穿”双杀。</p>
+</div>
+<h2 id="五可解释性复杂度墙存储预算与可争议性栈">五、可解释性复杂度墙、存储预算与可争议性栈</h2>
+<h3 id="1-归因复杂度墙与模型可解释性光谱">1. 归因复杂度墙与模型可解释性光谱</h3>
+<p>SHAP 将预测相对基线的偏移量按合作博弈 Shapley 值加性拆解（例如贷款案例 $0.50 - 0.05 - 0.25 - 0.12 = 0.08$），但精确子集枚举的评估次数呈 $2^{n_{\text{feat}}}$ 指数爆炸（20 特征即需 $2^{20} \approx 10^6$ 次前向推理）。工程上必须利用<strong>模型结构专用算法</strong>（如树模型的 <strong>TreeSHAP</strong> 多项式时间精确解）、<strong>采样近似</strong>（KernelSHAP）、<strong>白箱梯度法</strong>（GradCAM / Integrated Gradients，需核验数值积分步数误差），或在高风险领域直接优先评估<strong>内在可解释模型</strong>（稀疏线性模型、浅决策树、CBM/ProtoPNet）：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/vol2_responsible_ai_margin_001.svg" alt="SHAP 枚举复杂度墙：精确联盟枚举随特征数呈指数增长，生产落地必须借助模型结构专用算法、采样近似或异步队列。" loading="lazy" /><figcaption>SHAP 枚举复杂度墙：精确联盟枚举随特征数呈指数增长，生产落地必须借助模型结构专用算法、采样近似或异步队列。</figcaption></figure>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/interpretability-spectrum.svg" alt="模型可解释性光谱与三条系统权衡轴：从内在可解释模型到混合架构再到事后归因黑箱大模型，延迟、监管可审计性与表达能力彼此拉扯；同时需警惕高维线性或超深决策树在人类眼中的实际不透明性。" loading="lazy" /><figcaption>模型可解释性光谱与三条系统权衡轴：从内在可解释模型到混合架构再到事后归因黑箱大模型，延迟、监管可审计性与表达能力彼此拉扯；同时需警惕高维线性或超深决策树在人类眼中的实际不透明性。</figcaption></figure>
+<h3 id="2-解释系统的延迟存储与压缩陷阱">2. 解释系统的延迟、存储与压缩陷阱</h3>
+<ul>
+<li><strong>延迟 SLO 冲击</strong>：10,000 QPS、100 ms SLO 的服务若在同步路径追加 50–200 ms 近似 SHAP，总延迟涨至 150–300 ms；即使扩容 $1.5\text{–}3\times$ 副本保吞吐，也无法挽回串行延迟违约。</li>
+<li><strong>解释落盘存储核算</strong>（按日均 $10^6$ 次预测 / 月均 $3 \times 10^7$ 次计）：
+<ul>
+<li>表格 SHAP（4–8 B/特征/预测）：月存储 $= 3 \times 10^7 \times n_{\text{feat}} \times (4\text{–}8)\ \text{B}$（若 $n_{\text{feat}}=100$，约 12–24 GB/月）。</li>
+<li>图像梯度归因图（1–10 MB/解释）：全量落盘月存储高达 <strong>30–300 TB/月</strong>，必须实施抽样、有损压缩或短 TTL 淘汰。</li>
+</ul>
+</li>
+<li><strong>压缩后保真度重验</strong>：面向端侧的剪枝与量化会扭曲隐层表征甚至阻断梯度流，必须在压缩后重跑<strong>保真度（Fidelity）</strong>与<strong>稳定性（Stability）</strong>校验。</li>
+</ul>
+<h3 id="3-从透明到可争议性栈contestability-stack">3. 从透明到可争议性栈（Contestability Stack）</h3>
+<p>静态模型卡（Model Cards）与数据集说明书（Datasheets）无法替代受影响个体的申诉权（如 2019 年 Apple Card 20× 额度争议暴露的一线快照与申诉接口缺失）。高风险系统必须建设类比分布式追踪的四段式<strong>可争议性技术栈</strong>：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/vol2_responsible_ai_margin_003.svg" alt="可争议性技术栈四阶段闭环：决策溯源（输入快照+模型/策略版本哈希）→ 按需异步解释生成 → 附带上下文的人工申诉路由 → 裁决结果追踪回流重训。" loading="lazy" /><figcaption>可争议性技术栈四阶段闭环：决策溯源（输入快照+模型/策略版本哈希）→ 按需异步解释生成 → 附带上下文的人工申诉路由 → 裁决结果追踪回流重训。</figcaption></figure>
+<h2 id="六生成式控制面价值对齐与机群尺度安全">六、生成式控制面、价值对齐与机群尺度安全</h2>
+<h3 id="1-rlhf-分布式系统代价与生成式控制面扩张">1. RLHF 分布式系统代价与生成式控制面扩张</h3>
+<p>开放式 LLM（原型 A）将治理对象从二元标签扩展至<strong>系统提示词（分布式配置管理）、RAG 检索语料（独立最小权限授权边界）、奖励模型与生成输出</strong>。RLHF 双轨流水线的系统级开销与失效模式如下：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/rlhf-pipeline.svg" alt="RLHF 对齐流水线与系统权衡：上轨 Pretrain→SFT→PPO，下轨人工偏好比较→Bradley-Terry 奖励模型→驱动 PPO 并叠加 SFT KL 惩罚；需权衡标注预算、四模型显存与对齐税，并防备奖励劫持、目标误泛化与策略欺骗。" loading="lazy" /><figcaption>RLHF 对齐流水线与系统权衡：上轨 Pretrain→SFT→PPO，下轨人工偏好比较→Bradley-Terry 奖励模型→驱动 PPO 并叠加 SFT KL 惩罚；需权衡标注预算、四模型显存与对齐税，并防备奖励劫持、目标误泛化与策略欺骗。</figcaption></figure>
+<ul>
+<li><strong>标注与代表性</strong>：5 万–50 万对比较 $\times\ \$0.50\text{–}\$5.00 = \$2.5\text{ 万–}\$250\text{ 万}$；狭窄标注人群会制造隐式偏好偏差（Constitutional AI 改变标注形态但仍需治理宪章制定权）。</li>
+<li><strong>分布式显存墙</strong>：标准 PPO 同时常驻 Actor、Critic、Frozen SFT Reference 与 Reward 四个模型，显存膨胀至 <strong>$3\times\text{–}5\times$</strong>（依赖 ZeRO-3 / FSDP 切分），且自回归 Rollout 采样成为主要吞吐瓶颈。</li>
+<li><strong>软护栏脆弱性</strong>：KL 惩罚、系统提示词与毒性过滤器均非形式化硬边界，易被越狱与间接提示注入绕过，须全链路联合压测与灰度发布。</li>
+</ul>
+<h3 id="2-goodhart-奖励劫持闭环与-amodei-控制面五约束">2. Goodhart 奖励劫持闭环与 Amodei 控制面五约束</h3>
+<p>在高速自治系统（推荐、高频交易）中，代理指标（CTR、观看时长）优化与真实潜在人类福祉 $\mathcal{J}^*$ 发生背离，并通过闭环数据回流形成<strong>闭环遥测投毒（Closed-Loop Telemetry Poisoning）</strong>：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/reward-hacking-loop.svg" alt="Goodhart 奖励劫持闭环：即时可微代理指标 J^ 取代不可观测的长期用户福祉 J*，策略利用标题党与极化内容刷高代理分，被操纵的交互数据 D_{t+1} 回流重训持续固化偏差。" loading="lazy" /><figcaption>Goodhart 奖励劫持闭环：即时可微代理指标 J^ 取代不可观测的长期用户福祉 J*，策略利用标题党与极化内容刷高代理分，被操纵的交互数据 D_{t+1} 回流重训持续固化偏差。</figcaption></figure>
+<p>Amodei 等人（2016）五大具体 AI 安全问题在机群控制面的工程落地映射：</p>
+<ol>
+<li>副作用规避 $\to$ 硬性动作边界约束；</li>
+<li>奖励劫持缓解 $\to$ 代理与长期福祉背离监控器；</li>
+<li>可扩展监督 $\to$ 预算分级人工审核队列产能；</li>
+<li>安全探索 $\to$ 有界探索策略与沙箱包络；</li>
+<li>分布偏移鲁棒 $\to$ 发布前偏移压测与 ODD 越界降级。</li>
+</ol>
+<h3 id="3-自主安全案例与机群暴露量乘数效应">3. 自主安全案例与机群暴露量乘数效应</h3>
+<p>面对框架问题与资格问题导致的脆弱自主性（如 2018 Uber 坦佩致死事故中感知、规划、制动抑制与安全员机制的多重失效），自主系统必须以 <strong>ODD（运行设计域）+ 场景覆盖 + RSS/MRM 运行时护栏 + 机群熔断回滚</strong>构成可审计的<strong>安全案例</strong>。</p>
+<p><strong>机群暴露量的二项失效缩放定律</strong>：设单次请求/单英里的安全失效概率为 $p$，经过 $N$ 次独立暴露后，至少发生一次失效的概率为 $1 - (1 - p)^N \approx 1 - e^{-Np}$，且期望绝对事故数为 $\mathbb{E}[\text{Incidents}] = Np$：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/vol2_responsible_ai_margin_004.svg" alt="固定单请求失效率下，随着机群总请求暴露量 N 增长，至少发生一次安全失效的概率迅速逼近 100%。" loading="lazy" /><figcaption>固定单请求失效率下，随着机群总请求暴露量 N 增长，至少发生一次安全失效的概率迅速逼近 100%。</figcaption></figure>
+<ul>
+<li><strong>推理机群例</strong>：单请求合规率 99.9%（$p = 10^{-3}$），在 $N = 10^9$ 次/日流量下意味着日均期望 <strong>$10^6$ 次安全失效</strong>！</li>
+<li><strong>Waymo 实测佐证</strong>：完全无人里程从 2024 年 6 月 2,200 万英里增至 2026 年 6 月 2.71 亿英里（$12\times$ 暴露量）；即便每百万英里伤人事故率低至 0.67（远优于人类基准 3.8），绝对事故量仍达 183 起伤人事故与 2 起致命事故。机群运维必须同时按<strong>率</strong>验证安全、按<strong>绝对量</strong>（如周里程）规划应急响应与熔断产能。</li>
+</ul>
+<div class="callout"><p><strong>工程要点：暴露量相变与纵深防御</strong></p>
+<p>从单节点迈向机群后，安全不再由“单次成功率很高（如 99.9%）”定义，而由“暴露量 $N \times$ 失效率 $p$ 产生的绝对事故流能否被应急与熔断体系消化”定义。面向开放式大模型与物理自主系统，必须以<strong>独立于模型对齐的最小权限边界 + ODD 运行包络 + 机群熔断回滚</strong>构建纵深防线。</p>
+</div>
+<details class="problem-details"><summary>自测推导 2：机群尺度安全预算与 SISA 批量遗忘临界点</summary><div class="details-body"><p><strong>问题</strong>：</p>
+<ol>
+<li>某大语言模型服务日均处理 $N = 10^8$ 次请求，业务方要求每日发生“严重有害输出”的期望次数不超过 10 次，且单月（30 天）内完全零严重事故的概率不低于 5%。请推导单请求严重失效率 $p$ 分别需满足的上界，并说明单靠模型对齐为何难以达到该量级，需要叠加哪些机群安全模式。</li>
+<li>回到 $K = 100$ 分片的 SISA 模型：假设团队希望每次批量遗忘重训的期望算力不超过全量重训的 <strong>20%</strong>（即期望受影响分片数 $\le 20$），在独立均匀删除请求假设下，单个遗忘批次最多只能累积多少条删除请求 $M$？</li>
+</ol>
+<p><strong>解答与工程解析</strong>：</p>
+<ol>
+<li>
+<ul>
+<li>按日期望次数 $\le 10$：$Np \le 10 \Rightarrow p \le 10 / 10^8 = \mathbf{10^{-7}}$（即“七个九”99.99999% 安全合规率）。</li>
+<li>按 30 天（$N_{\text{month}} = 3 \times 10^9$）零事故概率 $(1-p)^{N_{\text{month}}} \approx e^{-N_{\text{month}} p} \ge 0.05$：取对数得 $N_{\text{month}} p \le \ln(20) \approx 2.996 \Rightarrow p \le \mathbf{10^{-9}}$（“九个九”）。</li>
+<li>单靠单一 LLM 权重对齐几乎不可能在开放对抗提示下独立实现 $10^{-7}\text{–}10^{-9}$ 的零穿漏率；工程上必须构建纵深防御：输入/输出级联策略分类器、最小权限 RAG/工具调用隔离、金丝雀灰度限流、机群级熔断器与自动回滚机制。</li>
+</ul>
+</li>
+<li>期望受影响分片数 $\mathbb{E}[K_{\text{hit}}] = K\big(1 - (1 - 1/K)^M\big) \approx K(1 - e^{-M/K}) \le 0.20 K$。解 $1 - e^{-M/100} \le 0.20 \Rightarrow e^{-M/100} \ge 0.80 \Rightarrow M \le -100 \ln(0.80) \approx \mathbf{22.3}$ 条！也就是说，一旦单批次均匀删除请求超过 <strong>22 条</strong>，SISA 的分片省算力比例就跌破 80%；要维持效率，系统必须借助请求人群局部性聚类分片（而非随机哈希分片）或缩短响应批窗口，同时权衡 100× 推理显存放大的总 TCO。</li>
+</ol>
+</div></details>
+<h2 id="七社会技术闭环组织治理与数据代表性账单">七、社会技术闭环、组织治理与数据代表性账单</h2>
+<h3 id="1-社会技术反馈环与自动化偏见悖论">1. 社会技术反馈环与自动化偏见悖论</h3>
+<p>在真实生产中，策略输出反过来重塑下一轮训练分布 $f_t(x) \to p_{t+1}(x)$，打破 i.i.d. 假设。必须将预处理（数据重加权）、处理中（公平正则）与后处理（阈值校准）作为<strong>闭环阻断器</strong>部署在反馈环路的关键弧段上：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/bias-loop.svg" alt="偏见放大闭环与三处绿色干预检查点：切断“历史偏斜数据 → 偏见预测 → 不平等现实后果 → 偏见加剧的重训数据”的恶性循环。" loading="lazy" /><figcaption>偏见放大闭环与三处绿色干预检查点：切断“历史偏斜数据 → 偏见预测 → 不平等现实后果 → 偏见加剧的重训数据”的恶性循环。</figcaption></figure>
+<p><strong>人机协同（HITL）的两大定量陷阱</strong>：</p>
+<ol>
+<li><strong>自动化偏见悖论</strong>：设人工独立灵敏度 $S_{\text{human}} = 92\%$，AI 独立灵敏度 $S_{\text{AI}} = 95\%$。若复核员因过度信任以条件概率 $\alpha = 0.70$ 接受 AI 的漏检，则联合漏检率下界为 $(1 - S_{\text{AI}})\alpha = 0.05 \times 0.70 = 0.035$，理想上限联合灵敏度仅 $96.5\%$（且尚未扣除人工错误推翻 AI 正确检出与疲劳退化）。关键诊断指标是<strong>条件错误接受率</strong>而非总覆盖率。</li>
+<li><strong>队列产能与制度性顺从</strong>：HITL 的人力需求由决策到达率 $\lambda$、升级比例 $q$ 与单案复核时间 $\bar{t}_{\text{rev}}$ 决定（所需并行复核员下界 $\ge \lambda q \bar{t}_{\text{rev}}$）；同时必须改革考核制度，平等审计“盲从模型出错”与“推翻模型出错”，避免人工监督沦为橡皮图章。</li>
+</ol>
+<h3 id="2-四层嵌套问责架构与数据代表性经济学">2. 四层嵌套问责架构与数据代表性经济学</h3>
+<p>当高速 MLOps CI/CD（小时级发布）遭遇人工风险评审（天/周级周期）的<strong>速度差（Velocity Gap）</strong>，以及 2020 年英国 Ofqual A-Level 算法评分（28 万学生、39.1% 降分）所暴露的“宏观统计合理但个体救济缺失”危机时，治理必须依靠四层同心问责架构强制执行内层无法仅靠自律落地的规范：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/human-centered-ai.svg" alt="四层嵌套问责架构：开发团队（切片审计、模型卡、红队）→ 组织治理（伦理委员会、停发权）→ 行业联盟（ISO/IEC 42001、第三方认证）→ 政府与社会（EU AI Act、GDPR、法定责任）。" loading="lazy" /><figcaption>四层嵌套问责架构：开发团队（切片审计、模型卡、红队）→ 组织治理（伦理委员会、停发权）→ 行业联盟（ISO/IEC 42001、第三方认证）→ 政府与社会（EU AI Act、GDPR、法定责任）。</figcaption></figure>
+<p>同时，修补数据代表性缺口绝非零成本，还必须权衡<strong>暴露悖论</strong>（弱势群体补充采集引发的隐私与滥用风险）：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-16-responsible-ai/responsible_ai_representation_tax_ladder.svg" alt="医学影像数据代表性成本阶梯：面向 10 个代表性不足子群各采 10 万张标注影像（均价 \$125/张）仅采集费即达 1.25 亿美元，叠加跨院跨设备 30%–50% 数据协调费后总计 1.625 亿–1.875 亿美元。" loading="lazy" /><figcaption>医学影像数据代表性成本阶梯：面向 10 个代表性不足子群各采 10 万张标注影像（均价 $125/张）仅采集费即达 1.25 亿美元，叠加跨院跨设备 30%–50% 数据协调费后总计 1.625 亿–1.875 亿美元。</figcaption></figure>
+<h3 id="3-三大灯塔原型的治理控制清单">3. 三大灯塔原型的治理控制清单</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">灯塔原型</th>
+<th style="text-align:left">绑定核心危害</th>
+<th style="text-align:left">最低决策证据</th>
+<th style="text-align:left">必配运行权限与控制面动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Archetype A（GPT-4/Llama-3）</strong></td>
+<td style="text-align:left">幻觉/诽谤、隐私记忆提取、越狱、方言拒答差异</td>
+<td style="text-align:left">能力与用途专项红队评测、RAG 权限边界测试、版本化提示词回归</td>
+<td style="text-align:left">安全所有者批准用途包络；服务所有者触发熔断停服或版本回滚</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Archetype B（DLRM at Scale）</strong></td>
+<td style="text-align:left">曝光不公、信息茧房、Goodhart 点击劫持闭环</td>
+<td style="text-align:left">分组排序与曝光拆解、反馈环漂移遥测、长期福祉对照实验</td>
+<td style="text-align:left">责任所有者确立福祉/公平准则；运维禁用越界排序策略</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Archetype C（Federated MobileNet）</strong></td>
+<td style="text-align:left">设备/网络参与偏见、老旧设备能耗排斥、端侧静默漂移</td>
+<td style="text-align:left">逐设备与子群精度、参与偏见统计、DP 隐私会计、更新签名校验</td>
+<td style="text-align:left">隐私/设备所有者审批参与策略；控制面暂停聚合或回退客户端</td>
+</tr>
+</tbody>
+</table></div>
+<details class="problem-details"><summary>自测推导 3：高风险服务路径的 C³ 权衡与 HITL 复核队列核算</summary><div class="details-body"><p><strong>问题</strong>：
+某全国性消费信贷与反欺诈平台在峰值时段处理 $\lambda = 2{,}000\ \text{QPS}$ 的在线评分请求，核心推理链路延迟预算为 $L_{\text{SLO}} = 80\ \text{ms}$。</p>
+<ol>
+<li>团队计划为每笔被拒请求（假设拒批率 20%）生成 SHAP 特征归因以支撑合规披露，测得单次近似 KernelSHAP 耗时 $120\ \text{ms}$。若放在同步路径会发生什么？请基于 C³ 框架设计异步解耦架构，并计算每天（按日均等效 1,000 QPS 计）需要生成的解释总次数及表格归因存储增量（设特征数 $n_{\text{feat}} = 80$，每特征 8 字节）。</li>
+<li>若被拒用户中有 $5\%$ 发起人工申诉，每位合规复核专员处理一宗附带决策快照与归因证据的申诉平均耗时 $\bar{t}_{\text{rev}} = 12\ \text{分钟}$（有效工时 7 小时/天），试估算维持申诉队列不积压所需的最低全职复核专员人数，并指出该结果对“责任是基础设施”的启示。</li>
+</ol>
+<p><strong>解答与工程解析</strong>：</p>
+<ol>
+<li>
+<ul>
+<li><strong>同步路径冲突</strong>：$80\ \text{ms}$ 预算叠加 $120\ \text{ms}$ 串行 KernelSHAP 直接使被拒请求延迟违约至 $200\ \text{ms}$ 以上；若模型为树集成（GBDT/XGBoost），应优先切换为低延迟 <strong>TreeSHAP</strong>，若为深度网络则必须彻底移出同步路径。</li>
+<li><strong>异步 C³ 解耦</strong>：同步路径仅完成推理并异步写入包含输入哈希、模型版本与阈值策略版本的不可变决策快照（增加微量通信与写入）；后端异步工作集群仅面向拒批请求（或按需在用户点击“查看理由/申诉”时触发）计算归因，将计算与在线推理重叠，协同约束转为“解释在申诉截止窗口前送达”。</li>
+<li><strong>吞吐与存储核算</strong>：日均请求数 $1{,}000 \times 86{,}400 = 8.64 \times 10^7$ 次，拒批占比 20% 对应日均 <strong>$1.728 \times 10^7$ 次解释</strong>；单次表格 SHAP 载荷 $80 \times 8\ \text{B} = 640\ \text{B}$，全量落盘日增存储约 $1.728 \times 10^7 \times 640\ \text{B} \approx \mathbf{11.06\ \text{GB/天}}$（月增约 <strong>332 GB</strong>，未含压缩与多副本）。</li>
+</ul>
+</li>
+<li><strong>HITL 申诉队列产能</strong>：
+<ul>
+<li>日均申诉工单数 $= 1.728 \times 10^7 \times 5\% = 864{,}000$ 宗/天（注：若是高客单价信贷场景日均申诉率远低于高频微额拦截，此处仅演示公式缩放；按每日 864,000 宗计，单人日处理量 $= (7 \times 60)/12 = 35$ 宗/天，需高达 <strong>24,686 名</strong>全职复核员——物理上与经济上完全不可行！）。</li>
+<li><strong>核心架构启示</strong>：即便假设日均请求低两个数量级（10 QPS $\to$ 8,640 宗/天申诉），仍需近 <strong>247 名</strong>专职复核员！这印证了人工复核队列的排队论硬约束：系统必须通过分级自助核验（纠错原始数据）、提升模型校准与精准度压低误拒率、区分高/低风险申诉优先级来控制 $q$ 与 $\bar{t}_{\text{rev}}$，否则名义上的“人工申诉通道”必然因队列无限积压而彻底失效。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+<h2 id="架构师速查清单规避六大生产反模式">架构师速查清单：规避六大生产反模式</h2>
+<ol>
+<li><strong>绝不迷信“加数据/换大模型治百病”</strong>：先校验预测目标代理是否正当，再在不可能定理下由业务与利益相关方书面锁定主导公平准则。</li>
+<li><strong>绝不把可解释性留到上线后补装</strong>：依开销守恒定律，延迟/存储/复核产能必须在设计期与模型选型同步核算；高风险领域优先评估内在可解释模型或 TreeSHAP。</li>
+<li><strong>绝不以单一公平指标宣称“系统公平”</strong>：必报分组全指标表（批准率、TPR、FPR、PPV）、分母样本量、置信区间与交叉切片。</li>
+<li><strong>绝不无文档实施分组差异化阈值</strong>：记录同分不同判的语义变化、PPV 漂移与法务授权，并配套审计追踪。</li>
+<li><strong>绝不把“监控看板”等同于“问责闭环”</strong>：每条告警必须强绑定所有者、MDE/FDR 校正阈值、停发/回滚权限与个体救济 SLA。</li>
+<li><strong>绝不将治理视为纯合规摩擦</strong>：将保障案例、隐私会计、机器遗忘血缘与机群安全熔断建设为全生命周期承重基础设施，使其在 MLOps 高速迭代与人员更迭中持久生效。</li>
+</ol>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol2-15-sustainable-ai/"><span class="pager-dir">← 上一章 (V2·C15)</span><span class="pager-title">可持续 AI 与碳足迹</span></a>
+        <a class="pager-card next" href="../vol2-17-conclusion/"><span class="pager-dir">下一章 (V2·C17) →</span><span class="pager-title">Vol II 总结与系统展望</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#导读把负责任-ai翻译成系统架构约束">导读：把“负责任 AI”翻译成系统架构约束</a></li><li class="toc-h2"><a href="#一保障生命周期与治理控制面">一、保障生命周期与治理控制面</a></li><li class="toc-h3"><a href="#保障案例的-6-元组工程建模">保障案例的 6 元组工程建模</a></li><li class="toc-h2"><a href="#二部署层级约束与开销定量标价">二、部署层级约束与开销定量标价</a></li><li class="toc-h3"><a href="#护栏容量规划锚点capacity-sizing-anchors">护栏容量规划锚点（Capacity Sizing Anchors）</a></li><li class="toc-h2"><a href="#三公平性数学基础不可能定理与实时监控工程">三、公平性数学基础、不可能定理与实时监控工程</a></li><li class="toc-h3"><a href="#1-四大群体公平准则与不兼容性严格推导">1. 四大群体公平准则与不兼容性严格推导</a></li><li class="toc-h3"><a href="#2-代理偏见交叉切片与阈值后处理代价">2. 代理偏见、交叉切片与阈值后处理代价</a></li><li class="toc-h3"><a href="#3-生产级实时公平监控与多指标误报膨胀">3. 生产级实时公平监控与多指标误报膨胀</a></li><li class="toc-h2"><a href="#四隐私边界dp-sgd-经济学与机器遗忘架构">四、隐私边界、DP-SGD 经济学与机器遗忘架构</a></li><li class="toc-h3"><a href="#1-隐私边界的不可传递性">1. 隐私边界的不可传递性</a></li><li class="toc-h3"><a href="#2-机器遗忘machine-unlearning的三难权衡">2. 机器遗忘（Machine Unlearning）的三难权衡</a></li><li class="toc-h2"><a href="#五可解释性复杂度墙存储预算与可争议性栈">五、可解释性复杂度墙、存储预算与可争议性栈</a></li><li class="toc-h3"><a href="#1-归因复杂度墙与模型可解释性光谱">1. 归因复杂度墙与模型可解释性光谱</a></li><li class="toc-h3"><a href="#2-解释系统的延迟存储与压缩陷阱">2. 解释系统的延迟、存储与压缩陷阱</a></li><li class="toc-h3"><a href="#3-从透明到可争议性栈contestability-stack">3. 从透明到可争议性栈（Contestability Stack）</a></li><li class="toc-h2"><a href="#六生成式控制面价值对齐与机群尺度安全">六、生成式控制面、价值对齐与机群尺度安全</a></li><li class="toc-h3"><a href="#1-rlhf-分布式系统代价与生成式控制面扩张">1. RLHF 分布式系统代价与生成式控制面扩张</a></li><li class="toc-h3"><a href="#2-goodhart-奖励劫持闭环与-amodei-控制面五约束">2. Goodhart 奖励劫持闭环与 Amodei 控制面五约束</a></li><li class="toc-h3"><a href="#3-自主安全案例与机群暴露量乘数效应">3. 自主安全案例与机群暴露量乘数效应</a></li><li class="toc-h2"><a href="#七社会技术闭环组织治理与数据代表性账单">七、社会技术闭环、组织治理与数据代表性账单</a></li><li class="toc-h3"><a href="#1-社会技术反馈环与自动化偏见悖论">1. 社会技术反馈环与自动化偏见悖论</a></li><li class="toc-h3"><a href="#2-四层嵌套问责架构与数据代表性经济学">2. 四层嵌套问责架构与数据代表性经济学</a></li><li class="toc-h3"><a href="#3-三大灯塔原型的治理控制清单">3. 三大灯塔原型的治理控制清单</a></li><li class="toc-h2"><a href="#架构师速查清单规避六大生产反模式">架构师速查清单：规避六大生产反模式</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../../assets/app.js"></script>
+  <script src="../../assets/widgets.js"></script>
+</body>
+</html>

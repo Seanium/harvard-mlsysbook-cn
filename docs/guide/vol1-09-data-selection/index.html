@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol I · 第 9 章：数据选择、去重、质量过滤与课程学习 · 交互精学版 · Harvard MLSysBook</title>
+  <meta name="description" content="以数据为中心的 AI、主动学习、Scaling 视角下的数据效率与核心集筛选" />
+  <link rel="stylesheet" href="../../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>交互精学版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="./" class="active">交互精学版</a>
+        <a href="../../vol1-09-data-selection/" class="">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link active" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V1·C9 · 交互精学版</div>
+        <h1 class="chapter-title">Vol I · 第 9 章：数据选择、去重、质量过滤与课程学习</h1>
+        <p class="chapter-subtitle">以数据为中心的 AI、主动学习、Scaling 视角下的数据效率与核心集筛选</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../../vol1-09-data-selection/">切换至完整译文版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../../assets/images/vol1-09-data-selection/cover_data_selection_blueprint_labeled.webp" alt="数据选择系统架构蓝图：面向端到端硬件效率与信息算力比的数据-算法协同设计" loading="lazy" /><figcaption>数据选择系统架构蓝图：面向端到端硬件效率与信息算力比的数据-算法协同设计</figcaption></figure>
+<h2 id="本章系统导读为什么数据选择是算力之上的第一杠杆">本章系统导读：为什么数据选择是算力之上的第一杠杆</h2>
+<p>在前序章节中，《数据工程》解决的是<strong>数据正确性与喂料吞吐</strong>，《模型训练》解决的是<strong>将单步训练压榨至单机硬件 Roofline 极限</strong>。然而，当单步执行的 MFU 已经接近物理上限后，继续优化矩阵乘内核只能带来个位数百分比的增量；此时决定整个训练任务端到端成本、功耗与最终精度的最大变量，转移到了铁律最上游的<strong>数据因子（$\text{Samples/Task}$）</strong>。</p>
+<p>从 D·A·M（数据·算法·机器）乘法铁律出发：</p>
+<p>\[T_{\text{task}} = \underbrace{\left(\frac{\text{Samples}}{\text{Task}}\right)}_{\text{Data: 数据选择}} \times \underbrace{\left(\frac{\text{FLOPs}}{\text{Sample}}\right)}_{\text{Algorithm: 模型压缩/架构}} \times \underbrace{\left(\frac{\text{Seconds}}{\text{FLOP}}\right)}_{\text{Machine: 硬件加速/系统}}\]</p>
+<p>展开至底层物理执行时间模型：</p>
+<p>\[T_{\text{step}} = \max\!\left(\frac{D_{\text{vol,disk}}}{\text{BW}_{\text{disk}} \cdot F_{\text{access}}},\; T_{\text{CPU,prep}},\; \frac{D_{\text{vol,PCIe}}}{\text{BW}_{\text{PCIe}}},\; \frac{O_{\text{step}}}{R_{\text{peak}} \cdot \eta_{\text{hw}}} + L_{\text{lat}}\right)\]</p>
+<p>这组公式奠定了整章的工程主线：<strong>数据选择不是单纯削减样本数，而是在满足目标精度与长尾切片覆盖率约束下，重新分配存储读、主机解码、打分推理、人工标注与加速器 FLOPs，以最小化关键路径上的总成本（时间、美元、焦耳）</strong>。</p>
+<hr>
+<h2 id="模块一数据墙与算力-数据不对称推导">模块一：数据墙与算力-数据不对称推导</h2>
+<figure class="book-figure"><img src="../../assets/images/vol1-09-data-selection/data_selection_scaling_saturation.svg" alt="算力增长超越高质量数据供给，不断扩大的缺口构成数据墙" loading="lazy" /><figcaption>算力增长超越高质量数据供给，不断扩大的缺口构成数据墙</figcaption></figure>
+<h3 id="11-数据墙的定量刻画从-gpt-2-xl-到前沿集群">1.1 数据墙的定量刻画：从 GPT-2 XL 到前沿集群</h3>
+<p>对于稠密 Transformer，单步前向+反向+权重更新的标准算术量约为 $O \approx 6PD$（$P$ 为参数量，$D$ 为处理的总 Token 数）。若以 Chinchilla 拟合的算力最优经验配比 $D/P \approx 20$ 为诊断基准，我们可以直接对 <strong>GPT-2 XL（1.5B 参数）</strong> 与 <strong>WebText（40 GB $\approx$ 10B 唯一 Token）</strong> 执行硬件账本核算：</p>
+<ul>
+<li><strong>唯一语料缺口</strong>：Chinchilla 基准要求 $D_{\text{unique}} = 20 \times 1.5\text{B} = 30\text{B}$ 唯一 Token，而 WebText 仅有 $10\text{B}$（每参数仅 $6.7$ 个唯一 Token），存在 <strong>3× 结构性短缺</strong>。</li>
+<li><strong>实际算力与重复倍率</strong>：原始训练花费 $O \approx 1.5 \times 10^{21}\text{ FLOPs}$，对应总处理量 $D_{\text{proc}} = O / (6P) \approx 167\text{B}$ Token，等价于全语料重复 <strong>16.7 遍</strong>。</li>
+<li><strong>单机现代硬件耗时</strong>：在 8×H100 节点上（单卡 FP16/BF16 稠密 Tensor Core 峰值约 989 TFLOP/s，8 卡合计 ~7.91 PFLOP/s，50% MFU 下有效吞吐 ~3.96 PFLOP/s）：
+\[T = \frac{1.5 \times 10^{21}}{3.96 \times 10^{15}} \approx 3.79 \times 10^{5}\text{ s} \approx \mathbf{4.4\text{ 天}}\]
+按单卡 700 W（8 卡 5.6 kW）计，加速器能耗 $E \approx 5.6\text{ kW} \times 105.6\text{ h} \approx \mathbf{590\text{ kWh}}$。</li>
+</ul>
+<div class="callout"><p><strong>架构师直觉：单机即撞墙</strong></p>
+<p>无需万卡集群，仅仅一台 8×H100 服务器在不到一周内就会把 40 GB 语料反复刷过 17 遍。当算力供给远超唯一高质量语料供给时，系统瓶颈发生根本倒置：<strong>优化重心从“把每个 FLOP 跑得更快（Machine）”切换为“让每个 FLOP 承载更高信息密度（Data）”</strong>。同时，“苦涩的教训”在此给出架构指引：手工编写规则挑选样本难以随算力扩展，而以模型损失、梯度范数或嵌入几何为信号的数据选择，能够将过剩算力转化为数据质量的持续提升。</p>
+</div>
+<hr>
+<h2 id="模块二数据价值的定量度量与边界不等式">模块二：数据价值的定量度量与边界不等式</h2>
+<h3 id="21-信息算力比icr与边际衰减推导">2.1 信息算力比（ICR）与边际衰减推导</h3>
+<p>与《数据工程》侧重字节搬运成本的存储侧增益不同，数据选择在分母锁定训练算术增量 $\Delta O$：</p>
+<p>\[\text{ICR} = \frac{\Delta \mathcal{I}}{\Delta O}\]</p>
+<p>假设某同源数据池的有效信息量服从对数饱和模型 $\mathcal{I}(D) = \alpha \ln(1 + D/D_0) \approx \alpha \ln D$，且每样本算力恒为 $O_{\text{sample}}$（$O(D) = O_{\text{sample}} \cdot D$），则边际 ICR 为：</p>
+<p>\[\text{ICR}_{\text{marginal}}(D) = \frac{d\mathcal{I}/dD}{dO/dD} = \frac{\alpha / D}{O_{\text{sample}}} = \frac{\alpha}{O_{\text{sample}} \cdot D} \propto \frac{1}{O_{\text{sample}} \cdot D}\]</p>
+<p>同理，若直接代入 Kaplan 幂律损失 $\mathcal{L}(D) = \mathcal{L}_\infty + A D^{-\beta}$（典型 $\beta \approx 0.095$），则单位 FLOP 换取的损失下降量衰减得更快：</p>
+<p>\[\left|\frac{d\mathcal{L}}{dO}\right| = \frac{\beta A}{O_{\text{sample}}} D^{-(1+\beta)}\]</p>
+<p><strong>关键工程推论</strong>：</p>
+<ol>
+<li><strong>无天然拐点，必须靠机会成本划线</strong>：无论是 $1/D$ 还是 $D^{-(1+\beta)}$ 都是严格单调递减的光滑曲线，数学上不存在自动“折点”。确定 <strong>ICR 前沿（停止扩容点）</strong>的唯一严格判据是：当从当前数据源追加数据的边际 ICR 跌破“将同一 $\Delta O$ 投向最佳替代选项（扩模型、换数据源、早停）”的实测收益时，立即停止从该数据源扩量。</li>
+<li><strong>区分“单 Epoch ICR”与“等质量 DCR”</strong>：在 ResNet-50 / ImageNet 算例中，50% EL2N 核心集单 Epoch 涨 4.5 pp（全量涨 5.0 pp），尽管 ICR 与 PPD 双双提升 $\frac{4.5 / 0.5}{5.0 / 1.0} = \mathbf{1.8\times}$，但因两者尚未到达同一最终目标精度 $\text{Accuracy}_{\text{target}}$，此时<strong>无法定义数据压缩比 $\text{DCR} = D_{\text{total}} / D_{\text{subset}}$</strong>。工程评审中严禁拿“早期单 Epoch 的 ICR 提升”偷换“最终等质量收敛的 DCR”。</li>
+</ol>
+<h3 id="22-算力最优前沿与-dtextopt-propto-sqrto-诊断">2.2 算力最优前沿与 $D_{\text{opt}} \propto \sqrt{O}$ 诊断</h3>
+<p>在总训练算力约束 $O \approx 6PD$ 下，若在 Chinchilla 拟合区间内最优参数量与最优 Token 数保持固定比例 $D = \kappa P$（参考值 $\kappa \approx 20$）：</p>
+<p>\[O = 6 \cdot \frac{D}{\kappa} \cdot D = \frac{6}{\kappa} D^2 \implies D_{\text{opt}} = \sqrt{\frac{\kappa O}{6}} \propto \sqrt{O}, \quad P_{\text{opt}} = \sqrt{\frac{O}{6\kappa}} \propto \sqrt{O}\]</p>
+<p>由此得出算力翻倍时的资源分配律：当 $O \to 2O$ 时，最优数据量与参数量各自仅需扩大 $\sqrt{2} \approx 1.414\times$（即 $+41.4\%$）。据此可将训练任务精准归类为两种截然相反的干预模式：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">诊断状态</th>
+<th style="text-align:left">特征判据（受控扫描验证）</th>
+<th style="text-align:left">正确的数据选择策略</th>
+<th style="text-align:left">致命误操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>数据饥渴（Data-Starved）</strong></td>
+<td style="text-align:left">$D_{\text{unique}} / P \ll \kappa$（如 GPT-2 WebText 仅 6.7）</td>
+<td style="text-align:left">去重剔除垃圾后，将释放的算力<strong>重投</strong>给新数据源、合成样本或高质量课程</td>
+<td style="text-align:left">盲目裁剪唯一有效 Token 池以缩短训练</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>算力饥渴（Compute-Starved）</strong></td>
+<td style="text-align:left">$D_{\text{unique}} / P \gg \kappa$，高质数据远超算力负荷</td>
+<td style="text-align:left">静态剪枝（核心集/质量过滤）削减 $O$，在固定算力下冲击更高精度或更短工期</td>
+<td style="text-align:left">继续砸钱采集更多未利用的新数据</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="23-选择不等式的完整物理展开">2.3 选择不等式的完整物理展开</h3>
+<p>端到端墙钟时间必须满足<strong>选择不等式</strong>：</p>
+<p>\[T_{\text{selection}} + T_{\text{train}}(D_{\text{subset}}) < T_{\text{train}}(D_{\text{total}})\]</p>
+<p>设保留比例为 $\rho = D_{\text{subset}} / D_{\text{total}} \in (0, 1)$，全量训练总 Epoch 数为 $E$，单 Epoch 全量训练时间为 $T_{\text{ep}}$。设单次全池打分时间为 $c_{\text{score}} \cdot T_{\text{ep}}$（例如用目标模型做 1 次前向打分，因前向约占前向+反向总算力的 $1/3$，故 $c_{\text{score}} \approx 1/3$；用轻量代理 ResNet-18 约 $c_{\text{score}} \approx 0.14$），若整个训练期间共执行 $M$ 次全池打分，并记代理准备耗时（分摊至本次运行）为 $T_{\text{prep\_proxy}} / N_{\text{runs}}$，则不等式展开为：</p>
+<p>\[\frac{T_{\text{prep\_proxy}}}{N_{\text{runs}}} + M \cdot c_{\text{score}} \cdot T_{\text{ep}} + \rho \cdot E \cdot T_{\text{ep}} < E \cdot T_{\text{ep}}\]</p>
+<p>整理得<strong>静态 vs. 动态打分的生死线</strong>：</p>
+<p>\[\frac{T_{\text{prep\_proxy}}}{N_{\text{runs}} \cdot T_{\text{ep}}} + M \cdot c_{\text{score}} < (1 - \rho) E\]</p>
+<p>代入 ResNet-50 / ImageNet（$E = 100, \rho = 0.1, T_{\text{ep}} \approx 2.11\text{ min}, c_{\text{score}} = 1/3$）：</p>
+<ul>
+<li><strong>静态单次打分（$M = 1$）</strong>：左侧 $= 0.33$ Epoch（42 秒），右侧 $= 90$ Epoch（189.9 分钟），净省 <strong>89.7%</strong>。</li>
+<li><strong>每 Epoch 重打分（$M = 100$）</strong>：左侧 $= 33.3$ Epoch（70 分钟），叠加 10 Epoch 子集训练（21 分钟），总耗时暴涨至 91 分钟，净节省从 90% 骤降至 <strong>57%</strong>；若打分器再重 3 倍（$c_{\text{score}} = 1$），则左侧 $100 > 90$，<strong>彻底击穿选择不等式</strong>！</li>
+</ul>
+<hr>
+<h2 id="模块三静态剪枝的算法数学与覆盖率约束">模块三：静态剪枝的算法数学与覆盖率约束</h2>
+<h3 id="31-minhash-lsh-碰撞概率与内存账本">3.1 MinHash + LSH 碰撞概率与内存账本</h3>
+<p>精确哈希（MD5/SHA-256）以 $\mathcal{O}(D)$ 线性复杂度消除字节级副本。面对近重复文本，将文档转为 $w$-shingle 集合后，用 $s = L \cdot r$ 个独立置换生成 MinHash 签名（划分为 $L$ 个 Band，每 Band 含 $r$ 行）。若两篇文档的真实 Jaccard 相似度为 $J = |\mathcal{A}\cap\mathcal{B}| / |\mathcal{A}\cup\mathcal{B}|$，则它们在 LSH 中被划入同一候选桶（至少有 1 个 Band 全中）的概率呈陡峭的 <strong>S 型曲线</strong>：</p>
+<p>\[P_{\text{candidate}}(J) = 1 - \left(1 - J^r\right)^L\]</p>
+<p>其跳变阈值近似位于 $J^* \approx (1/L)^{1/r}$。工程师通过调节 $(L, r)$ 精确控制假阳性（额外验证开销）与假阴性（漏网重复）的折中。在硬件足迹上，WebText 800 万篇文档、$s = 128$ 个 32-bit 哈希仅需：</p>
+<p>\[8 \times 10^6 \times 128 \times 4\text{ Bytes} \approx \mathbf{4.1\text{ GB 主机 RAM}}\]</p>
+<p>配合 7 GB/s 本地 NVMe 读取 40 GB 语料仅耗时 <strong>~6 秒</strong>，却能从 8×H100 的 4.4 天训练中省出 <strong>3–14 小时（18–80 kWh）</strong>——这正是“主机廉价资源卸载加速器昂贵工作”的教科书范例。</p>
+<h3 id="32-从影响函数到-el2n为何单次前向能近似梯度范数">3.2 从影响函数到 EL2N：为何单次前向能近似梯度范数</h3>
+<p>核心集算法的核心矛盾是<strong>理论精度与计算复杂度的鸿沟</strong>：</p>
+<ul>
+<li><strong>影响函数（Influence Functions）</strong>：解析计算移除单样本对验证损失的一阶微扰需海森逆矩阵 $\mathbf{H}^{-1}$，存储 $\mathcal{O}(P^2)$、求逆 $\mathcal{O}(P^3)$，对 $P = 10^8$ 的现代模型完全不可算。</li>
+<li><strong>GraNd 近似</strong>：降阶为一阶期望梯度范数 $\chi_{\text{GraNd}}(x, y) = \mathbb{E}\left[\|\nabla_\theta \mathcal{L}(x, y)\|_2\right]$，避开了二阶矩阵，但仍须对每个样本独立执行反向传播（无法直接复用标准 Batch 归约梯度，开销大）。</li>
+<li><strong>EL2N 降维打击</strong>：在多分类 Softmax + 交叉熵损失 $\mathcal{L} = -\sum_k y_k \log \hat{y}_k$ 下，损失对最后一层 Logits $\mathbf{z}$ 的梯度恰好等于概率残差向量：
+\[\frac{\partial \mathcal{L}}{\partial \mathbf{z}} = \hat{\mathbf{y}} - \mathbf{y}\]
+由链式法则，参数梯度为 $\nabla_\theta \mathcal{L} = \left(\frac{\partial \mathbf{z}}{\partial \theta}\right)^\top (\hat{\mathbf{y}} - \mathbf{y})$。在训练早期（特征雅可比矩阵的谱范数跨样本方差较小），参数梯度范数上界与输出残差 $L_2$ 范数强正相关：
+\[\|\nabla_\theta \mathcal{L}\|_2 \le \left\|\frac{\partial \mathbf{z}}{\partial \theta}\right\|_{\text{op}} \cdot \underbrace{\|\hat{\mathbf{y}} - \mathbf{y}\|_2}_{\text{EL2N 分数}}\]
+因此 <strong>EL2N 彻底消除了反向传播</strong>，仅需轻量代理模型跑一次前向即可完成全池打分。但工程师必须牢记其副产物：<strong>标错标签的样本会产生接近 $\sqrt{2}$ 的极大 EL2N 分数</strong>，若不先执行质量过滤（如 Cleanlab 复核），EL2N 会把最脏的噪声样本精准富集进核心集！</li>
+</ul>
+<h3 id="33-覆盖率下限coverage-floor的约束优化形式">3.3 覆盖率下限（Coverage Floor）的约束优化形式</h3>
+<p>无约束 Top-$K$ 剪枝在重尾数据上会造成灾难性切片缺失。对一组互不相交的关键切片 $\{S_1, \dots, S_m\}$，设定各自经切片学习曲线验证的最低保留下限 $\{f_1, \dots, f_m\}$，静态核心集选择须升级为带下限约束的整数规划（在互不相交时存在精确贪心最优解）：</p>
+<p>\[\max_{I \subseteq \mathcal{D}_{\text{eligible}},\; |I|=K} \sum_{i \in I} s(x_i) \quad \text{s.t.} \quad |I \cap S_j| \ge f_j,\;\forall j \in \{1,\dots,m\}\]</p>
+<p>可行性充要条件：$\sum_{j=1}^m f_j \le K \le |\mathcal{D}_{\text{eligible}}|$ 且 $|S_j \cap \mathcal{D}_{\text{eligible}}| \ge f_j$。若切片存在重叠（如“夜间 + 罕见行人 + 雨天”多重属性交叠），直接累加 $f_j$ 会错误地把可行问题判为不可行，必须转为线性规划松弛或联合覆盖贪心算法求解。</p>
+<hr>
+<h2 id="模块四动态选择合成生成与无标注范式的系统权衡">模块四：动态选择、合成生成与无标注范式的系统权衡</h2>
+<h3 id="41-课程学习与主动学习的运行时账本">4.1 课程学习与主动学习的运行时账本</h3>
+<ul>
+<li><strong>课程学习线性预热算力账</strong>：在前 $N_{\text{warmup}}$ 个 Epoch 按比例 $n / N_{\text{warmup}}$ 逐步放开样本，累计处理样本量为：
+\[D_{\text{warmup}} = \sum_{n=1}^{N_{\text{warmup}}} D \cdot \frac{n}{N_{\text{warmup}}} = \frac{N_{\text{warmup}} + 1}{2} \cdot D \approx \frac{1}{2} N_{\text{warmup}} D\]
+系统落地时切忌逐 Epoch 在磁盘重排，必须<strong>离线构建难度分层分片（difficulty-tiered shards）+ 在线局部混洗缓冲区</strong>，确保顺序 I/O 带宽不退化。</li>
+<li><strong>主动学习总支出边界</strong>：在单价 $c_{\text{label}}$ 与候选池推理单价 $c_{\text{infer}}$ 下，设随机基线需 $N_{\text{rand}}$ 条标注，主动学习需 $N_{\text{AL}}$ 条标注并历经 $R$ 轮打分（每轮扫池规模 $|U|$），其盈亏平衡条件为：
+\[R \cdot |U| \cdot c_{\text{infer}} + C_{\text{retrain\_extra}} + C_{\text{delay}} < (N_{\text{rand}} - N_{\text{AL}}) \cdot c_{\text{label}}\]
+工程实务中最大的隐形杀手是<strong>标注队列延迟（Annotation Latency）</strong>：若专家回标周期长达 14 天，同步等待会饿死集群，异步续训则会造成权重漂移令查询分数失效，必须引入批次多样性正则与阶段性检查点对齐。</li>
+</ul>
+<h3 id="42-合成生成与离线蒸馏的硬件瓶颈迁移">4.2 合成生成与离线蒸馏的硬件瓶颈迁移</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">合成机制</th>
+<th style="text-align:left">计算/延迟特征</th>
+<th style="text-align:left">存储与 I/O 足迹</th>
+<th style="text-align:left">核心系统失效模式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>在线数据增强（CutMix/RandAugment）</strong></td>
+<td style="text-align:left">主机 CPU 实时变换或 GPU 显存混合</td>
+<td style="text-align:left">零额外冷存储</td>
+<td style="text-align:left">主机 CPU 解码与变换饱和，引发 PCIe 下游 GPU 空转</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GAN / 扩散模型 / 物理仿真</strong></td>
+<td style="text-align:left">GAN 单次前向快；扩散需 20–50 步去噪极慢；仿真吃 CPU 物理+渲染</td>
+<td style="text-align:left">离线落盘大体积合成集</td>
+<td style="text-align:left"><strong>域差距（Domain Gap）</strong>；跨代递归训练触发<strong>模型坍塌（Model Collapse）</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>离线知识蒸馏（FP32 Logits）</strong></td>
+<td style="text-align:left">一次性教师全集前向；释放训练期教师 HBM 占用</td>
+<td style="text-align:left">单样本标签从 $\lceil \log_2 K \rceil$ bits 暴涨至 $4K$ Bytes（ImageNet $K=1000$：<strong>2.6 MB $\to$ 5.1 GB，膨胀 2,000×</strong>）</td>
+<td style="text-align:left">每 Epoch 额外 5.1 GB 读带宽压垮存储或 PCIe（可用 Top-$k$ 稀疏 Logits 或 FP16/INT8 量化缓解）</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="book-figure"><img src="../../assets/images/vol1-09-data-selection/vol1_data_selection_margin_004.svg" alt="模型坍塌示意图：每一代递归合成训练都会导致精度持续退化" loading="lazy" /><figcaption>模型坍塌示意图：每一代递归合成训练都会导致精度持续退化</figcaption></figure>
+<h3 id="43-半监督与自监督学习的算力-标注置换及风险半径">4.3 半监督与自监督学习的算力-标注置换及风险半径</h3>
+<ul>
+<li><strong>半监督学习（如 FixMatch）</strong>：用额外 5× 左右的训练算力（对每条无标样本都要跑弱视图前向过滤，通过 0.95 阈值后再跑强视图反向）置换高达 <strong>200×</strong> 的标签缩减（CIFAR-10 仅 250 标签达 94.9%，标注+算力总费降低 8.1×）。核心脆弱点是 OOD 污染与多数类确认偏误。</li>
+<li><strong>自监督学习与基础模型摊销</strong>：将一次性预训练重投入 $C_{\text{pretrain}}$ 摊销到 $M$ 个下游微调任务，与从零训练 $M$ 次的纯算力盈亏平衡任务数为：
+\[M_{\text{break-even}} = \frac{C_{\text{pretrain}}}{C_{\text{scratch}} - C_{\text{finetune}}}\]
+代入文中案例（$C_{\text{pretrain}} = 10{,}000\text{ GPU-h}$，$C_{\text{scratch}} = 1{,}000$，$C_{\text{finetune}} = 50$）：
+\[M_{\text{break-even}} = \frac{10{,}000}{1{,}000 - 50} = \mathbf{10.53\text{ 个任务}}\]
+但共享基础底座同时带来了<strong>同质化爆炸半径</strong>：上游语料的一处偏见或隐私记忆会辐射至全部下游应用，因此基础模型预训练的去重与质检投入具有全栈最高的杠杆率。</li>
+</ul>
+<figure class="book-figure"><img src="../../assets/images/vol1-09-data-selection/vol1_data_selection_margin_002.svg" alt="单一预训练语料缺陷可能波及多个下游任务" loading="lazy" /><figcaption>单一预训练语料缺陷可能波及多个下游任务</figcaption></figure>
+<hr>
+<h2 id="模块五选择工程打通存储主机解码与多卡协调">模块五：选择工程——打通存储、主机解码与多卡协调</h2>
+<p>这是最容易让算法工程师“纸面赢麻、上线倒挂”的一环。下面把单张 H100 上 ResNet-50 / ImageNet 的完整物理通路拆开验算：</p>
+<h3 id="51-四阶段流水线瓶颈归因与物化权衡">5.1 四阶段流水线瓶颈归因与物化权衡</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">流水线阶段</th>
+<th style="text-align:left">全量 1 Epoch 负载</th>
+<th style="text-align:left">硬件能力</th>
+<th style="text-align:center">阶段耗时</th>
+<th style="text-align:center">离线物化 50% 核心集</th>
+<th style="text-align:center">流式读取再丢弃（50%）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1. 本地 NVMe 顺序读</strong></td>
+<td style="text-align:left">148 GB JPEG 归档</td>
+<td style="text-align:left">7 GB/s</td>
+<td style="text-align:center">21 s</td>
+<td style="text-align:center"><strong>10.5 s（减半）</strong></td>
+<td style="text-align:center">21 s（不变！）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>2. 主机 CPU 解码+增强</strong></td>
+<td style="text-align:left">128 万张 JPEG</td>
+<td style="text-align:left">5,250 img/s（受限主机）</td>
+<td style="text-align:center"><strong>244 s（实际瓶颈）</strong></td>
+<td style="text-align:center"><strong>122 s（减半）</strong></td>
+<td style="text-align:center">仅在解码前过滤才减半</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3. PCIe 主机→设备拷贝</strong></td>
+<td style="text-align:left">193 GB uint8 张量</td>
+<td style="text-align:left">64 GB/s</td>
+<td style="text-align:center">3 s</td>
+<td style="text-align:center"><strong>1.5 s</strong></td>
+<td style="text-align:center"><strong>1.5 s</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>4. H100 算术执行</strong></td>
+<td style="text-align:left">$3.2 \times 10^{16}$ FLOPs</td>
+<td style="text-align:left">25% 峰值（10,100 img/s）</td>
+<td style="text-align:center">126 s（88 kJ）</td>
+<td style="text-align:center"><strong>63 s（44 kJ）</strong></td>
+<td style="text-align:center"><strong>63 s（44 kJ）</strong></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>工程铁律：看清你的关键路径！</strong></p>
+<ol>
+<li><strong>避免随机读自杀</strong>：若不采用 WebDataset/FFCV 分片顺序流+内存混洗缓冲，而按核心集索引直接随机读散落图像，4 KB 随机读在 HDD 上带来 <strong>375×</strong>、SATA SSD 带来 <strong>13.8×</strong>、NVMe 带来 <strong>1.75×</strong> 带宽跌落，瞬间把系统打回 I/O 受限。</li>
+<li><strong>过滤器放错位置白忙活</strong>：当主机 CPU 解码（244 s）慢于 H100 计算（126 s）时，若流式过滤放在解码<strong>之后</strong>，H100 依然要苦等主机解完 128 万张图，端到端一秒也省不下来！必须将索引过滤前置到<strong>解码之前</strong>，或对静态核心集一次性<strong>离线物化重打包</strong>为 74 GB 新分片。</li>
+</ol>
+</div>
+<h3 id="52-数据回声data-echoing的稳态利用率公式">5.2 数据回声（Data Echoing）的稳态利用率公式</h3>
+<p>当主机准备时间 $T_{\text{prep}}$ 大于加速器单步计算时间 $T_{\text{GPU}}$（即 $r_{\text{pipe}} = T_{\text{prep}} / T_{\text{GPU}} > 1$）时，启用回声因子 $e$（每批复用 $e$ 次）后的稳态加速器利用率为：</p>
+<p>\[\eta_{\text{GPU}}(e) = \frac{e \cdot T_{\text{GPU}}}{\max\!\left(T_{\text{prep}},\; e \cdot T_{\text{GPU}}\right)} = \min\!\left(1,\; \frac{e}{r_{\text{pipe}}}\right)\]</p>
+<ul>
+<li>对于受限主机下的 ResNet-50：$r_{\text{pipe}} = \frac{10{,}100}{5{,}250} \approx 1.92$，无回声（$e=1$）时利用率仅 $1 / 1.92 = \mathbf{52.0\%}$（空等 48%）。</li>
+<li>取 $e = 2 \ge 1.92$ 时，$\eta_{\text{GPU}}(2) = \mathbf{100\%}$，吞吐拉满至 10,100 img/s，在不增加一颗 CPU 核心的前提下填平全部气泡。</li>
+<li>取 $e = 3, 4$ 不会带来任何额外吞吐，只会徒增梯度方差与样本相关性。</li>
+</ul>
+<figure class="book-figure"><img src="../../assets/images/vol1-09-data-selection/vol1_data_selection_margin_003.svg" alt="数据回声在 e 达到 r_pipe 前持续提升加速器利用率；超过该阈值后不再带来吞吐收益" loading="lazy" /><figcaption>数据回声在 e 达到 r_pipe 前持续提升加速器利用率；超过该阈值后不再带来吞吐收益</figcaption></figure>
+<h3 id="53-多加速器一致性与架构选型">5.3 多加速器一致性与架构选型</h3>
+<p>在单机 2–8 卡分片并行下，<strong>分层选择（Hierarchical Selection）</strong>是兼顾吞吐与统计保真度的主流模式：各卡并行算局部 EL2N 分数 $\to$ 协调进程做全局归一化、覆盖率约束校验与跨分片 MinHash 归并 $\to$ 广播最终索引。对于多卡异步主动学习，必须将打分任务与模型检查点版本号强绑定，并在以下三档间按容忍陈旧度选型：<strong>同步打分（零陈旧、利用率最低）</strong>、<strong>周期刷新 $k_{\text{refresh}}$（生产最常用折中）</strong>、<strong>多检查点鲁棒选择（平滑单步抖动）</strong>。务必监控主机内存与 PCIe 通道——梯度走 NVLink，而分数与嵌入往往挤占主机总线。</p>
+<hr>
+<h2 id="模块六全生命周期经济建模与跨层决策矩阵">模块六：全生命周期经济建模与跨层决策矩阵</h2>
+<h3 id="61-摊销-roi-与最小回本轮数闭式解">6.1 摊销 ROI 与最小回本轮数闭式解</h3>
+<p>给定一次性研发+预处理投资 $I_0$ 与单轮复用节省 $S_{\text{run}}$，跨 $N_{\text{runs}}$ 轮训练的摊销 ROI 为：</p>
+<p>\[\text{ROI}(N_{\text{runs}}) = \frac{N_{\text{runs}} \cdot S_{\text{run}} - I_0}{I_0} \times 100\%\]</p>
+<p>盈亏平衡所需最小复用轮数为：</p>
+<p>\[N_{\text{break-even}} = \left\lceil \frac{I_0}{S_{\text{run}}} \right\rceil\]</p>
+<p>代入 MinHash 去重基础设施案例（$I_0 = 50{,}000 + 5{,}000 = 55{,}000\text{ 美元}$，$S_{\text{run}} = 10{,}000\text{ 美元/轮}$）：$N_{\text{break-even}} = \lceil 5.5 \rceil = \mathbf{6\text{ 轮}}$。第 1 轮看似血亏 $-81.8\%$，第 10 轮翻正至 $+81.8\%$，第 50 轮飙升至 $+809.1\%$。</p>
+<h3 id="62-端到端跨层交互检查清单">6.2 端到端跨层交互检查清单</h3>
+<p>数据选择处于全栈最上游，其产物直接决定下游《模型压缩》与《硬件加速》的发挥空间：</p>
+<ol>
+<li><strong>表征压缩交互</strong>：高质量去重语料有助于模型学习更紧凑的特征，避免下游剪枝浪费在清理冗余记忆上；但激进裁剪若削弱了长尾表征，下游 INT8/INT4 量化时敏感切片会率先崩塌。</li>
+<li><strong>DLRM 容量陷阱</strong>：推荐系统做交互记录去重能减少训练步数，但<strong>无法直接缩小 TB 级嵌入表</strong>——嵌入表按唯一 ID 分配行，唯有剔除冷门 ID 或改造哈希桶映射才能真正释放显存容量。</li>
+<li><strong>小模型容量约束（MobileNetV2）</strong>：端侧推理延迟不受训练数据量影响，但过度强力的增强（如针对大型 ViT 设计的强 RandAugment）会让轻量网络欠拟合，必须针对目标容量标定增强强度。</li>
+</ol>
+<hr>
+<h2 id="自测推导与架构思考题">自测推导与架构思考题</h2>
+<details class="problem-details"><summary>自测推导 1：动态重打分的频率上限与选择不等式击穿临界点</summary><div class="details-body"><p><strong>题目</strong>：某团队在单张 H100 上训练 ResNet-50（$E = 90$ 个 Epoch，全量单 Epoch 耗时 $T_{\text{ep}} = 126\text{ s}$），采用 20% 核心集（$\rho = 0.2$）。假设使用当前目标模型执行全集前向打分，单次遍历耗时 $c_{\text{score}} \cdot T_{\text{ep}}$，其中 $c_{\text{score}} = 1/3$（即 42 秒）。现计划每隔 $k$ 个 Epoch 动态重打分一次（总重打分次数 $M = \lceil E / k \rceil$，忽略打分后的重打包开销）。</p>
+<ol>
+<li>推导满足选择不等式时允许的最大重打分次数 $M_{\max}$；</li>
+<li>若希望端到端总墙钟时间至少缩短 <strong>50%</strong>，最小的重打分间隔 $k_{\min}$ 应为多少个 Epoch？</li>
+</ol>
+<p><strong>推导过程</strong>：</p>
+<ol>
+<li>
+<p>选择不等式要求：
+\[M \cdot c_{\text{score}} \cdot T_{\text{ep}} + \rho E \cdot T_{\text{ep}} < E \cdot T_{\text{ep}} \implies M < \frac{(1 - \rho) E}{c_{\text{score}}}\]
+代入 $\rho = 0.2, E = 90, c_{\text{score}} = 1/3$：
+\[M_{\max} < \frac{0.8 \times 90}{1/3} = 216\text{ 次}\]
+可见只要每 Epoch 最多重打分 2 次以下，不等式勉强成立（但若每 Epoch 扫 3 次池子则直接净亏损）。</p>
+</li>
+<li>
+<p>要求总耗时缩短至少 50%，即总时间 $\le 0.5 E \cdot T_{\text{ep}}$：
+\[M \cdot \frac{1}{3} + 0.2 \times 90 \le 0.5 \times 90 \implies \frac{M}{3} + 18 \le 45 \implies M \le 81\text{ 次}\]
+由于 $M = \lceil 90 / k \rceil \le 81$，当 $k = 1$ 时 $M = 90 > 81$（总耗时 $30 + 18 = 48$ Epoch 折算量，仅省 $46.7\%$）；当 $k = 2$ 时 $M = 45 \le 81$（总耗时 $15 + 18 = 33$ Epoch 折算量，净省 <strong>$63.3\%$</strong>）。
+<strong>结论</strong>：至少每隔 $k_{\min} = \mathbf{2}$ 个 Epoch 刷新一次打分，或改用更轻量的代理模型，才能达成 $\ge 50\%$ 的端到端加速目标。</p>
+</li>
+</ol>
+</div></details>
+<details class="problem-details"><summary>自测推导 2：输入受限场景下“离线物化 vs. 流式过滤 vs. 数据回声”联合剖析</summary><div class="details-body"><p><strong>题目</strong>：回到本章 H100 上训练 ResNet-50 / ImageNet（128 万张图，148 GB）的基准配置：主机 CPU 解码与增强总吞吐为 $5{,}250\text{ img/s}$，H100 算力受限吞吐为 $10{,}100\text{ img/s}$，NVMe 顺序读带宽 $7\text{ GB/s}$，PCIe 带宽 $64\text{ GB/s}$。现团队通过静态 EL2N 选出 50% 核心集（64 万张图），请计算以下三种工程实现下<strong>单 Epoch 的实际墙钟耗时</strong>：</p>
+<ul>
+<li>方案 1：流式读取全量 148 GB 分片，在<strong>解码与增强之后</strong>丢弃未选中的 50% 样本，不启用数据回声；</li>
+<li>方案 2：流式读取全量 148 GB 分片，在<strong>解码之前</strong>按索引跳过未选中记录（仍保持顺序磁盘读），不启用数据回声；</li>
+<li>方案 3：方案 2 基础上，在解码与增强之后启用数据回声因子 $e = 2$。</li>
+</ul>
+<p><strong>推导过程</strong>：
+各物理阶段在四级流水线并行重叠下的耗时取最大值 $T_{\text{ep}} = \max(T_{\text{disk}}, T_{\text{decode}}, T_{\text{PCIe}}, T_{\text{GPU}})$：</p>
+<ul>
+<li>
+<p><strong>方案 1（解码后过滤，无回声）</strong>：</p>
+<ul>
+<li>$T_{\text{disk}} = 148 / 7 \approx 21.1\text{ s}$</li>
+<li>$T_{\text{decode}} = 1.28\text{M} / 5{,}250 \approx \mathbf{243.8\text{ s}}$（主机仍解码全部 128 万张！）</li>
+<li>$T_{\text{PCIe}} = 96.5 / 64 \approx 1.5\text{ s}$</li>
+<li>$T_{\text{GPU}} = 0.64\text{M} / 10{,}100 \approx 63.4\text{ s}$</li>
+<li>实际耗时 = <strong>243.8 秒</strong>——50% 核心集在端到端上节省了 <strong>0 秒</strong>，GPU 利用率跌至 $63.4 / 243.8 = 26\%$！</li>
+</ul>
+</li>
+<li>
+<p><strong>方案 2（解码前过滤，无回声）</strong>：</p>
+<ul>
+<li>$T_{\text{disk}} = 21.1\text{ s}$（全量顺序读流量不变）</li>
+<li>$T_{\text{decode}} = 0.64\text{M} / 5{,}250 \approx \mathbf{121.9\text{ s}}$（解码量减半！）</li>
+<li>$T_{\text{PCIe}} = 1.5\text{ s}$，$T_{\text{GPU}} = 63.4\text{ s}$</li>
+<li>实际耗时 = <strong>121.9 秒</strong>——相比原 243.8 s 真实加速 <strong>2×</strong>，但主机解码仍是瓶颈，GPU 仍有近半时间空转（$r_{\text{pipe}} = 121.9 / 63.4 \approx 1.92$）。</li>
+</ul>
+</li>
+<li>
+<p><strong>方案 3（解码前过滤 + 回声 $e = 2$）</strong>：</p>
+<ul>
+<li>在 64 万张核心集上以 $e=2$ 复用，若维持总步数对应 64 万样本步（即仅需解码 32 万唯一图，每图复用 2 次），解码耗时降至 $61.0\text{ s}$，此时 $T_{\text{GPU}} = \mathbf{63.4\text{ s}}$ 成为瓶颈，GPU 利用率拉满至 <strong>100%</strong>；若仍需覆盖全部 64 万唯一图，则耗时 121.9 s 内执行了 128 万样本步（相当于 2 个核心集 Epoch），同样将 GPU 利用率从 52% 拉满至 <strong>100%</strong>（前提是验证回声复用不损收敛精度）。</li>
+</ul>
+</li>
+</ul>
+</div></details>
+<details class="problem-details"><summary>架构思考题 3：医疗重尾视觉任务的多策略组合架构设计</summary><div class="details-body"><p><strong>题目</strong>：某医疗 AI 团队手握 50 万张无标注病理切片，其中 5 类罕见致命病变合计占比不足 0.5%。专家标注成本高达 25 美元/张，标注队列平均回标延迟 10 天，总标注预算 25 万美元（最多买 10,000 张标注）。团队拥有一台 8×H100 服务器，拟在未来一年内基于该数据迭代训练 40 轮模型。请结合本章框架设计端到端数据选择与系统落地架构。</p>
+<p><strong>参考架构解析</strong>：</p>
+<ol>
+<li><strong>第一步（瓶颈定位与反模式排雷）</strong>：主导瓶颈是<strong>极高标注单价 + 极端重尾覆盖风险 + 长标注队列延迟</strong>，算力高度充裕（8×H100 远超 10,000 张图像的监督训练需求）。<strong>严禁</strong>照搬 ImageNet 的 50% 无约束 EL2N 剪枝，也<strong>严禁</strong>做单样本高频同步主动学习（10 天延迟会彻底摧毁闭环）。</li>
+<li><strong>第二步（充分利用 50 万无标注资产与过剩算力）</strong>：
+<ul>
+<li>先在 50 万无标注切片上执行<strong>跨分片感知哈希/嵌入去重</strong>（成本在 40 轮迭代中充分摊销，并严防后续划分泄漏）。</li>
+<li>利用充裕的 8×H100 执行<strong>自监督领域预训练（如 MAE 或 MoCo）</strong>，将 50 万张真实病理切片转化为可复用特征底座，大幅压缩后续微调所需的标注量。</li>
+</ul>
+</li>
+<li><strong>第三步（抗延迟批量主动学习 + 覆盖率下限）</strong>：
+<ul>
+<li>借助预训练嵌入执行 <strong>$k$-Center / 聚类多样性采样</strong> 构造初始种子集（如 2,000 张），优先确保覆盖所有特征簇与潜在罕见形态。</li>
+<li>采用<strong>大批量多样性感知主动学习</strong>（如分 4 轮、每轮批量派发 2,000 张），每轮结合委员会不确定性与嵌入多样性过滤，将 10 天专家标注周转隐藏在离线轮次边界之间，而非阻塞在线训练。</li>
+<li>在已标集与半监督伪标注（仅针对高置信常见良性类，对 5 类罕见病变绝不盲目套用高阈值伪标以防漏杀）中，为 5 类罕见病变设定<strong>硬覆盖率下限</strong>，并在独立真实留出集上按<strong>罕见类召回率与切片级 AUC</strong> 而非总体准确率做验收。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol1-08-training/"><span class="pager-dir">← 上一章 (V1·C8)</span><span class="pager-title">模型训练系统 mechanics</span></a>
+        <a class="pager-card next" href="../vol1-10-model-compression/"><span class="pager-dir">下一章 (V1·C10) →</span><span class="pager-title">模型压缩与量化</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章系统导读为什么数据选择是算力之上的第一杠杆">本章系统导读：为什么数据选择是算力之上的第一杠杆</a></li><li class="toc-h2"><a href="#模块一数据墙与算力-数据不对称推导">模块一：数据墙与算力-数据不对称推导</a></li><li class="toc-h3"><a href="#11-数据墙的定量刻画从-gpt-2-xl-到前沿集群">1.1 数据墙的定量刻画：从 GPT-2 XL 到前沿集群</a></li><li class="toc-h2"><a href="#模块二数据价值的定量度量与边界不等式">模块二：数据价值的定量度量与边界不等式</a></li><li class="toc-h3"><a href="#21-信息算力比icr与边际衰减推导">2.1 信息算力比（ICR）与边际衰减推导</a></li><li class="toc-h3"><a href="#22-算力最优前沿与-dtextopt-propto-sqrto-诊断">2.2 算力最优前沿与 $D_{\text{opt}} \propto \sqrt{O}$ 诊断</a></li><li class="toc-h3"><a href="#23-选择不等式的完整物理展开">2.3 选择不等式的完整物理展开</a></li><li class="toc-h2"><a href="#模块三静态剪枝的算法数学与覆盖率约束">模块三：静态剪枝的算法数学与覆盖率约束</a></li><li class="toc-h3"><a href="#31-minhash-lsh-碰撞概率与内存账本">3.1 MinHash + LSH 碰撞概率与内存账本</a></li><li class="toc-h3"><a href="#32-从影响函数到-el2n为何单次前向能近似梯度范数">3.2 从影响函数到 EL2N：为何单次前向能近似梯度范数</a></li><li class="toc-h3"><a href="#33-覆盖率下限coverage-floor的约束优化形式">3.3 覆盖率下限（Coverage Floor）的约束优化形式</a></li><li class="toc-h2"><a href="#模块四动态选择合成生成与无标注范式的系统权衡">模块四：动态选择、合成生成与无标注范式的系统权衡</a></li><li class="toc-h3"><a href="#41-课程学习与主动学习的运行时账本">4.1 课程学习与主动学习的运行时账本</a></li><li class="toc-h3"><a href="#42-合成生成与离线蒸馏的硬件瓶颈迁移">4.2 合成生成与离线蒸馏的硬件瓶颈迁移</a></li><li class="toc-h3"><a href="#43-半监督与自监督学习的算力-标注置换及风险半径">4.3 半监督与自监督学习的算力-标注置换及风险半径</a></li><li class="toc-h2"><a href="#模块五选择工程打通存储主机解码与多卡协调">模块五：选择工程——打通存储、主机解码与多卡协调</a></li><li class="toc-h3"><a href="#51-四阶段流水线瓶颈归因与物化权衡">5.1 四阶段流水线瓶颈归因与物化权衡</a></li><li class="toc-h3"><a href="#52-数据回声data-echoing的稳态利用率公式">5.2 数据回声（Data Echoing）的稳态利用率公式</a></li><li class="toc-h3"><a href="#53-多加速器一致性与架构选型">5.3 多加速器一致性与架构选型</a></li><li class="toc-h2"><a href="#模块六全生命周期经济建模与跨层决策矩阵">模块六：全生命周期经济建模与跨层决策矩阵</a></li><li class="toc-h3"><a href="#61-摊销-roi-与最小回本轮数闭式解">6.1 摊销 ROI 与最小回本轮数闭式解</a></li><li class="toc-h3"><a href="#62-端到端跨层交互检查清单">6.2 端到端跨层交互检查清单</a></li><li class="toc-h2"><a href="#自测推导与架构思考题">自测推导与架构思考题</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../../assets/app.js"></script>
+  <script src="../../assets/widgets.js"></script>
+</body>
+</html>

@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol I · 第 8 章：单机与大规模模型训练机制 · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="SGD/AdamW 状态内存、混合精度（FP16/BF16/FP8）、梯度检查点与数值稳定" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="../guide/vol1-08-training/" class="">交互精学版</a>
+        <a href="./" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link active" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V1·C8 · 完整译文版</div>
+        <h1 class="chapter-title">Vol I · 第 8 章：单机与大规模模型训练机制</h1>
+        <p class="chapter-subtitle">SGD/AdamW 状态内存、混合精度（FP16/BF16/FP8）、梯度检查点与数值稳定</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../guide/vol1-08-training/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../assets/images/vol1-08-training/cover_training_blueprint_labeled.webp" alt="模型训练系统架构蓝图" loading="lazy" /><figcaption>模型训练系统架构蓝图</figcaption></figure>
+<h2 id="导言与学习目标">导言与学习目标</h2>
+<p><em>为什么训练一个模型的代价会比单次推理高出数个数量级？</em></p>
+<p>推理只需执行一次前向传播，数据流经网络即可产出预测结果。而训练则叠加了反向传播与优化器更新，必须在显存中保留大量中间状态，并将这一流程在海量样本与数百万次优化步中反复迭代。优化器还常维护动量与方差估计等辅助张量，其存储占用甚至超过模型权重本身；因此，决定模型能否在单台设备上运行的往往不是算力，而是显存容量。尽管具体倍率取决于模型结构、工作负载、训练周期与推理流量，但一次完整训练的开销通常比单次推理高出数个数量级。</p>
+<p>这种成本与周转时间的差异直接决定研发节奏：一个 3 天完成训练的团队，其一年可迭代超过百次方案；而每次训练耗时一个月的团队，一年仅能完成约十余次尝试，且在等待结果的数周内无法获取反馈。同时，单步变快并不等同于训练变快——如果单步提速以拖慢收敛为代价，那么吞吐量只有在换算为“达到目标质量的时间（Time to Target Quality）”时才有意义。在反复实验中，收敛速度或硬件利用率的细微差异都会复利式地放大为巨大的进度与资金差距。</p>
+<p>对系统工程师而言，模型训练的核心挑战在于：在不耗尽显存、不因同步空转的前提下，持续向加速器供给数据与有效算术运算。究竟该采取何种优化手段，取决于当前瓶颈究竟落在计算、显存、数据供给还是通信之上——因此<strong>先剖析（Profiling），再优化或扩展</strong>是不可违背的工程铁律。批大小、数值精度、检查点、数据加载与并行策略并非彼此独立的调优旋钮，而是紧密耦合的系统决策。在 <strong>D·A·M（数据 Data、算法 Algorithm、机器 Machine）</strong> 框架下，每一次精度与并行决策本质上都是在优化算法的数学性质与硬件执行的物理定律之间进行权衡。</p>
+<div class="callout"><p><strong>本章学习目标</strong></p>
+<ul>
+<li>结合前向传播、反向传播、优化器状态、数据供给与迭代次数，解释<strong>训练成本不对称性</strong>的成因。</li>
+<li>精确核算完整预训练与微调任务的计算量（FLOPs）、运行时间、能耗、激活显存、优化器状态与资金成本。</li>
+<li>从收敛特性、显存开销与访存/计算代价三个维度对比 SGD、Momentum、RMSprop、Adam 与 AdamW。</li>
+<li>设计包含异步预取、流水线重叠、批处理与可恢复训练状态检查点的单机训练流水线。</li>
+<li>借助性能剖析证据与模型算力利用率（MFU），诊断计算受限、显存受限与数据受限三类训练瓶颈。</li>
+<li>综合运用混合精度、FlashAttention、梯度累积与激活检查点，使大规模模型适配加速器的显存与吞吐上限。</li>
+<li>从显存、时长、通信、能耗与成本约束评估单机多卡配置，并准确识别工作负载何时跨越单节点边界。</li>
+</ul>
+</div>
+<h2 id="从单个训练步到完整训练任务">从单个训练步到完整训练任务</h2>
+<p>一次完整的训练任务，本质上是将单个训练步重复执行数百万次；因此，单步多占用的每一个字节、多耗费的每一毫秒，都会乘以整个训练周期的长度。每个训练步都依次读取一批样本、执行前向传播并计算损失、反向传播梯度、更新全部参数，如此循环直至模型达到目标质量。以一个双层 MNIST 分类器为例，它包含 101,770 个参数；按稠密训练每参数每样本约 6 次浮点运算的经验法则估算，每 32 张图像的批次约需 19.5 MFLOP（实际跟踪略低，因无需计算原始输入的梯度），其权重、梯度与优化器状态合计仅占 1.6 MB。</p>
+<p>然而，大语言模型将同样的训练步变成了截然不同的系统工程问题。GPT-2 XL（15 亿参数）处理 32 条长度为 1,024 的序列，单步计算量约达 295 TFLOP，约为上述分类器的 1,500 万倍；尚未计入任何中间激活值，仅权重、梯度与优化器状态就已占据 24 GB。面对这一量级，单步执行框架留给系统工程师一连串必须回答的硬约束：高带宽显存（HBM）耗尽时应保留哪些激活张量？显存容量允许的最大批大小是多少？如何让数据供给跟上加速器的消耗速度？以及何时单张加速器不再足够？</p>
+<p>将单个训练步重复应用于数十亿至数万亿 Token 的语料，便产生了<strong>训练成本不对称性（Training Cost Asymmetry）</strong>——即利用已训练模型回答一次推理请求，与在海量语料上反复执行“前向—反向—更新”循环之间的巨大鸿沟。按照标准 Transformer 计数规则，GPT-2 对单个 Token 执行一次前向传播约需 $3.00 \times 10^9$ 次浮点运算；而在 WebText 语料上完成完整预训练总计消耗 $1.50 \times 10^{21}$ FLOPs，相当于约 1,670 亿个 Token 依次经过前向与反向传播。2019 年，这一算力预算的成本约为 50,000 美元；而前沿模型（如 GPT-4 级别）的预训练算力投入业界估算已高达约 1 亿美元。尽管两者均非经审计的公开账单，但超过三个数量级的跃升直观展示了参数规模、Token 预算与加速器集群规模的复利式膨胀。</p>
+<div class="callout"><p><strong>核心定义：训练系统（Training Systems）</strong></p>
+<p><strong>机器学习训练系统</strong>是指执行迭代优化循环（前向传播、损失计算、反向传播与参数更新），以在训练数据集上最小化损失函数的软硬件一体化系统。</p>
+<ol>
+<li><strong>核心意义</strong>：训练阶段每个参数所持有的状态远超推理阶段。在搭配自适应矩估计（Adam）优化器的标准混合精度方案中，梯度与优化器状态使单参数静态显存达到推理服务中 FP16 权重的 <strong>8 倍</strong>，且这尚未计入任何激活值。这一倍增效应正是“单卡即可部署推理的模型，训练时却往往需要多卡”的主要根源。</li>
+<li><strong>本质区别</strong>：推理系统只需执行单次前向传播并立即丢弃中间激活；而标准反向传播必须保留反向求导规则所需的中间张量，导致显存占用随网络深度与批大小持续增长。</li>
+<li><strong>常见陷阱</strong>：人们常误以为训练失败源于算力不足，但实际上最常见的故障是显存溢出（OOM）——这是一个显存管理问题：前向传播过程中为反向求导保存的张量不断累积，往往在算出第一个梯度之前便已耗尽设备显存。</li>
+</ol>
+</div>
+<p>训练成本不对称性源于训练工作负载的三大固有属性，每一项都深刻塑造着后续的系统设计：</p>
+<ol>
+<li><strong>极高的算力密度</strong>：要在数天内消化 $1.50 \times 10^{21}$ FLOPs 的计算预算，硬件必须维持 PFLOP/s 量级的持续吞吐；而真实大模型训练的实际算力利用率往往远低于理论峰值，这直接推动了高利用率调度与低精度数值格式的普及。</li>
+<li><strong>剧烈的显存压力</strong>：GPT-2 的 15 亿参数在 FP32 下占用 6 GB，梯度再占 6 GB，Adam 优化器为每个参数额外维护的两个矩状态又占去 12 GB，此外还需叠加随架构、序列长度、批大小与精度剧烈膨胀的中间激活。当总量超出单卡显存时，系统必须借助<strong>激活检查点（Activation / Gradient Checkpointing）</strong>以额外前向重计算换取显存空间，并采用<strong>混合精度训练（Mixed-Precision Training）</strong>将激活存储减半（16-bit），同时保留 FP32 主权重与优化器矩以维持数值稳定性。</li>
+<li><strong>严格的步间串行依赖</strong>：第 $t+1$ 步的参数更新依赖第 $t$ 步的更新结果，训练步之间无法并行，一切加速都必须在单个训练步内部完成。通过流水线将数据加载、通信与算术计算重叠，才能避免计算单元因等待输入而空转。本章聚焦于单台机器（1 至 8 张加速器）上的训练系统，并在末尾界定跨节点分布式训练带来的网络织物与容错边界。</li>
+</ol>
+<p>本章以两个贯通全书的<strong>灯塔模型（Lighthouse Models）</strong>来检验所有定量模型与优化策略：</p>
+<ul>
+<li><strong>GPT-2 XL（15 亿参数，WebText 40 GB 语料）</strong>：在推理阶段，逐 Token 生成每步都要重读全部权重却只做极少计算，因此其推理“原生区间”是<strong>带宽受限（Bandwidth-Bound）</strong>。但在训练阶段，长序列批处理将每个权重复用于数千个 Token 位置，使其区间发生反转——转而压迫<strong>算力吞吐</strong>（全流程 $1.50 \times 10^{21}$ FLOPs）与<strong>显存容量</strong>（激活与优化器状态）。</li>
+<li><strong>ResNet-50（2,560 万参数）</strong>：在推理阶段，卷积权重在空间维度高度复用，单张 $224 \times 224$ 图像前向计算约 8.2 GFLOP（计入反向传播后约 24.6 GFLOP），其原生区间是<strong>算力受限（Compute-Bound）</strong>。但在现代数据中心加速器上训练时，每张图像都需由宿主机 CPU 完成读取、解码与数据增强，加速器消耗图像的速度远超 CPU 预处理能力，使其区间向上游偏移为<strong>输入受限（Input-Bound）</strong>。</li>
+</ul>
+<p>这两个灯塔案例呈现出方向相反的区间迁移：GPT-2 从带宽受限跃入算力与容量受限，而 ResNet-50 从算力受限跌入输入供给受限。本章所有数值测算均锚定同一参考硬件——<strong>NVIDIA H100</strong>：标称显存为二进制 80 GB（按本章张量预算统一使用的十进制换算为 <strong>85.9 GB</strong>），HBM3 显存带宽 <strong>3.35 TB/s</strong>，稠密 16-bit Tensor Core 峰值算力 <strong>989 TFLOP/s</strong>。新一代硬件只会改变这些物理常数，不会改变背后的推导逻辑。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">章节</th>
+<th style="text-align:left">回答的核心问题</th>
+<th style="text-align:left">影响的定律项或约束</th>
+<th style="text-align:left">贯通案例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>训练时间定律</strong></td>
+<td style="text-align:left">一次训练耗时多久、耗电多少</td>
+<td style="text-align:left">$T_{\text{train}} = O/(R_{\text{peak}} \times \eta_{\text{hw}})$ 全部项</td>
+<td style="text-align:left">单卡 H100 运行 GPT-2 XL</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>训练的计算与显存开销</strong></td>
+<td style="text-align:left">单个训练步消耗多少 FLOPs 与字节</td>
+<td style="text-align:left">单步 $O$；显存容量约束</td>
+<td style="text-align:left">GPT-2 XL 单步；Llama 3 8B 微调</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>流水线架构</strong></td>
+<td style="text-align:left">数据、计算、更新与持久化状态如何流转</td>
+<td style="text-align:left">阶段间损失的 $\eta_{\text{hw}}$</td>
+<td style="text-align:left">ResNet-50 输入流水线；GPT-2 XL 单步</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>识别训练瓶颈</strong></td>
+<td style="text-align:left">实测训练步中究竟哪一阶段成为短板</td>
+<td style="text-align:left">对 $\eta_{\text{hw}}$ 进行归因诊断</td>
+<td style="text-align:left">GPT-2 XL 性能剖析</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>流水线优化</strong></td>
+<td style="text-align:left">何种技术可消除对应短板项</td>
+<td style="text-align:left">$R_{\text{peak}}$（精度）、$\eta_{\text{hw}}$（重叠/IO）、显存（累积/检查点）</td>
+<td style="text-align:left">单卡 H100 跑通 GPT-2 XL</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>扩展训练系统</strong></td>
+<td style="text-align:left">何时增加加速器，以及同步代价几何</td>
+<td style="text-align:left">跨设备的 $R_{\text{peak}} \times \eta_{\text{hw}}$ 减去通信开销</td>
+<td style="text-align:left">8 卡 H100 单节点训练 GPT-2 XL</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：本章路线图。每一节都回答训练任务中的一个关键问题，并标明其直接影响的训练时间定律因子或显存可行性约束（显存虽未出现在时间公式中，却决定配置能否运行）。</em></p>
+<h2 id="训练时间定律">训练时间定律</h2>
+<p>本章后续的所有估算都始于一个基础问题：一次训练究竟需要多长时间？要将 GPT-2 XL 的 $1.50 \times 10^{21}$ FLOPs 换算为加速器上的运行天数，并让每一秒浪费都可被工程化追踪与回收，需要将总训练时间按物理因子进行拆解。</p>
+<p>将机器学习系统铁律特化到训练场景，在 D·A·M 乘法框架下：一次训练处理 $D$ 个 Token（<strong>数据 Data</strong>）；每个 Token 在前向与反向传播中约消耗 $6P$ 次浮点运算（<strong>算法 Algorithm</strong>），总有效计算量为 $O = 6 \cdot P \cdot D$；硬件以 $1/(R_{\text{peak}} \times \eta_{\text{hw}})$ 秒/FLOP 的实际速率执行这些运算（<strong>机器 Machine</strong>）。这一宏观乘积形式即为本章的<strong>训练时间定律</strong>。</p>
+<div class="callout"><p><strong>核心定义：训练时间定律（The Training-Time Law）</strong></p>
+<p><strong>训练时间定律</strong>通过工作负载的有效总运算量与硬件实际有效吞吐量来刻画训练耗时：</p>
+<p>\[
+T_{\text{train}} = \frac{O}{R_{\text{peak}} \times \eta_{\text{hw}}}
+\]</p>
+<p>其中，$O$ 仅统计模型前向与反向传播的<strong>有效浮点运算量</strong>，不包含为节省显存而丢弃激活后进行的重计算（Rematerialization）；任何额外的执行开销都会体现为有效利用率的下降。$\eta_{\text{hw}}$ 为端到端<strong>有效硬件利用率因子</strong>，等于实测模型有效算力除以对应精度的硬件理论峰值。数据等待、跨卡通信、同步屏障、内核启动开销与低效算子都会压低 $\eta_{\text{hw}}$；预取与流水线重叠可以隐藏部分等待，但并不能保证将其彻底消除。</p>
+<ol>
+<li><strong>核心意义</strong>：在 D·A·M 分类法中，分子 $O = (\text{每任务样本数}) \times (\text{每样本 FLOPs})$ 由数据（Token 数 $D$）与算法（网络结构、剪枝、蒸馏等）决定；分母中的机器因子 $\text{秒/FLOP} = 1/(R_{\text{peak}} \times \eta_{\text{hw}})$ 则由选定精度下的峰值算力 $R_{\text{peak}}$ 与系统工程的核心优化靶点 $\eta_{\text{hw}}$ 共同构成。</li>
+<li><strong>本质区别</strong>：训练时间定律是铁律的宏观乘积形态，将所有非算术延迟折叠进了 $\eta_{\text{hw}}$；当 $\eta_{\text{hw}}$ 偏低时，需要进一步展开为包含数据搬运（$D_{\text{vol}}/\text{BW}$）、内核计算与固定延迟（$L_{\text{lat}}$）的三项形式，才能定位根因。</li>
+<li><strong>常见陷阱</strong>：切勿以为 $\eta_{\text{hw}}$ 是芯片出厂固定的硬件参数——它是整个软硬件流水线的系统属性，必须通过实测剖析而非查阅硬件规格表来确定。</li>
+</ol>
+</div>
+<p>由训练时间定律可直接推导出三条加速杠杆：借助数据筛选或算法创新减少总运算量 $O$；通过硬件升级或更低精度格式提高峰值算力 $R_{\text{peak}}$；通过流水线编排与内核优化提升利用率 $\eta_{\text{hw}}$。大规模实测数据表明，$\eta_{\text{hw}}$ 距离理论峰值存在显著落差：若仅计入有效模型运算量，Megatron-Turing NLG 的实际利用率为 30.2%，PaLM 为 46.2%；Megatron-LM 报告的 52% 之所以偏高，是因为其口径将激活重计算也计入了分子。此外，显存虽未显式出现在公式中，却构成刚性的<strong>可行性边界</strong>——放不进显存的配置运行速度为零。</p>
+<p>需注意的是，训练时间定律刻画的是“执行效率”，并不预测数据质量、数据集规模或课程学习策略如何改变达到目标精度所需的总运算量 $O$。更干净的数据集或更优的数据配比可以减少收敛所需的 Epoch 数，从而在不改动硬件的前提下直接缩小 $O$。</p>
+<div class="callout"><p><strong>灯塔案例：训练 GPT-2 XL</strong></p>
+<p><strong>背景</strong>：GPT-2 XL（15 亿参数）是本章的核心研究对象——它足够庞大，能够充分暴露算力、激活显存与优化器状态约束；同时又比万亿级前沿模型更便于透明拆解。下表将模型规格映射为对应的系统约束：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">属性</th>
+<th style="text-align:center">规格参数</th>
+<th style="text-align:left">系统工程含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>参数规模</strong></td>
+<td style="text-align:center">15 亿（XL）</td>
+<td style="text-align:left">仅权重本身即占约 3 GB（FP16）或 6 GB（FP32）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>网络架构</strong></td>
+<td style="text-align:center">48 层，隐藏维 1600</td>
+<td style="text-align:left">深层堆叠带来沉重的激活显存压力</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>训练语料</strong></td>
+<td style="text-align:center">WebText（40 GB）</td>
+<td style="text-align:left">预处理、打乱与供给速率必须匹配训练吞吐</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>总计算量</strong></td>
+<td style="text-align:center">约 $1.50 \times 10^{21}$ FLOPs</td>
+<td style="text-align:left">训练周期取决于实际有效算力与加速器数量</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>$6P$ 法则推导机制</strong>：在稠密 Transformer 中，每个 Token 的算术运算量与参数量 $P$ 成正比。前向传播时，每个参数参与一次乘加运算（$1\text{ MAC} = 2\text{ FLOPs}$），耗费 $2P\text{ FLOPs/token}$。反向传播需要为每个参数执行两次矩阵乘：一次计算关于输入激活的梯度以向上游反传（$2P\text{ FLOPs}$），另一次计算关于权重的梯度以供优化器更新（$2P\text{ FLOPs}$），因此反向传播计算量是前向的 2 倍（$4P\text{ FLOPs/token}$）。两者相加得单 Token 总计算量为 $2P + 4P = 6P\text{ FLOPs/token}$。在 $D$ 个 Token 的语料上，总运算量 $O \approx 6 \cdot P \cdot D \approx 1.50 \times 10^{21}\text{ FLOPs}$。</p>
+<p>与此同时，训练步必须满足四项显存可行性方程 $M_{\text{total}} = M_{\text{weights}} + M_{\text{gradients}} + M_{\text{optimizer}} + M_{\text{activations}}$，而运行时间服从 $T_{\text{train}} = O / (R_{\text{peak}} \times \eta_{\text{hw}})$。高速训练的本质，是在全部张量装入 HBM 的前提下持续维持高数据供给与高算术饱和度。</p>
+</div>
+<p>将训练时间定律套用于参考硬件 H100 上的 GPT-2 XL：按 989 TFLOP/s 的稠密 16-bit 峰值与 50% 的有效利用率 $\eta_{\text{hw}}$（处于大规模训练持续利用率的较高水平）计算，单卡训练耗时约 <strong>35 天</strong>，折合约 510 万个训练步，每步处理 32 条 1,024-token 序列，耗时约 0.60 秒。时间可直接折算为能耗：在恒定功耗下 $E_{\text{total}} = P_{\text{device}} \times T_{\text{train}}$，按 H100 的 700 W 热设计功耗（TDP）计算，仅加速器本身便耗电约 <strong>590 kWh</strong>（每步约 417 焦耳）。在恒定功耗下，任何缩短训练时间的技术都会按同等比例削减耗电量；若使用租用算力，也会按同等比例削减计费卡时与资金开支。</p>
+<p>同一换算模型可直接外推至更大规模的任务：在 1,024 张 H100 集群上以同样 50% 利用率训练 700 亿参数的 Llama 2（2 万亿 Token），耗时约 <strong>19.2 天</strong>，租用算力成本约 <strong>189 万美元</strong>；而直接采购该规模集群的硬件资本支出（尚未计入网络、机房、电力与人力）约相当于 16.3 次此类训练的租用费。此外，并非所有训练负载都由算力主导：全书的容量受限灯塔模型 <strong>DLRM</strong>（深度学习推荐模型）拥有 1,000 亿至 10 万亿参数，且绝大多数集中在稀疏嵌入表（Embedding Tables）中，其首要挑战是将庞大的嵌入表装入显存，而非突破矩阵算力瓶颈。</p>
+<div class="callout"><p><strong>学习检查点：训练的物理规律</strong></p>
+<p>训练速度取决于硬件峰值算力的有效利用程度，请自查以下三个问题：</p>
+<ul>
+<li><strong>峰值与实测</strong>：为什么端到端持续利用率始终明显低于芯片标称的算力峰值？</li>
+<li><strong>利用率损耗源</strong>：$\eta_{\text{hw}}$ 的定义吸收了哪些时间损耗？其中哪些可通过流水线重叠隐藏，而非彻底消除？</li>
+<li><strong>量级权衡</strong>：面对 $10^{23}$ FLOPs 级的前沿训练任务，公式上将 $R_{\text{peak}}$ 翻倍与将 $\eta_{\text{hw}}$ 翻倍具有对称效果，但在工程实践中两者的成本与可达性为何大相径庭？</li>
+</ul>
+</div>
+<p>回望深度学习演进史，每一次里程碑式的突破都在推动瓶颈在训练时间定律的因子间转移：1986 年反向传播的普及使深层网络的计算量 $O$ 变得可算；2012 年 AlexNet 在双 GPU 上耗时 5 至 6 天完成 ImageNet 训练，证明该类计算可映射到拥有更高 $R_{\text{peak}}$ 的图形硬件上；2017 年后 Transformer 将计算高度集中为大尺寸稠密矩阵乘法与巨量激活；2020 年 GPT-3 约 $3.14 \times 10^{23}$ FLOPs 的规模使利用率 $\eta_{\text{hw}}$ 成为区分“可负担”与“不可负担”的分水岭；此后 FlashAttention 等 I/O 感知算子通过削减注意力显存流量进一步抬升了 $\eta_{\text{hw}}$。正如“苦涩的教训（Bitter Lesson）”所揭示：若模型能力随通用方法所能吸收的计算量而增长，那么因空转浪费的每一点 $\eta_{\text{hw}}$、或因显存受限而被迫缩减的每一 GB 空间，都是在固定预算下白白放弃的模型能力。</p>
+<h2 id="训练的计算与显存开销">训练的计算与显存开销</h2>
+<p>当单步训练进入 GPT-2 量级，参与运算的张量规模远超现代加速器仅有的 30 至 50 MB 片上 SRAM。因此，执行每一层的矩阵乘法 $\mathbf{Z} = \mathbf{A}\mathbf{W}$ 都必须在两级存储之间持续搬运数据块（Tile）：片外全局显存（HBM 或 GDDR）容量在 16 至 96 GB、带宽约 1.5 至 3.5 TB/s，负责存放权重、优化器状态与大尺寸激活张量；片上 SRAM（寄存器与共享内存）虽仅有 30 至 50 MB，却能提供高达 15 至 20 TB/s 的极速带宽。稠密矩阵乘法为每字节读取的数据执行足够多的算术操作，能够摊销 HBM 与 SRAM 之间的搬运开销并打满 Tensor Core；而环绕其外的逐元素算子（激活函数、归一化、残差加法）算术强度极低，完全受限于显存带宽——这正是算子融合（Kernel Fusion）通过消除冗余 HBM 往返读写来换取加速的物理依据。</p>
+<p>顺着一个训练步从输入批次到权重更新追踪，会暴露出四项紧密耦合的资源成本：主导稠密网络的前向与反向矩阵 FLOPs、随参数固定的优化器静态字节数、随批次线性增长并需为反向传播保留的激活显存，以及对比硬件平衡拐点（Ridge Point）判定算子属于计算受限还是显存受限的算术强度。</p>
+<h3 id="前向与反向计算">前向与反向计算</h3>
+<p>在训练步中，每一次前向矩阵乘法之后都必须跟随两次反向矩阵乘法（一次将误差梯度向浅层传播，一次计算权重梯度），与此同时前向激活必须驻留在设备显存中等待反向阶段消费。反向传播算法与基础线性代数子程序（BLAS，特别是具备 $\mathcal{O}(N)$ FLOP/byte 算术强度的 Level 3 矩阵-矩阵乘）共同奠定了现代训练基础设施的基石。</p>
+<p>以行向量形式（每行代表批次中的一个样本）写出第 $\ell$ 层的前向传播：</p>
+<p>\[
+\mathbf{A}^{(\ell)} = f\left(\mathbf{A}^{(\ell-1)}\mathbf{W}^{(\ell)} + \mathbf{b}^{(\ell)}\right)
+\]</p>
+<p>其中 $\mathbf{A}^{(\ell-1)}$ 为上一层的输出激活，$\mathbf{W}^{(\ell)} \in \mathbb{R}^{n_{\ell-1} \times n_{\ell}}$ 为本层权重矩阵，$\mathbf{b}^{(\ell)}$ 为偏置向量，$f(\cdot)$ 为逐元素非线性激活函数。</p>
+<h4>矩阵运算</h4>
+<p>矩阵乘法在训练中的绝对主导地位，同时塑造了线性代数库与加速器微架构。现代框架底层调用针对加速器分块优化的原生库（如 cuBLAS、oneDNN）或编译器生成内核，将操作数切块以契合片上缓存层级并喂饱脉动阵列（Systolic Arrays）等专用矩阵单元。由于反向传播需要同时读取权重矩阵、传入梯度与留存激活，硬件架构师必须在堆叠算力的同时大幅拉高显存带宽。仅 GPT-2 单层的单步前向传播，就已包含数万亿次浮点运算，且几乎全部落在矩阵乘法之中。</p>
+<div class="callout"><p><strong>计算手记：GPT-2 注意力层与前馈网络计算量拆解</strong></p>
+<p>考虑 GPT-2 XL 的单个 Transformer 层（合并所有注意力头），参数设定为：批大小 $B = 32$、序列长度 $S = 1024$、隐藏维度 $d = 1600$：</p>
+<ol>
+<li><strong>Q / K / V 线性投影</strong>（3 次独立矩阵乘）：
+\[
+O_{\text{QKV}} = 2 \times 3 \times (B \times S \times d \times d) = 2 \times 3 \times (32 \times 1024 \times 1600 \times 1600) \approx 503\text{ GFLOP}
+\]</li>
+<li><strong>注意力矩阵乘</strong>（$\mathbf{Q}\mathbf{K}^T$ 与注意力概率乘 $\mathbf{V}$）：
+\[
+O_{\text{QK}} = 2 \times B \times N_{\text{heads}} \times S \times S \times d_{\text{head}} = 107.4\text{ GFLOP},\quad O_{\text{AV}} = O_{\text{QK}};\quad \text{合计}\approx 214.8\text{ GFLOP}
+\]</li>
+<li><strong>输出投影</strong>（注意力输出映射回隐藏维）：
+\[
+O_{\text{out}} = 2 \times B \times S \times d \times d \approx 168\text{ GFLOP}
+\]</li>
+<li><strong>前馈网络 FFN</strong>（扩展倍率 4 的两层线性变换）：
+\[
+O_{\text{FFN}} \approx 16 \times B \times S \times d^2 \approx 1{,}342\text{ GFLOP}
+\]</li>
+</ol>
+<p><strong>计算规模汇总</strong>：</p>
+<ul>
+<li>单层前向总计（503 + 214.8 + 168 + 1,342）：约 <strong>2,228 GFLOP</strong>。</li>
+<li>计入 48 层及反向传播（前向 + 反向 $\approx 3\times$）：单训练步约 <strong>320.8 TFLOP</strong>。这一数字高于本章其他处采用 $6P$ 法则估算的 295 TFLOP，主要因为精确统计包含了随序列长度平方增长的注意力得分与加权求和运算（单步约 31 TFLOP），而 $6P$ 法则忽略了该项；同时 $6P$ 法则计入了词嵌入层权重，而此处逐层汇总略去了嵌入层，二者部分抵消。</li>
+<li>在 50,000 步的示意训练场景中，总计算量约为 <strong>16,042 PFLOP</strong>。</li>
+</ul>
+<p><strong>系统洞察</strong>：参考硬件 H100（启用 Tensor Core 稠密峰值 989 TFLOP/s，不启用仅 67 TFLOP/s）即便在 100% 理想利用率下完成该单步也需 0.32 秒。若工程目标是将单步压缩至 200 ms，仅算术理想下界即需约 2 张卡；计入大训练常见的 30%–50% 实际利用率，在尚未计入通信与流水线开销前就已需要 4 至 6 张加速器。</p>
+</div>
+<h4>矩阵-向量与批处理运算</h4>
+<p>并非所有神经网络操作都天然表现为稠密矩阵-矩阵乘（GEMM）。小批次的自回归与循环更新往往退化为矩阵-向量乘（GEMV），每次加载的权重仅被使用一次，导致大规模并行加速器在等待显存中空转；归一化与偏置加等逐元素或归约核函数同样受制于显存带宽。<strong>批处理（Batching）</strong>通过将 GEMV 转化为 GEMM，使每个加载入片上的权重在 $B$ 个样本间复用，显著拉升算术强度。Google 第一代 TPU 的二维脉动阵列即高度依赖批处理才能释放效率。然而在训练中，批处理伴随着立竿见影的显存代价：批次每增加一个样本，反向传播所需的中间激活工作集便等比例扩张。</p>
+<h4>激活函数</h4>
+<p>在训练尺度下，非线性激活函数的吞吐极少由算术本身决定。一个独立执行的逐元素激活核函数对每个元素仅执行 1 至 4 次浮点运算，却必须搬运 8 字节数据（FP32 下一次读取、一次写回），算术强度仅约 $0.125\text{--}0.5\text{ FLOP/byte}$，因此耗时完全由显存带宽决定。</p>
+<div class="callout"><p><strong>架构视角：GELU 激活函数的工程选型</strong></p>
+<p>GPT-2 选用高斯误差线性单元（GELU）替代 ReLU，其精确定义为：</p>
+<p>\[
+\text{GELU}(x) = x \cdot \Phi(x) = x \cdot \frac{1}{2}\left[1 + \text{erf}\left(\frac{x}{\sqrt{2}}\right)\right]
+\]</p>
+<p>精确实现需调用 <code>erf</code> 函数，而生产系统常采用基于 <code>tanh</code> 的快速近似（如下所示），以降低单元素算术开销。但在端到端训练中，决定其真实耗时的关键往往不是精确版与近似版的细微算术差别，而是<strong>编译器能否将该激活函数融合进前序矩阵乘法核函数中</strong>，从而彻底消除独立激活核函数的 HBM 往返读写。</p>
+</div>
+<pre><code class="hljs language-python"><span class="hljs-comment"># 生产系统常用的快速 GELU 近似：避免昂贵的 erf() 计算，同时保留平滑激活特性</span>
+gelu_approx = (
+    <span class="hljs-number">0.5</span> * x * (<span class="hljs-number">1</span> + tanh(sqrt(<span class="hljs-number">2</span> / pi) * (x + <span class="hljs-number">0.044715</span> * x**<span class="hljs-number">3</span>)))
+)
+</code></pre>
+<h3 id="优化器及其显存开销">优化器及其显存开销</h3>
+<p>每一次参数更新都需要读取梯度、在 HBM 中就地修改持久化优化器状态张量，并将更新后的权重写回显存总线。现代自适应优化器为每个参数维护 1 至 2 个辅助状态量，使其静态显存占用常常超过权重本身，同时以带宽受限的逐元素遍历方式执行。在 D·A·M 框架下，优化器选型将算法的收敛轨迹（Algorithm）直接耦合到了机器的工作集容量与显存总线流量（Machine）。</p>
+<h4>基于梯度的优化方法</h4>
+<ul>
+<li><strong>全批量梯度下降（Full-Batch Gradient Descent）</strong>：每一轮迭代是严格串行的依赖链（前向 → 损失 → 反向 → 更新）。全批量更新虽可通过流式累加避免将百万样本同时装入显存，但其代价是极高的时间延迟——每更新一次权重都要遍历全量数据集，参数长期停滞，大幅拉低单位数据的学习效率。</li>
+<li><strong>小批量处理（Mini-Batch Processing）</strong>：小批量梯度下降在单样本随机梯度下降（SGD，$B=1$，退化为带宽受限的 GEMV）与全批量之间取得平衡。对 $B$ 个独立样本求平均可使梯度估计的标准差按约 $1/\sqrt{B}$ 衰减，同时显著抬升矩阵乘算术强度。但批大小直接控制显存分配：</li>
+</ul>
+<p>\[
+\text{Memory Required} = M_{\text{weights}} + M_{\text{gradients}} + M_{\text{activations}}, \qquad M_{\text{activations}} \propto B
+\]</p>
+<p>权重、梯度与优化器状态不随 $B$ 变化，而激活显存与 $B$ 呈正比，批次翻倍即激活翻倍。同时，吞吐量与收敛效率服从不同曲线：例如在 ImageNet 上将 ResNet-50 扩至 $B=8{,}192$ 需配合线性学习率缩放与预热（Warmup），且任何此类配方在超过<strong>临界批大小（Critical Batch Size）</strong>后都将失效——越过临界点，继续增大批次不再减少达到目标损失所需的更新步数。当理想批大小超出显存上限时，系统可通过<strong>梯度累积</strong>将物理微批次 $B_{\text{micro}}$ 与算法有效批次解耦。</p>
+<h4>动量与自适应优化器</h4>
+<p>标准小批量 SGD 对所有参数施加统一标量学习率，在狭长陡峭的损失峡谷中极易沿陡壁震荡、沿谷底停滞。针对这一问题发展出的三类核心改进，均以增加持久化状态张量为系统代价：</p>
+<ul>
+<li><strong>动量法（Momentum）</strong>：引入与参数同形状、同精度的速度向量以平滑梯度方向、抑制震荡。参数加辅助状态占原始权重空间的 <strong>$2\times$</strong>。</li>
+<li><strong>RMSprop</strong>：为每个参数维护梯度平方的滑动平均 $s_t$，自动调低历史梯度较大参数的步长。静态显存同样为参数的 <strong>$2\times$</strong>，并在更新时引入逐元素平方与开方核函数。</li>
+<li><strong>Adam（Adaptive Moment Estimation）</strong>：融合动量的一阶矩 $m_t$ 与 RMSprop 的二阶矩 $v_t$，并在训练初期通过偏置校正消除零初始化偏差：</li>
+</ul>
+<p>\[
+m_t = \beta_1 m_{t-1} + (1 - \beta_1)\nabla \mathcal{L}(\theta_t)
+\]</p>
+<p>\[
+v_t = \beta_2 v_{t-1} + (1 - \beta_2)\big(\nabla \mathcal{L}(\theta_t)\big)^2
+\]</p>
+<p>\[
+\hat{m}_t = \frac{m_t}{1 - \beta_1^t}, \qquad \hat{v}_t = \frac{v_t}{1 - \beta_2^t}
+\]</p>
+<p>\[
+\theta_{t+1} = \theta_t - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}
+\]</p>
+<p>维护两个 FP32 矩缓冲使“参数 + 优化器状态”的显存膨胀至纯参数的 <strong>$3\times$</strong>。对一个 1 亿参数模型，仅这两个辅助张量即占 800 MB；对 70 亿参数模型，仅 FP32 矩张量就占 <strong>56 GB</strong>，加上 FP16 权重、FP16 梯度与 FP32 主权重，尚未计入激活的静态训练状态即达 <strong>112 GB</strong>。</p>
+<h4>优化器状态的系统代价</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">属性</th>
+<th style="text-align:center">SGD</th>
+<th style="text-align:center">Momentum</th>
+<th style="text-align:center">RMSprop</th>
+<th style="text-align:center">Adam / AdamW</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>辅助状态类型</strong></td>
+<td style="text-align:center">无</td>
+<td style="text-align:center">速度张量</td>
+<td style="text-align:center">梯度平方滑动平均</td>
+<td style="text-align:center">一阶矩与二阶矩</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>参数 + 优化器状态倍率</strong></td>
+<td style="text-align:center">$1\times$</td>
+<td style="text-align:center">$2\times$</td>
+<td style="text-align:center">$2\times$</td>
+<td style="text-align:center">$3\times$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>稠密状态访问</strong></td>
+<td style="text-align:center">参数与梯度</td>
+<td style="text-align:center">增加速度读取/写回</td>
+<td style="text-align:center">增加梯度平方状态</td>
+<td style="text-align:center">增加一阶与二阶矩状态</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>更新计算开销</strong></td>
+<td style="text-align:center">最低</td>
+<td style="text-align:center">增加动量更新</td>
+<td style="text-align:center">增加自适应缩放与开方</td>
+<td style="text-align:center">增加双矩更新与偏置校正</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>硬件执行效率（FP32）</strong></td>
+<td style="text-align:center">带宽受限；12 B/参数</td>
+<td style="text-align:center">带宽受限；20 B/参数</td>
+<td style="text-align:center">带宽受限；20 B/参数 + 开方</td>
+<td style="text-align:center">带宽受限；28 B/参数（融合核有益）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>收敛特性</strong></td>
+<td style="text-align:center">统一步长；对曲率与学习率敏感</td>
+<td style="text-align:center">方向平滑，抑制峡谷震荡</td>
+<td style="text-align:center">逐参数自适应梯度量级差异</td>
+<td style="text-align:center">兼顾平滑与自适应；AdamW 解耦权重衰减</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：优化器显存与更新访存特性对比。倍率行仅计 FP32 参数加辅助状态（不含梯度与激活）；更新流量统计一次 FP32 参数更新的读写总字节数。AdamW 将权重衰减与自适应梯度缩放解耦，但不增加额外状态张量。</em></p>
+<p>工程核算中最核心的数字是 <strong>16 字节/参数</strong>——这是 Adam 训练在计入激活前的静态状态总占用：</p>
+<ul>
+<li>纯 FP32 Adam：权重 4 B + 梯度 4 B + 双矩 8 B = <strong>16 字节/参数</strong>。</li>
+<li>标准混合精度 Adam：FP16 权重 2 B + FP16 梯度 2 B + FP32 主权重 4 B + FP32 双矩 8 B = <strong>16 字节/参数</strong>。</li>
+</ul>
+<p>请务必区分本章中另外两个不同口径的倍率：上表中的 <strong>$3\times$</strong> 仅比较 FP32 权重加双矩（12 B）与纯 FP32 权重（4 B），不含梯度；而本章开篇训练系统定义中的 <strong>$8\times$</strong> 则是将 16 字节静态训练状态除以推理服务器所存的 2 字节 FP16 权重。</p>
+<div class="callout"><p><strong>计算手记：GPT-2 XL 优化器显存需求</strong></p>
+<p>典型 GPT-2 XL 训练配置采用 Adam 优化器（$\beta_1=0.9, \beta_2=0.999$，前 500 步学习率从 0 预热至 $2.5\times 10^{-4}$ 后余弦衰减，权重衰减 0.01，全局梯度范数裁剪阈值 1.0）。对 15 亿参数按 FP32 核算静态显存：</p>
+<ul>
+<li><strong>模型参数</strong>：$1.5\text{B} \times 4\text{ B} = 6\text{ GB}$</li>
+<li><strong>梯度缓冲</strong>：$1.5\text{B} \times 4\text{ B} = 6\text{ GB}$</li>
+<li><strong>Adam 双矩状态（$m_t, v_t$）</strong>：$1.5\text{B} \times 8\text{ B} = 12\text{ GB}$</li>
+<li><strong>静态显存合计</strong>：<strong>24 GB</strong>（尚未存储任何激活即占去单卡 H100 80 GB 显存的约 30%）</li>
+</ul>
+<p><strong>由优化器驱动的两项系统决策</strong>：</p>
+<ol>
+<li>启用 FP16 混合精度后，因仍需保留 FP32 主权重与 FP32 矩状态，静态显存仍维持在 <strong>24 GB</strong>（同样为 16 字节/参数）。</li>
+<li>GPT-2 论文的发布配方要求有效批次 $B=512$，需通过梯度累积由装得下的微批次拼凑而成（本章单卡估算采用 $B=32$）。</li>
+</ol>
+</div>
+<h4>优化器步与框架接口</h4>
+<p>在训练循环中，<code>optimizer.zero_grad()</code> 与 <code>optimizer.step()</code> 界定了每一次参数更新的边界：多次 <code>backward()</code> 调用会默认将梯度累加在梯度缓冲中直至清零，而 <code>step()</code> 消费梯度并就地更新优化器持久化状态。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-08-training/training_optimizer_memory.svg" alt="Adam 静态显存分布：参数 P 与梯度 G 各占一份，一阶矩 m 与二阶矩 v 再增加两份" loading="lazy" /><figcaption>Adam 静态显存分布：参数 P 与梯度 G 各占一份，一阶矩 m 与二阶矩 v 再增加两份</figcaption></figure>
+<pre><code class="hljs language-text">算法：Adam 参数更新（单次优化器步）
+输入：梯度 g_t = ∇L(θ_t)，步数 t，学习率 η，衰减系数 β_1, β_2，稳定常数 ε
+输出：更新后参数 θ_{t+1}，持久化的矩缓冲 m_t, v_t
+
+1. m_t ← β_1 * m_{t-1} + (1 - β_1) * g_t                ▷ 一阶矩（动量）
+2. v_t ← β_2 * v_{t-1} + (1 - β_2) * g_t^2              ▷ 未中心化二阶矩
+3. m̂_t ← m_t / (1 - β_1^t);  v̂_t ← v_t / (1 - β_2^t)   ▷ 偏置校正
+4. θ_{t+1} ← θ_t - η * m̂_t / (sqrt(v̂_t) + ε)           ▷ 参数更新
+</code></pre>
+<p>除了静态容量占用，上述步骤还是典型的<strong>显存带宽瓶颈</strong>：FP32 下每更新一个参数，需要从 HBM 读取 4 个张量（$g_t, \theta_t, m_{t-1}, v_{t-1}$）并写回 3 个张量（$m_t, v_t, \theta_{t+1}$），总计在显存总线上搬运 <strong>28 字节</strong>，却仅执行十余次算术操作（算术强度不足 $1\text{ FLOP/byte}$）。此时 Tensor Core 处于闲置状态，因此高性能训练系统普遍采用<strong>融合优化器核函数（Fused Optimizer Kernels）</strong>，将矩更新、偏置校正与权重写回合并为单次内核启动以最大限度减少 HBM 往返。</p>
+<h4>降低优化器显存与学习率调度</h4>
+<p>由于两个 FP32 矩缓冲全程驻留 HBM，压缩优化器状态可直接为更大的微批次腾出空间，主流方法分为三类：<strong>Adafactor</strong> 仅保存矩阵二阶矩的行列分解摘要；<strong>8-bit 优化器</strong>将两个矩缓冲量化为 8-bit 存储；<strong>GaLore</strong> 则在梯度的低秩压缩投影子空间中维护优化器状态。评估此类方法时，必须固定模型、批大小、精度与激活策略，并将投影缓存等临时状态一并计入完整显存预算，同时检验是否能在更短时间内达到相同验证质量。</p>
+<p><strong>学习率调度器（Learning Rate Scheduler）</strong>则在不增加逐参数状态的前提下调控收敛轨迹：常见模式是在初期通过线性预热（Warmup）避免随机初始化与早期不准确矩估计导致的发散，随后沿余弦曲线（Cosine Annealing）平滑衰减使参数稳步落入低损失谷底。调度器仅持轻量标量状态，但在保存检查点时必须与优化器状态、随机数发生器状态、数据位置及梯度缩放器状态一并序列化，才能精确复现断点后的训练轨迹。</p>
+<h4>达到目标质量的时间</h4>
+<p>更快的单步执行只有在能更早达到目标验证质量时才具有工程价值。下表给出在相同模型、数据集、有效批次与硬件下，两种精度/优化器配方的对比示例：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">指标</th>
+<th style="text-align:center">配方 A</th>
+<th style="text-align:center">配方 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">端到端单步耗时</td>
+<td style="text-align:center">2.0 秒</td>
+<td style="text-align:center">1.5 秒</td>
+</tr>
+<tr>
+<td style="text-align:left">达到同一验证目标所需步数</td>
+<td style="text-align:center">6,000 步</td>
+<td style="text-align:center">10,000 步</td>
+</tr>
+<tr>
+<td style="text-align:left">更新计算总耗时</td>
+<td style="text-align:center">200 分钟</td>
+<td style="text-align:center">250 分钟</td>
+</tr>
+<tr>
+<td style="text-align:left">独立验证与检查点开销</td>
+<td style="text-align:center">10 分钟</td>
+<td style="text-align:center">10 分钟</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>到达达标检查点的总耗时</strong></td>
+<td style="text-align:center"><strong>210 分钟</strong></td>
+<td style="text-align:center"><strong>260 分钟</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：达到目标质量的时间对比示例。尽管配方 B 单步快 25%，但因收敛步数增加至 10,000 步（其盈亏平衡点为 8,000 步），最终总耗时与计费卡时均劣于配方 A。</em></p>
+<h3 id="反向传播与激活显存">反向传播与激活显存</h3>
+<p>反向传播按逆拓扑序遍历计算图并逐层应用链式法则。对于线性层 $\mathbf{Z} = \mathbf{A}\mathbf{W}$，反向传播必须执行两次矩阵乘：</p>
+<ul>
+<li><strong>激活梯度</strong>（将误差向浅层传播）：$\nabla_{\mathbf{A}}\mathcal{L} = (\nabla_{\mathbf{Z}}\mathcal{L})\mathbf{W}^T$</li>
+<li><strong>权重梯度</strong>（供优化器更新参数）：$\nabla_{\mathbf{W}}\mathcal{L} = \mathbf{A}^T(\nabla_{\mathbf{Z}}\mathcal{L})$</li>
+</ul>
+<p>两次矩阵乘的主导运算量均与前向相当，因此反向算力约为前向的 2 倍，整步约 3 倍（即 $6P$ 法则的由来）。但显存消耗却不存在固定倍率：为了计算 $\nabla_{\mathbf{W}^{(\ell)}}\mathcal{L}$，必须保留该层的前向输入 $\mathbf{A}^{(\ell-1)}$；为了反向穿过非线性激活函数 $\nabla_{\mathbf{Z}^{(\ell)}}\mathcal{L} = (\nabla_{\mathbf{A}^{(\ell)}}\mathcal{L}) \odot f'(\mathbf{Z}^{(\ell)})$，还需保留预激活张量 $\mathbf{Z}^{(\ell)}$（如 GELU）或后激活输出/1-bit 掩码（如 Sigmoid / ReLU）。三层 MNIST 网络仅需数 KB 激活显存，而 GPT-2 XL 在 $B=32, S=1024$ 下仅保存的激活就高达 <strong>286.9 GB</strong>，叠加 24 GB 静态状态后峰值达 <strong>310.9 GB</strong>，约为单卡 H100 容量的 3.9 倍。</p>
+<div class="callout"><p><strong>计算手记：GPT-2 XL 激活显存逐项分解</strong></p>
+<p>针对 GPT-2 XL（$B=32, S=1024, d=1600, 48\text{ 层}, 25\text{ 注意力头}$，FP16 混合精度）：</p>
+<ul>
+<li><strong>注意力投影激活</strong>（Q、K、V、输出共 4 份）：$32 \times 1024 \times 1600 \times 4 \times 2\text{ B} = 419.4\text{ MB}$</li>
+<li><strong>FFN 中间扩展激活</strong>（$4d=6400$）：$32 \times 1024 \times 6400 \times 2\text{ B} = 419.4\text{ MB}$</li>
+<li><strong>注意力得分与概率矩阵</strong>：每层 $5 \times N_{\text{heads}} \times S^2 \times B$ 字节（每个 $S\times S$ 元素需保存 2 B FP16 Softmax 概率 + 1 B Dropout 掩码 + 2 B Dropout 后概率），25 头合计 <strong>4,194.3 MB/层</strong>——这是随序列长度平方增长的绝对主导项。</li>
+<li><strong>LayerNorm 状态</strong>：每层约 10 MB。</li>
+<li><strong>单层主要分项合计</strong>：约 5,043.2 MB；48 层合计约 242.1 GB。</li>
+<li><strong>完整激活显存（库估算口径）</strong>：<strong>286.9 GB</strong>（多出的 44.8 GB 来自各线性层/归一化层输入、GELU 输出及各类 Dropout 掩码）。</li>
+<li><strong>静态状态</strong>：FP16 权重 3 GB + FP16 梯度 3 GB + FP32 主权重 6 GB + Adam 双矩 12 GB = 24 GB。</li>
+<li><strong>训练峰值总显存</strong>：约 <strong>310.9 GB</strong>，远超单卡 H100 的 80 GB 显存。</li>
+</ul>
+<p><strong>缓解方案与洞察</strong>：若采用选择性激活重计算丢弃二次方注意力中间矩阵，激活项可锐减 <strong>70.2%</strong> 至约 <strong>85.6 GB</strong>；然而叠加 24 GB 静态状态后仍达 109.6 GB，依然超出单卡 H100 容量。这表明仅消除注意力二次项（FlashAttention 所做的事）虽是必要前提，仍需配合分段检查点或梯度累积才能在单卡跑通 batch 32。</p>
+</div>
+<h4>显存-计算权衡</h4>
+<p>对于含 $N_L$ 层的简化网络，记每层单样本保留的内部中间状态为 $s_\ell$、输出激活为 $M_{\text{activations}}^{(\ell)}$，则批次总激活显存与整步总显存分别满足：</p>
+<p>\[
+M_{\text{activations}} = B \times \sum_{\ell=1}^{N_L} \left(s_{\ell} + M_{\text{activations}}^{(\ell)}\right)
+\]</p>
+<p>\[
+M_{\text{total}} = M_{\text{weights}} + M_{\text{gradients}} + M_{\text{optimizer}} + M_{\text{activations}}
+\]</p>
+<p>实际运行时峰值还会额外包含临时工作区（Workspace）、通信缓冲区与框架缓存分配器碎片。除了容量限制，高带宽显存的<strong>带宽</strong>同样构成约束：即便激活放得下，在 HBM 与 SRAM 间反复倒腾大张量也会打满总线，因此现代引擎结合算子融合、片上分块暂存与基于计算图生命周期的缓存分配器（张量最后一个反向消费者完成后立即回收块）来降低压力。</p>
+<h4>单卡微调显存：全量微调 vs 适配器</h4>
+<p>再上一个参数量级，显存约束将直接改写训练范式。对于 80 亿参数的 <strong>Llama 3 8B</strong>，不同训练范围决定了四项显存公式中哪些项会被填充：</p>
+<ul>
+<li><strong>推理</strong>：仅存权重，$M_{\text{gradients}} = M_{\text{optimizer}} = 0$，无需保留反向激活。</li>
+<li><strong>全量微调（Full Fine-Tuning）</strong>：为全部 $P$ 个参数分配梯度、主权重与优化器双矩。</li>
+<li><strong>仅训练分类头（Head-Only）</strong>：冻结主干网络关闭梯度记录，主干不留存反向激活，仅头部占用梯度、优化器状态与局部激活。</li>
+<li><strong>参数高效适配器（Adapters / LoRA）</strong>：冻结基座权重但将其驻留显存，梯度与优化器状态骤降至极小的适配器参数。<strong>关键陷阱在于激活显存遵循反向传播路径而非可训练参数量</strong>：由于适配器分布在浅层与深层，尽管冻结的线性层本身无需为自身权重求导（可不留存线性层输入），但反向传播必须沿主干网络将上游激活梯度传回浅层适配器，因此主干中所有非线性激活、归一化、注意力与适配器分支的中间状态仍必须记录计算图并留存激活。</li>
+</ul>
+<div class="callout"><p><strong>计算手记：单卡 H100 微调 Llama 3 8B</strong></p>
+<p><strong>问题</strong>：采用混合精度 Adam、批大小 4 条 2,048-token 序列、且使用不物化二次方注意力矩阵的高效注意力内核，Llama 3 8B 能否在单卡 H100（85.9 GB 十进制显存）上分别执行全量微调与 LoRA 微调？</p>
+<ol>
+<li><strong>全量微调静态状态</strong>：FP16 权重 16 GB + FP16 梯度 16 GB + FP32 主权重 32 GB + Adam 双矩 64 GB = <strong>128 GB</strong>（尚未存储激活即已严重超出单卡容量）。</li>
+<li><strong>激活显存</strong>：不含二次方注意力项的逐层估算约为 <strong>36.5 GB</strong>；全量微调总计需约 <strong>165 GB</strong>。</li>
+<li><strong>低秩适配（LoRA）</strong>：冻结基座权重，在每个 Query 与 Value 投影旁并联一对秩 $r=16$ 的低秩矩阵（将维度压至 $r$ 再升回原宽）。新增可训练参数仅 680 万（占总参数 0.08%），其梯度、主权重与双矩合计仅占 <strong>0.11 GB</strong>。</li>
+<li><strong>LoRA 总显存</strong>：冻结 FP16 基座权重 16 GB + 适配器状态 0.11 GB + 反向路径激活 36.5 GB $\approx$ <strong>53 GB</strong>，为临时工作区与分配器留下约 33 GB 裕量，可在单卡 H100 上平稳运行。若进一步以 4-bit 存储冻结基座权重（QLoRA），可继续压低最大的权重项。</li>
+</ol>
+</div>
+<h3 id="算术强度">算术强度</h3>
+<p>单个训练步内，大尺寸稠密矩阵乘可逼近 H100 的 Tensor Core 算力峰值，而独立的 Softmax 或 LayerNorm 却在等待 HBM 数据中停滞。<strong>算术强度（Arithmetic Intensity）</strong> $I = O / D_{\text{vol}}$ 揭示了这种分化的物理根源：将其与硬件的<strong>系统平衡点（拐点，Ridge Point）</strong> $R_{\text{peak}} / \text{BW}$ 对比——在 H100 上，该阈值为 $989\text{ TFLOP/s} \div 3.35\text{ TB/s} \approx \mathbf{295.2\text{ FLOP/byte}}$。算术强度低于 295.2 FLOP/byte 的算子受显存带宽限制，高于该阈值才进入算力受限区。</p>
+<p>这一阈值直接揭露了标准 Transformer 注意力的症结所在。对于在 HBM 中物化 $S \times S$ 得分矩阵的注意力头：$\mathbf{Q}\mathbf{K}^T$ 执行 $2 S^2 d_{\text{head}}$ 次浮点运算；将 FP16 得分矩阵写出至 HBM（$2 S^2$ 字节）再读回给 Softmax 核函数（$2 S^2$ 字节）共搬运 $4 S^2$ 字节。相除消去 $S^2$，得该环节的受限算术强度为：</p>
+<p>\[
+I_{\text{score}} = \frac{2 S^2 d_{\text{head}}}{4 S^2} = \frac{d_{\text{head}}}{2}\text{ FLOP/byte}
+\]</p>
+<p>无论是 GPT-2 Small 还是 GPT-2 XL，单头维度均为 $d_{\text{head}} = 64$，因此算术强度仅为 <strong>32 FLOP/byte</strong>——不到 H100 拐点（295.2 FLOP/byte）的九分之一。即便周围的投影矩阵乘都已处于算力受限区，物化注意力仍被死死钉在显存带宽墙上。通过片上 SRAM 分块避免写出 $\mathcal{O}(S^2)$ 得分矩阵，正是 FlashAttention 诞生的直接动因。</p>
+<h2 id="流水线架构">流水线架构</h2>
+<p>一个训练步并非孤立的算术核函数，而是跨越物理机器边界的多阶段依赖链：宿主机 CPU 从持久化存储读取原始记录并在系统 DRAM 中预处理，随后通过带宽比 HBM 低一个数量级的 PCIe 总线传给加速器，加速器执行前向/反向计算并更新参数。整个系统由<strong>数据流水线（Data Pipeline）</strong>、<strong>训练循环（Training Loop）</strong>与<strong>评估流水线（Evaluation Pipeline）</strong>三大解耦子系统构成：处理好的批次源源不断流入训练循环，而评估流水线按独立周期读取当前权重在验证集上打分（若共享加速器，同步验证会暂停训练并损耗吞吐）。</p>
+<h3 id="流水线阶段与加速器气泡">流水线阶段与加速器气泡</h3>
+<p>单个训练步可拆解为四个串联的系统流水线阶段：</p>
+<ol>
+<li><strong>数据加载与预处理（CPU / 存储）</strong>：从 NVMe 存储读取原始字节，在 CPU 核上解码并执行数据增强或分词。</li>
+<li><strong>宿主机到设备传输（PCIe）</strong>：通过直接内存访问（DMA）将预处理完成的批次搬入 GPU 显存。</li>
+<li><strong>前向与反向传播（加速器）</strong>：在 GPU 计算单元上执行各层算子，前向生成激活并反向计算梯度。</li>
+<li><strong>参数同步（互联网络，仅多卡存在）</strong>：经由节点内高速互联（如 H100 节点内最高 900 GB/s 双向聚合带宽的 NVLink）或跨节点网络交换并聚合梯度。</li>
+</ol>
+<p>任一阶段的吞吐失衡都会引发<strong>加速器气泡（Accelerator Bubbles）</strong>——计算单元在等待上游数据时陷入空闲。消除这类单卡流水线气泡的核心手段，是利用 CPU 后台线程将第 $k+1$ 个批次提前预取并装入<strong>锁页主机内存（Pinned Host Memory）</strong>，以便 DMA 引擎在加速器计算第 $k$ 个批次的同时经 PCIe 异步拷贝，从而将存储与总线延迟隐藏在矩阵计算之后。</p>
+<h3 id="数据流水线">数据流水线</h3>
+<p>数据流水线跨越三个物理区域：<strong>存储区（Storage Zone，本地 NVMe 或网络对象存储）</strong>、<strong>CPU 预处理区（格式转换、数据增强/分词、组批）</strong>与<strong>GPU 训练区（PCIe 传输与前向/反向执行）</strong>。由于三区构成严格流水线，最慢区域直接锁定端到端吞吐。</p>
+<h4>核心组件与三段式瓶颈模型</h4>
+<p>存储子系统的理论带宽受限于本地盘与网络带宽中的较小者：</p>
+<p>\[
+R_{\text{storage}} = \min(\text{BW}_{\text{disk}}, \text{BW}_{\text{network}})
+\]</p>
+<p>但在实践中，训练数据打乱（Shuffling）会将高效的顺序大块读打碎为低效的小块随机读，有效存储吞吐退化为 $R_{\text{storage,eff}} = R_{\text{storage}} \times F_{\text{access}}$，其中访问效率因子 $F_{\text{access}}$ 可令标称带宽暴跌一个数量级。GPT-2 的 40 GB WebText 语料足以缓存在单台服务器的系统 DRAM 中以避免重复读盘，但超出内存容量的大规模语料则必须全程流式读取。</p>
+<p>在理想独立线程扩展下，$N_{\text{workers}}$ 个 CPU 预处理进程（单批耗时 $T_{\text{transform}}$）提供的转换速率为：</p>
+<p>\[
+R_{\text{preprocessing}} = \frac{N_{\text{workers}}}{T_{\text{transform}}}
+\]</p>
+<p>综合存储供给、CPU 转换、宿主机到设备总线传输与加速器计算，端到端训练吞吐（均换算为“批次/秒”）由以下<strong>三取小瓶颈模型（Min-of-Three）</strong>决定：</p>
+<p>\[
+R_{\text{training}} = \min\left(R_{\text{preprocessing}},\; \frac{\text{BW}_{\text{host}}}{D_{\text{vol}}^{(\text{batch})}},\; \frac{R_{\text{sustained}}}{O_{\text{batch}}}\right)
+\]</p>
+<p>其中 $R_{\text{preprocessing}}$ 概括了存储交付速率与 CPU 转换速率的较小值，$\text{BW}_{\text{host}}$ 为宿主机到加速器的总线带宽，$D_{\text{vol}}^{(\text{batch})}$ 为单批传输字节数，$R_{\text{sustained}}$ 为加速器持续算力，$O_{\text{batch}}$ 为单批总运算量。</p>
+<div class="callout"><p><strong>工程案例：GPT-2 语言模型数据流水线全链路追踪</strong></p>
+<p><strong>场景</strong>：单卡 H100 以 $B=32, S=1024$ 训练 GPT-2 XL，按训练时间定律 50% 利用率估算，设备侧单步服务间隔约 $T_{\text{GPU}} \approx 596\text{ ms}$（假定在线单核分词以暴露瓶颈，生产中常离线预分词）。</p>
+<ol>
+<li><strong>原始文本读取</strong>：40 GB WebText 存放在标称 7 GB/s 的 NVMe SSD 上；文档级随机采样令 $F_{\text{access}}=0.1$，有效读带宽降至 0.70 GB/s。按英文约 4 字节/Token 计，单批 32.8K Token 读取 131.1 KB，耗时 $T_{\text{read}} \approx \mathbf{0.19\text{ ms}}$。</li>
+<li><strong>CPU 分词</strong>：字节对编码（BPE，词表 50,257）单核吞吐约 50K Token/s，处理 32.8K Token 耗时 $T_{\text{tokenize}} \approx \mathbf{655.4\text{ ms}}$。</li>
+<li><strong>组批打包</strong>：生成形状 $32 \times 1024$ 的 <code>int64</code> 张量，体积 262.1 KB。</li>
+<li><strong>PCIe 传输</strong>：经 H100 的 PCIe Gen5 x16（64 GB/s）搬运仅需 $T_{\text{transfer}} \approx \mathbf{0.004\text{ ms}}$，可忽略不计。</li>
+</ol>
+<p><strong>系统洞察</strong>：单核 CPU 准备耗时（655.4 ms）高于 GPU 执行时间（596 ms）。若串行执行，每步叠加两者，GPU 忙碌占比跌至约 <strong>48%</strong>。扩展至 8 个并行工作进程后，批次生成的理想平均间隔降至 $655.4 / 8 \approx 81.9\text{ ms}$，再配合异步预取与 GPU 计算重叠，即可在稳态下持续喂饱单卡 H100，达到每秒 54 条序列的吞吐。</p>
+</div>
+<h4>系统含义与 ResNet-50 的供给反转</h4>
+<p>将宿主机侧整合为供给率 $R_{\text{pipeline}}$，记加速器消耗率为 $R_{\text{accel}} = R_{\text{sustained}} / O_{\text{batch}}$，理想供给模型下加速器的<strong>忙碌时间占比（Accelerator Utilization）</strong>为：</p>
+<p>\[
+\text{Accelerator Utilization} = \min\left(1, \frac{R_{\text{pipeline}}}{R_{\text{accel}}}\right) \times 100\%
+\]</p>
+<p>需注意，忙碌时间占比仅表示设备非空闲的时间比例，是后文 MFU 的<strong>上界</strong>而非等同物。<strong>ResNet-50</strong> 直观展示了芯片代际跃升如何将计算受限负载推入数据供给陷阱：单张训练图像约需 24.6 GFLOP，H100 稠密 16-bit 理论峰值对应约 40,200 张/秒；按前代 A100 实测的 25% 有效算力比例外推，单卡 H100 吞吐需求高达 <strong>10,100 张/秒</strong>。若单个 CPU 进程每秒解码并增强 375 张图像，每张 H100 需要 27 个 CPU 核才能喂饱；然而一台典型的 8 卡 H100 服务器通常仅有 112 个宿主机核心，即每卡仅分得 14 核，最高供给 5,250 张/秒。代入上式，加速器忙碌占比骤降至 <strong>52%</strong>。同一台宿主机原本能以每卡 9 核轻松喂饱 A100，但升级为算力 3 倍的 H100 后，ResNet-50 立刻从计算受限反转为输入受限——此时继续升级 GPU 毫无收益，必须增加核卡比、采用 GPU 硬件解码（如 DALI）或缓存解码数据。</p>
+<h4>存储层级数据流与缓冲区设计</h4>
+<figure class="book-figure"><img src="../assets/images/vol1-08-training/vol1_training_margin_002.svg" alt="存储层级带宽阶梯：从本地 NVMe 存储到系统 DRAM 再到加速器 HBM 的带宽跃升" loading="lazy" /><figcaption>存储层级带宽阶梯：从本地 NVMe 存储到系统 DRAM 再到加速器 HBM 的带宽跃升</figcaption></figure>
+<p>数据从持久化存储流入计算核心跨越两个数量级以上的带宽鸿沟：本地 NVMe 约 <strong>7 GB/s</strong>，系统 DRAM 约 <strong>50 GB/s</strong>，H100 的 HBM3 高达 <strong>3,350 GB/s</strong>。当预取、预处理与总线传输三阶段针对不同批次正确重叠时，稳态输入服务间隔由三者之<strong>最大值</strong>而非之和决定：$T_{\text{iteration}} = \max(T_{\text{fetch}}, T_{\text{process}}, T_{\text{transfer}})$。为抵御标称 7 GB/s NVMe 实际仅达约 3.50 GB/s 以及随机读波动，实用流水线必须维护多级缓冲区，所需宿主机内存为：</p>
+<p>\[
+M_{\text{required}} = (N_{\text{prefetch}} + N_{\text{processing}} + N_{\text{transfer}}) \times M_{\text{batch}}
+\]</p>
+<p>保证不饿死加速器的充要条件是平均预处理间隔不超过计算耗时（$T_{\text{preprocessing}} \le T_{\text{compute}}$）。</p>
+<h3 id="前向与反向传播执行">前向与反向传播执行</h3>
+<h4>计算调度与波次量化</h4>
+<p>即便矩阵乘法的总 FLOPs 已由维度固定，实际耗时仍取决于算子如何将工作块映射到硬件执行单元。GPU 核函数将大矩阵切分为固定分块（Tile）并以线程块的形式按“整芯片波次（Wave）”派发到流式多处理器（SM，如 H100 的 132 个 SM）。若总分块数刚好略微超出 SM 数量的整数倍，就会触发<strong>波次量化（Wave Quantization）</strong>尾效应——最后一个波次仅占用极少数 SM，其余绝大多数 SM 空等拖尾完成。将批大小、序列长度与隐藏维对齐到核函数分块与 SM 粒度可有效规避尾效应。</p>
+<p>对于卷积网络（如 ResNet-50），底层库通常通过内存重排（如 implicit GEMM）将卷积映射至同一批矩阵乘单元执行，而 cuDNN 等算子库会根据张量尺寸与临时显存限制，在多种卷积算法间动态权衡“额外工作区显存”与“节省的算术量”。</p>
+<h4>动态显存管理</h4>
+<p>前向与反向过程中的显存结构随模型家族剧烈分化：</p>
+<ul>
+<li><strong>视觉模型（激活主导）</strong>：ResNet-50 在 $224\times 224$ 分辨率、FP32、$B=32$ 下，首层（stride 2，输出 $112\times 112\times 64$）单图即占约 3.2 MB；全网保留激活假设约 8 GB，叠加临时反向工作区与缓存分配器池 4 GB，而全部模型参数仅占 102.2 MB（小计约 12.1 GB，未含梯度与优化器）。批次翻倍至 $B=64$ 时，动态部分线性翻倍至约 24.1 GB。</li>
+<li><strong>大语言模型（权重与状态主导）</strong>：GPT-3（1,750 亿参数）仅模型权重在 FP32 下就高达 700 GB（FP16 350 GB），在分配任何激活之前就已远超单卡 H100 的 80 GB 边界。</li>
+</ul>
+<h3 id="参数更新">参数更新</h3>
+<p>反向传播填满梯度缓冲后，优化器立即消费梯度并修改权重，构成下一次前向传播必须等待的硬同步边界：</p>
+<pre><code class="hljs language-python">loss.backward()   <span class="hljs-comment"># 计算并填充参数梯度</span>
+optimizer.step()  <span class="hljs-comment"># 依据优化器规则更新参数（FP32 Adam 搬运 28 B/参数）</span>
+</code></pre>
+<p>增大批大小可摊销每步的参数更新与多卡同步代价，但若不相应调整学习率调度，往往会引发<strong>优化鸿沟（Optimization Gap）</strong>——在固定学习率下将批次从 32 扩至 256 可能导致收敛显著劣化。针对固定 Token 预算，批次翻倍意味着参数更新次数减半，因此常配合<strong>线性缩放规则</strong>（$\eta_{\text{new}} = \eta_{\text{base}} \times B_{\text{new}}/B_{\text{base}}$）与预热期以补偿单步移动距离；但超过临界批大小后，扩大批次不再带来样本效率收益。在多卡数据并行中，由于稠密 AllReduce 的通信字节数仅取决于参数量 $P$ 而与批大小无关，增大全局批次可直接降低通信频率、提升计算通信比。</p>
+<h3 id="训练状态与检查点">训练状态与检查点</h3>
+<p>持续 35 天的训练不可能永不中断——硬件故障、作业抢占或数值爆炸随时可能发生。因此训练系统必须定期将运行状态持久化至磁盘，此即<strong>训练检查点（Training Checkpoint）</strong>（切勿与步内重计算的激活检查点混淆）。</p>
+<p>在混合精度 Adam 方案中，一份完整检查点需保存 FP16 工作权重（2 B）、FP32 主权重（4 B）与两个 FP32 矩缓冲（8 B），合计 <strong>14 字节/参数</strong>（2 B 的 FP16 梯度每步重算，无需落盘）。对 GPT-2 XL，单份检查点约 <strong>21 GB</strong>（为 FP16 权重的 $7\times$），写入 7 GB/s 的本地 NVMe 约耗时 3 秒。为了精确复现断点后的训练轨迹，除 <code>model.state_dict()</code> 与 <code>optimizer.state_dict()</code> 外，还必须同步保存学习率调度器、梯度缩放器（GradScaler）、随机数发生器状态与数据加载游标。</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">import</span> torch
+<span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn
+<span class="hljs-keyword">import</span> torch.optim <span class="hljs-keyword">as</span> optim
+
+model = nn.Linear(<span class="hljs-number">10</span>, <span class="hljs-number">5</span>)
+optimizer = optim.Adam(model.parameters(), lr=<span class="hljs-number">0.001</span>)
+
+loss = model(torch.randn(<span class="hljs-number">3</span>, <span class="hljs-number">10</span>)).<span class="hljs-built_in">sum</span>()
+loss.backward()
+optimizer.step()
+
+<span class="hljs-comment"># 保存模型与优化器完整持久化状态</span>
+checkpoint = {
+    <span class="hljs-string">&quot;epoch&quot;</span>: epoch,
+    <span class="hljs-string">&quot;model_state_dict&quot;</span>: model.state_dict(),
+    <span class="hljs-string">&quot;optimizer_state_dict&quot;</span>: optimizer.state_dict(),
+}
+torch.save(checkpoint, <span class="hljs-string">&quot;checkpoint.pt&quot;</span>)
+
+<span class="hljs-comment"># 断点恢复训练</span>
+checkpoint = torch.load(<span class="hljs-string">&quot;checkpoint.pt&quot;</span>)
+model.load_state_dict(checkpoint[<span class="hljs-string">&quot;model_state_dict&quot;</span>])
+optimizer.load_state_dict(checkpoint[<span class="hljs-string">&quot;optimizer_state_dict&quot;</span>])
+</code></pre>
+<div class="callout"><p><strong>计算手记：超出检查点体积的运行时训练显存</strong></p>
+<p>考虑一个 10 亿参数、100 层、隐藏维 1024、序列长 1024、批次 $B=32$ 的混合精度训练场景：</p>
+<ol>
+<li>FP16 模型权重：2 GB；</li>
+<li>FP16 梯度：2 GB；</li>
+<li>FP32 主权重：4 GB；</li>
+<li>FP32 Adam 双矩状态：8 GB（静态状态合计 16 GB，即 FP16 权重的 $8\times$，检查点文件则占 14 GB）；</li>
+<li>激活显存（按每层保存 1 个 FP16 张量估算）：
+\[
+M_{\text{activations}} \approx B \times N_L \times S \times d \times n_{\text{saved}} \times s_{\text{elem}} = 32 \times 100 \times 1024 \times 1024 \times 1 \times 2\text{ B} \approx \mathbf{6.7\text{ GB}}
+\]
+若使用标准物化注意力，还需叠加 $B \times N_{\text{heads}} \times S^2$ 项。可见仅 2 GB 权重的模型，在运行时显存峰值已超出权重本身 20.7 GB（总计 22.7 GB）。</li>
+</ol>
+</div>
+<div class="callout"><p><strong>工程实战案例：PaLM 训练中的损失尖峰（2022）</strong></p>
+<ul>
+<li><strong>背景</strong>：5,400 亿参数的 PaLM 在 6,144 颗 TPU v4 芯片上训练时，频繁遭遇在小模型中从未出现过的剧烈训练不稳定尖峰。</li>
+<li><strong>故障模式</strong>：即便启用了梯度裁剪，训练损失仍在不规则间隔内剧烈飙升约 20 次（甚至在训练后期发生），且缺乏先验的数学根除手段。</li>
+<li><strong>应对机制</strong>：工程师将训练回滚至尖峰发生前约 100 步的完好检查点，并跳过故障窗口附近的 200 至 500 个数据批次后重新恢复训练。</li>
+<li><strong>系统教训</strong>：每次回滚都会作废 6,144 颗芯片数小时的有效进度，这些被丢弃的计算在训练时间定律中直接表现为 $\eta_{\text{hw}}$ 的下降。因此，检查点频率不仅是可靠性参数，更是核心吞吐权衡：保存太密会拖慢写盘停顿，保存太疏则会拉长故障后的重算损失。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>学习检查点：单步成本核算与流水线搭建</strong></p>
+<p>在进入瓶颈诊断与优化之前，请确认能够独立推导：</p>
+<ul>
+<li>给定 $10^{21}$ FLOPs、硬件峰值与利用率，估算单卡运行天数与耗电量；</li>
+<li>解释混合精度 Adam 静态显存为何保持在 16 字节/参数，而切换 16-bit 算术并未压缩静态部分；</li>
+<li>核算 GPT-2 XL 在 $B=32, S=1024$ 下的各项显存并定位最大项；</li>
+<li>说明 Llama 3 8B 全量微调为何在单卡 H100 上溢出而 LoRA 可以装入；</li>
+<li>根据三阶段速率确定瓶颈并计算加速器忙碌率，以及为何检查点文件小于设备运行时显存。</li>
+</ul>
+</div>
+<h2 id="识别训练瓶颈">识别训练瓶颈</h2>
+<p>即便 <code>nvidia-smi</code> 显示 GPU 活动率接近 100%，芯片也可能有一半以上的时钟周期耗费在等待显存搬运、处理填充（Padding）或重计算被丢弃的激活上。原始设备忙碌率无法区分有效模型算术与系统开销，而<strong>模型算力利用率（Model FLOPs Utilization，MFU）</strong>填补了这一空白。</p>
+<div class="callout"><p><strong>核心定义：模型算力利用率（MFU）</strong></p>
+<p><strong>MFU</strong> 定义为单步有效模型计算量除以硬件在实测步长时间内理论上可提供的峰值算力：</p>
+<p>\[
+\text{MFU} = \frac{O_{\text{model}}}{R_{\text{peak}} \cdot T_{\text{step}}}
+\]</p>
+<p>其中 $O_{\text{model}}$ 为单步前向加反向的有效模型 FLOPs（不含重计算），$T_{\text{step}}$ 为实测端到端单步墙钟时间。</p>
+<ol>
+<li><strong>核心意义</strong>：MFU 是训练时间定律中 $\eta_{\text{hw}}$ 的单步实测估计值。GPT-2 XL（15 亿参数、每步 32,768 Token）在 H100（989 TFLOP/s）上若单步耗时 0.60 秒，其 MFU 约为 50%；其余 50% 则由显存流量、通信、气泡、非模型操作或空等消耗，具体归因须依赖剖析工具。</li>
+<li><strong>三类“利用率”的严格区分</strong>：$\eta_{\text{hw}}$ 衡量整个训练周期（含检查点与故障回滚）的宏观有效算力比；MFU 衡量单步内有效模型算力比；而 <code>nvidia-smi</code> 报告的设备忙碌率仅反映执行核是否活跃，它是 MFU 的<strong>上界</strong>——数据饿死时忙碌率低，而显存带宽阻塞时往往表现为“近 100% 忙碌率 + 极低 MFU”。</li>
+<li><strong>常见陷阱</strong>：切勿将 100% MFU 当作现实目标；PaLM 在 6,144 颗 TPU v4 上也仅实现 46.2% MFU，且跨硬件对比时必须统一峰值算力口径与 FLOP 计数规范。</li>
+</ol>
+</div>
+<p>结合 D·A·M 分类法，可将训练瓶颈按“优先排查与首要治理的轴向”划分为三类：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">D·A·M 轴向</th>
+<th style="text-align:left">瓶颈类型</th>
+<th style="text-align:left">典型剖析症状</th>
+<th style="text-align:left">首选治理手段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>算法（Algorithm）</strong></td>
+<td style="text-align:left"><strong>计算受限（Compute-Bound）</strong></td>
+<td style="text-align:left">算术单元高度饱和；增加显存带宽无法提升吞吐；算力吞吐成为极限</td>
+<td style="text-align:left">降低数值精度、采用更高效算法、升级算力硬件</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>机器（Machine）</strong></td>
+<td style="text-align:left"><strong>显存受限（Memory-Bound）</strong></td>
+<td style="text-align:left">显存带宽利用率远高于算力利用率；核函数停滞于数据搬运</td>
+<td style="text-align:left">算子融合、I/O 感知注意力（FlashAttention）、低精度存储</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>数据（Data）</strong></td>
+<td style="text-align:left"><strong>数据受限（Data-Bound）</strong></td>
+<td style="text-align:left">加速器利用率周期性跌至近零；空窗期 CPU 满载；流水线供给不足</td>
+<td style="text-align:left">异步预取、流水线重叠、高速存储、多进程 DataLoader</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：D·A·M 分类法在训练瓶颈诊断中的应用。部分手段跨越多轴，如低精度同时提升峰值算力并减半访存字节数。</em></p>
+<div class="callout"><p><strong>工程案例：被 GIL 锁死的 GPU</strong></p>
+<ul>
+<li><strong>场景</strong>：工程团队使用 Python 标准库 <code>threading</code> 多线程执行受 CPU 约束的图像预处理。</li>
+<li><strong>诊断</strong>：Python 全局解释器锁（GIL）强制同一进程内的字节码串行执行，导致宿主机准备耗时（$T_{\text{prep}} \approx 250\text{ ms}$）远超 GPU 计算耗时（$T_{\text{GPU}} \approx 12\text{ ms}$），串行模型下 GPU 忙碌率暴跌至仅约 <strong>4.6%</strong>。</li>
+<li><strong>教训</strong>：涉及持有 GIL 的 Python 预处理必须改用多进程工作池（<code>num_workers &gt; 0</code>）绕开解释器串行化，或使用 NVIDIA DALI 将解码与增强卸载至 GPU 执行。</li>
+</ul>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol1-08-training/tf_profiler.png" alt="GPU 剖析器时间线中的空闲间隙（Idle Intervals）：色块间空白表示 GPU 流无计算任务，宿主机行用于追踪批次延迟、调度或同步依赖" loading="lazy" /><figcaption>GPU 剖析器时间线中的空闲间隙（Idle Intervals）：色块间空白表示 GPU 流无计算任务，宿主机行用于追踪批次延迟、调度或同步依赖</figcaption></figure>
+<p>严谨的性能剖析遵循<strong>自顶向下（Top-Down）</strong>的两级工具工作流：先利用框架级剖析器（PyTorch Profiler / TensorFlow Profiler）查看时间线，定位 GPU 流中色块之间的空白空闲间隙，并顺着依赖关系回溯至宿主机行，确认空洞源于数据饥饿、宿主机派发还是同步等待；若核函数紧邻执行并无明显空隙，则切入系统/核函数级 GPU 剖析器（如 NVIDIA Nsight Systems / Nsight Compute），对比实测显存带宽占比与 Tensor Core 占用率，区分究竟是 HBM 带宽墙还是算力天花板。</p>
+<p>将这一流程应用于本章双灯塔：FP32 的 GPT-2 XL（$B=32$）根本装不进 H100 显存，<strong>可行性必须优先于速度</strong>，需先通过显存优化使其运行；跑通之后，时间线立即暴露出单核分词 655.4 ms 导致的 48% 数据饥饿（Data 轴），任何核函数调优在此之前都无济于事。而 ResNet-50 在 H100 上则因宿主机核心供给不足落入 52% 忙碌率的同类数据困境。</p>
+<h2 id="流水线优化">流水线优化</h2>
+<p>在典型 30%–50% 的 MFU 下，标称 989 TFLOP/s 的 H100 实际仅产出 296.7–494.5 TFLOP/s 的有效模型算力。缩小这一鸿沟的关键，是将剖析定位的瓶颈精准匹配至对应优化技术：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">剖析发现的瓶颈</th>
+<th style="text-align:left">优化技术</th>
+<th style="text-align:left">影响的训练时间定律项</th>
+<th style="text-align:left">显存效应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>等待输入导致加速器空转</strong></td>
+<td style="text-align:left">预取与流水线重叠</td>
+<td style="text-align:left">$\eta_{\text{hw}} \uparrow$</td>
+<td style="text-align:left">宿主机/设备预取缓冲占用 $\uparrow$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>FP32 标量算力受限</strong></td>
+<td style="text-align:left">混合精度（FP16 / BF16）</td>
+<td style="text-align:left">$R_{\text{peak}} \uparrow$；搬运字节 $\downarrow$</td>
+<td style="text-align:left">激活减半；静态状态不变</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>注意力二次方 HBM 流量</strong></td>
+<td style="text-align:left">FlashAttention（I/O 感知分块）</td>
+<td style="text-align:left">$\eta_{\text{hw}} \uparrow$；模型 FLOPs 不变</td>
+<td style="text-align:left">注意力得分显存从二次方降至线性</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>目标批大小超出显存</strong></td>
+<td style="text-align:left">梯度累积</td>
+<td style="text-align:left">小微批次下 $\eta_{\text{hw}}$ 可能 $\downarrow$</td>
+<td style="text-align:left">激活显存降至单微批次规模</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>深层激活耗尽显存</strong></td>
+<td style="text-align:left">激活检查点</td>
+<td style="text-align:left">$\eta_{\text{hw}} \downarrow$（重计算增加工作量）</td>
+<td style="text-align:left">激活显存降至分段边界加单活动段</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>核函数启动与中间读写频繁</strong></td>
+<td style="text-align:left">算子融合</td>
+<td style="text-align:left">$\eta_{\text{hw}} \uparrow$</td>
+<td style="text-align:left">中间张量显存 $\downarrow$</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：训练瓶颈与优化技术精准匹配矩阵。依据“复杂度守恒”规律，消除当前瓶颈往往会将压力转移至 D·A·M 三角中的下一短板。</em></p>
+<h3 id="系统化优化框架">系统化优化框架</h3>
+<p>系统优化是一个遵循 <strong>Amdahl 定律</strong> 的闭环迭代过程，包含三步：剖析定位关键路径 → 施加定向干预 → 检查共享资源副作用并重新剖析。其工程分诊决策树严格遵循<strong>可行性优先</strong>原则：</p>
+<ol>
+<li><strong>显存可行性门控</strong>：训练步能否装入显存？若发生 OOM，直接转入显存缩减手段（混合精度、激活检查点、梯度累积），无需试图剖析。</li>
+<li><strong>空闲间隙检查</strong>：跑通并剖析后，若加速器活动率明显偏低（示意分诊阈值 $<70\%$），优先追踪输入准备、宿主机派发与同步阻塞。</li>
+<li><strong>容量压力检查</strong>：若活动率充足但显存逼近上限（示意阈值 $>90\%$）限制了批大小，重新应用显存优化释放批次空间以提升算术强度。</li>
+<li><strong>内核级极限诊断</strong>：若既无空闲间隙也无容量瓶颈，则深入核函数剖析带宽、算力与启动开销，分别施加融合、FlashAttention 或更低精度。</li>
+<li><strong>验证与再剖析</strong>：每叠加一项优化（如双缓冲预取吃掉锁页内存，或低精度加检查点腾出更大批次），都必须重新剖析以捕获新浮现的关键路径。</li>
+</ol>
+<h3 id="数据预取与流水线重叠">数据预取与流水线重叠</h3>
+<p>对于 ResNet-50，若不重叠宿主机准备与 GPU 计算，串行执行将使加速器忙碌率从 52% 进一步跌至 34%。以一组包含文件打开（Open）、读取解码（Read）与训练（Train）的两轮示意甘特图为例：串行调度下 GPU 在文件打开与读取期间完全空转，总耗时约 <strong>95 分钟</strong>；启用后台异步预取后，Open 2 与 Read 3 与正在执行的 Train 块并发运行，彻底消除了训练块间的气泡，总耗时压缩至 <strong>65 分钟</strong>（缩短 <strong>31.6%</strong>）。</p>
+<pre><code class="hljs language-python"><span class="hljs-comment"># 4 个后台工作进程 × 预取因子 2 = 宿主机侧维持最多 8 个待消费批次的预取窗口</span>
+loader = DataLoader(
+    dataset, batch_size=<span class="hljs-number">32</span>, num_workers=<span class="hljs-number">4</span>, prefetch_factor=<span class="hljs-number">2</span>, pin_memory=<span class="hljs-literal">True</span>
+)
+</code></pre>
+<p><code>num_workers</code> 控制 CPU 并行转换能力，<code>prefetch_factor</code> 以队列深度吸收预处理耗时抖动，<code>pin_memory=True</code> 启用锁页内存以支持 PCIe 异步 DMA 传输。这些参数并非免费的加速开关，其核心代价是<strong>宿主机内存压力与核间争抢</strong>：例如批大小 256 张 $1024 \times 1024$ 高清图像单批即占约 3.2 GB，8 批次的预取窗口将吃掉 <strong>25.8 GB</strong> 宿主机内存。调优应从较少进程起步，逐步增加并观测 GPU 空闲率与内存占用，一旦空闲消除即停止扩张。</p>
+<h3 id="混合精度训练">混合精度训练</h3>
+<p>全程使用 FP32 训练既令 16-bit Tensor Core 彻底闲置，又使每份激活的显存与带宽开销翻倍。混合精度训练将矩阵乘法与激活存储降至 16-bit（FP16 或 BF16），同时为敏感的归约、累加与参数更新保留 FP32。尽管由于保留 FP32 主权重与双矩，单参数静态状态仍为 16 字节，但<strong>激活显存直接减半</strong>，且所有 16-bit 读写与跨卡梯度交换流量均减半。</p>
+<p>更重要的是算力吞吐的代际红利：跨 V100、A100、H100 至 B200 四代数据中心 GPU，FP32 标量峰值仅增长 4.8 倍，而 FP16/BF16 张量峰值激增 <strong>18 倍</strong>，B200 上的 FP4 更达到 V100 FP16 的 <strong>72 倍</strong>；在 B200 单卡上，16-bit 张量路径比 FP32 快达 <strong>30 倍</strong>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">属性</th>
+<th style="text-align:center">FP32</th>
+<th style="text-align:center">FP16</th>
+<th style="text-align:center">BF16</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>指数位（Exponent）</strong></td>
+<td style="text-align:center">8 位</td>
+<td style="text-align:center">5 位</td>
+<td style="text-align:center">8 位</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>尾数位（Mantissa）</strong></td>
+<td style="text-align:center">23 位</td>
+<td style="text-align:center">10 位</td>
+<td style="text-align:center">7 位</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>最小正规格化数</strong></td>
+<td style="text-align:center">$\approx 10^{-38}$</td>
+<td style="text-align:center">$6.1 \times 10^{-5}$</td>
+<td style="text-align:center">$\approx 10^{-38}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>H100 峰值算力倍率</strong></td>
+<td style="text-align:center">$1\times$（67 TFLOP/s）</td>
+<td style="text-align:center">$15\times$（989 TFLOP/s）</td>
+<td style="text-align:center">$15\times$（989 TFLOP/s）</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：FP32、FP16 与 BF16 数值格式对比。FP16 尾数更长（约 3 位有效十进制数字），但动态范围极窄（最大值 65,504，非规格化数常在 GPU 上被刷零）；BF16 牺牲部分尾数换取与 FP32 相同的 8 位指数动态范围，通常无需损失缩放。</em></p>
+<h4>损失缩放与数值稳定性</h4>
+<p>传统 FP16 混合精度遵循六步闭环：<strong>1. 将 FP32 主权重转为 FP16 → 2. FP16 前向计算损失 → 3. 损失乘以缩放因子 $s_{\text{loss}}$ → 4. 反向计算缩放后的 FP16 梯度 → 5. 将梯度拷贝回 FP32 并除以 $s_{\text{loss}}$ 反缩放 → 6. 更新 FP32 主权重</strong>。</p>
+<p>之所以需要<strong>损失缩放（Loss Scaling）</strong>，是因为深层链式求导产生的微小梯度极易跌破 FP16 的最小规格化下界（$2^{-14} \approx 6.1 \times 10^{-5}$）而被硬件刷零（Underflow）。利用微分线性性质 $\nabla_\theta (s_{\text{loss}} \cdot \mathcal{L}) = s_{\text{loss}} \cdot \nabla_\theta \mathcal{L}$，将损失放大 $2^{10}$ 至 $2^{15}$ 倍可把梯度分布右移至 FP16 规格化区间内。框架的动态 <code>GradScaler</code> 会在检测到无穷大/NaN 溢出时自动跳过该步更新并将 $s_{\text{loss}}$ 减半，而在连续若干步（如 2,000 步）无溢出时将 $s_{\text{loss}}$ 翻倍。</p>
+<p>之所以必须保留 <strong>FP32 主权重</strong>，是为了防止<strong>算术淹没（Arithmetic Swamping）</strong>：更新量 $\Delta w = -\eta \cdot g$ 通常比权重 $w$ 小数个数量级，在仅有 10 位尾数的 FP16 中，只要 $|\Delta w|$ 比 $|w|$ 小超过 $2^{11} \approx 2048$ 倍，相加后的结果就会舍入回原权重，导致学习完全停滞。此外，Softmax、LayerNorm 与宽归约也常由自动混合精度策略（Autocast）强制在 FP32 中执行，以防相近数相减引发灾难性抵消。</p>
+<div class="callout"><p><strong>计算手记：GPT-2 XL 混合精度显存与吞吐成本收益</strong></p>
+<ol>
+<li><strong>显存对比（$B=32, S=1024$）</strong>：
+<ul>
+<li><strong>FP32 基线</strong>：参数与梯度 12 GB + 激活 574 GB + Adam 双矩 12 GB = <strong>598 GB</strong>。</li>
+<li><strong>FP16 混合精度</strong>：FP16 参数 3 GB + FP16 梯度 3 GB + FP32 主权重 6 GB + Adam 双矩 12 GB + FP16 激活 287 GB = <strong>311 GB</strong>（静态 24 GB 不变，激活减半，仍为单卡 H100 的 3.9 倍）。</li>
+</ul>
+</li>
+<li><strong>吞吐与租用成本对比（假定 50% 固定利用率、单卡 H100 每小时 4 美元）</strong>：
+<ul>
+<li><strong>FP32（67 TFLOP/s 标量单元）</strong>：约 <strong>518 天</strong>，花费 <strong>49,751 美元</strong>；</li>
+<li><strong>TF32（494.5 TFLOP/s Tensor Core）</strong>：约 <strong>70 天</strong>，花费 <strong>6,741 美元</strong>；</li>
+<li><strong>BF16（989 TFLOP/s Tensor Core）</strong>：约 <strong>35 天</strong>，花费 <strong>3,370 美元</strong>。</li>
+</ul>
+</li>
+</ol>
+<p><strong>系统洞察</strong>：$15\times$ 与 $2\times$ 是硬件峰值上界而非端到端保证。按 Amdahl 定律，未跑在 Tensor Core 上的逐元素算子、优化器更新与输入等待会拉低实测加速比；同时任何低精度配方都必须通过受控验证确认困惑度（Perplexity）与基线等价。</p>
+</div>
+<h4>混合精度硬件支持与代际策略</h4>
+<p>Tensor Core 通过低精度乘法配合高精度累加寄存器实现加速：$\mathbf{D}_{\text{tc}} = \mathbf{A}_{\text{tc}} \times \mathbf{B}_{\text{tc}} + \mathbf{C}_{\text{acc}}$（16-bit 输入、FP32 累加）。即便对于未触发 Tensor Core 的带宽受限逐元素核函数，将操作数从 32-bit 降为 16-bit 也使 HBM 搬运量减半，理论吞吐翻倍（注：若无操作数复用，维持 H100 67 TFLOP/s FP32 算力需高达 268 TB/s 带宽，远超其 3.35 TB/s 的 HBM3 能力）。</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">import</span> torch
+
+model = TransformerModel().cuda()
+optimizer = torch.optim.Adam(model.parameters(), lr=<span class="hljs-number">1e-4</span>)
+amp_dtype = torch.float16  <span class="hljs-comment"># 若使用 torch.bfloat16 通常无需启用损失缩放</span>
+scaler = torch.amp.GradScaler(<span class="hljs-string">&quot;cuda&quot;</span>, enabled=(amp_dtype == torch.float16))
+
+<span class="hljs-keyword">for</span> inputs, targets <span class="hljs-keyword">in</span> dataloader:
+    optimizer.zero_grad()
+    <span class="hljs-keyword">with</span> torch.amp.autocast(<span class="hljs-string">&quot;cuda&quot;</span>, dtype=amp_dtype):
+        output = model(inputs)
+        loss = criterion(output, targets)
+    scaler.scale(loss).backward()
+    scaler.step(optimizer)
+    scaler.update()
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">硬件架构</th>
+<th style="text-align:left">推荐精度策略</th>
+<th style="text-align:left">关键工程考量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>CPU / 非张量单元</strong></td>
+<td style="text-align:left">FP32</td>
+<td style="text-align:left">敏感归约、优化器主状态或缺乏低精度矩阵单元时的回退选项</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>V100（Volta）</strong></td>
+<td style="text-align:left">FP16 + 动态损失缩放</td>
+<td style="text-align:left">尾数高于 BF16，但无原生 BF16 路径，必须严格管理损失缩放</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>A100（Ampere）</strong></td>
+<td style="text-align:left">BF16 或 FP16</td>
+<td style="text-align:left">原生 BF16 保留宽动态范围免除损失缩放；TF32 自动加速 FP32 矩阵乘</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>H100（Hopper）</strong></td>
+<td style="text-align:left">BF16、FP16 或经验证的 FP8</td>
+<td style="text-align:left">FP8 需逐张量/逐块动态缩放验证；1,979 TFLOP/s 为稠密理论峰值</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：按目标加速器架构划分的混合精度选型策略。实践中硬件支持 BF16 时优先默认 BF16，不支持时回退至 FP16 配损失缩放。</em></p>
+<h3 id="flashattentionio-感知的注意力优化">FlashAttention：I/O 感知的注意力优化</h3>
+<p>在 GPT-2 XL 的 287 GB 混合精度激活中，仅注意力得分、概率与 Dropout 掩码就占了 <strong>201 GB（约 70%）</strong>；且标准物化注意力的算术强度低至 32 FLOP/byte，远低于 H100 的 295.2 FLOP/byte 拐点。即便降至 16-bit 也无法消除随序列长度平方膨胀的 HBM 流量。<strong>FlashAttention</strong> 将注意力重构为一个 <strong>I/O 优化问题</strong>：利用片上 SRAM 分块计算，彻底避免在 HBM 中物化 $S \times S$ 矩阵，在不改变精确数学结果的前提下大幅削减显存占用与 HBM 访存量。</p>
+<h4>标准注意力的显存与带宽瓶颈</h4>
+<p>标准缩放点积注意力定义为：</p>
+<p>\[
+\text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\left(\frac{\mathbf{Q}\mathbf{K}^T}{\sqrt{d_{\text{head}}}}\right)\mathbf{V}
+\]</p>
+<p>对序列长度 $S=4096$、$d_{\text{head}}=64$ 的单头注意力，在 FP32 Softmax 口径下仅一个 $4096\times 4096$ 得分矩阵就占 <strong>67.1 MB</strong>（16 头达 1.1 GB）。标准实现在前向将得分与概率矩阵写入 HBM，在反向计算 $\frac{\partial \mathcal{L}}{\partial \mathbf{Q}} = \frac{1}{\sqrt{d_{\text{head}}}} \cdot \text{dsoftmax}\!\left(\frac{\partial \mathcal{L}}{\partial \mathbf{A}},\, \mathbf{A}\right) \cdot \mathbf{K}$ 时又必须将其全量读回。</p>
+<h4>通过分块与在线 Softmax 实现 I/O 感知计算</h4>
+<p>传统认知认为 Softmax 的行归一化必须看到整行全部元素才能计算。<strong>在线 Softmax（Online Softmax）</strong>打破了这一限制：它按块流式扫描键/值分块，每行仅在片上 SRAM 维护两个递推统计量——当前最大得分 $m_i$ 与以 $m_i$ 为基准的指数归一化分母 $z_i$。每当新块使行最大值从 $m_i$ 抬升至 $m'_i$ 时，只需将已累加的分母 $z_i$ 与部分输出 $\mathbf{O}_i^{\text{acc}}$ 乘以修正因子 $e^{m_i - m'_i}$，即可无损地重新对齐到新基准。全部块扫完后除以最终 $z_i$，即得与全矩阵精确等价的输出。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-08-training/vol1_training_margin_003.svg" alt="FlashAttention 以片上 SRAM 分块（Tile）替代在 HBM 中物化完整 S×S 注意力矩阵" loading="lazy" /><figcaption>FlashAttention 以片上 SRAM 分块（Tile）替代在 HBM 中物化完整 S×S 注意力矩阵</figcaption></figure>
+<pre><code class="hljs language-text">算法：FlashAttention（基于在线 Softmax 的分块注意力）
+输入：长度 S 的查询 Q、键 K、值 V；分块大小 b_tile
+输出：注意力输出 O 及供反向重算使用的行统计量 (m, z)，全程不物化 S×S 矩阵
+
+1. 遍历每个查询块 Q_i：
+2.   将 Q_i 加载至片上 SRAM；初始化 O_i^acc ← 0, m_i ← -∞, z_i ← 0
+3.   遍历每个键/值块 (K_j, V_j)：
+4.     将 K_j, V_j 加载至 SRAM；计算局部分数 S_ij ← Q_i K_j^T / sqrt(d_head)
+5.     m&#x27;_i ← max(m_i, rowmax(S_ij))                           ▷ 更新稳定最大值
+6.     O_i^acc ← O_i^acc ⊙ exp(m_i - m&#x27;_i) + exp(S_ij - m&#x27;_i) V_j
+7.     z_i ← z_i ⊙ exp(m_i - m&#x27;_i) + rowsum(exp(S_ij - m&#x27;_i)); m_i ← m&#x27;_i
+8.     直接丢弃 S_ij                                            ▷ 绝不写回 HBM
+9.   O_i ← O_i^acc / z_i；将 O_i 与行统计量 (m_i, z_i) 写回 HBM
+</code></pre>
+<p>反向传播时，FlashAttention 仅需读取紧凑的输入输出与每行两个标量 $(m_i, z_i)$，在片上 SRAM 内按块实时重算得分与概率，从而彻底绕开 HBM 的二次方存储。</p>
+<h4>显存与 I/O 复杂度分析及实践集成</h4>
+<p>在 $S=4096, d_{\text{head}}=64$ 的 FP32 基线中，常规实现为反向传播保存输入、输出及得分/概率两张大矩阵，单头共占 <strong>138.4 MB</strong>；FlashAttention 仅存输入、输出及行统计量，单头仅占 <strong>4.2 MB</strong>，缩小 <strong>32.7 倍</strong>（128×128 片上得分块仅 65.5 KB，对比完整矩阵的 67.1 MB）。由于外层循环将 $\mathbf{Q}_i$ 驻留片上并流式扫过 $\mathbf{K}_j, \mathbf{V}_j$，HBM 访问总量与片上 SRAM 容量成反比，在相同 $\mathcal{O}(S^2 d)$ 算术量下将算子推向算力受限区。后续的 <strong>FlashAttention-2</strong> 通过优化线程块并行度再获 1.5–2× 加速，<strong>FlashAttention-3</strong> 则进一步引入了 Hopper 架构的 FP8 支持。</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">import</span> torch
+<span class="hljs-keyword">import</span> torch.nn.functional <span class="hljs-keyword">as</span> F
+
+<span class="hljs-comment"># 1. 标准实现：在 HBM 中物化完整 S×S 矩阵</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">standard_attention</span>(<span class="hljs-params">q, k, v</span>):
+    scores = torch.matmul(q, k.transpose(-<span class="hljs-number">2</span>, -<span class="hljs-number">1</span>)) / (q.size(-<span class="hljs-number">1</span>) ** <span class="hljs-number">0.5</span>)
+    attn = F.softmax(scores, dim=-<span class="hljs-number">1</span>)
+    <span class="hljs-keyword">return</span> torch.matmul(attn, v)
+
+<span class="hljs-comment"># 2. PyTorch 内置高效路径：满足硬件与布局条件时自动调度 FlashAttention</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">flash_attention</span>(<span class="hljs-params">q, k, v</span>):
+    <span class="hljs-keyword">return</span> F.scaled_dot_product_attention(q, k, v)
+
+<span class="hljs-comment"># 3. 显式调用 flash-attn 库（注意张量维度排布差异）</span>
+<span class="hljs-keyword">from</span> flash_attn <span class="hljs-keyword">import</span> flash_attn_func
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">flash_attn_2</span>(<span class="hljs-params">q, k, v</span>):
+    <span class="hljs-keyword">return</span> flash_attn_func(q, k, v)
+</code></pre>
+<p><strong>实用触发检查清单</strong>：FlashAttention 在数千 Token 以上长序列与 A100/H100 级高速 SRAM 硬件上收益最为显著；落地时须核验三点——张量内存连续且维度布局符合要求、使用 FP16/BF16 混合精度、以及在需要进一步压缩非注意力激活时与激活检查点联用。更广义地看，FlashAttention 体现了 <strong>I/O 感知算法设计</strong>的普遍原则：在算力相对显存带宽极大过剩的现代加速器上，先算清“字节数”再算“FLOPs”才是优化的第一步（如 CUTLASS 分块矩阵乘与分布式梯度压缩均遵循此道）。</p>
+<h3 id="梯度累积与激活检查点">梯度累积与激活检查点</h3>
+<p>启用混合精度与 FlashAttention 后，GPT-2 XL 在 $B=32$ 下的显存降至 109.6 GB，仍比 H100 多出约 24 GB，剩余部分全为各层输入、投影与 FFN 中间激活。无需增添硬件即可跨越最后一道显存门槛的两大手段，分别是<strong>梯度累积</strong>与<strong>激活检查点</strong>。</p>
+<h4>梯度累积</h4>
+<p>梯度累积将逻辑上的大有效批次 $B = k \times B_{\text{micro}}$ 拆分为 $k$ 个连续的小微批次顺序执行：每个微批次依次前向、将损失除以 $k$、反向传播并将梯度累加至同一梯度缓冲区，待全部 $k$ 个微批次跑完后再执行一次 <code>optimizer.step()</code> 并清零梯度。在样本独立且损失均值口径一致的条件下，累积梯度与大批量梯度严格等价：</p>
+<p>\[
+\nabla \mathcal{L}_B = \frac{1}{B}\sum_{i=1}^{B} \nabla \mathcal{L}_i = \frac{1}{k}\sum_{j=1}^{k}\left(\frac{1}{B_{\text{micro}}}\sum_{i \in \mathcal{B}_j} \nabla \mathcal{L}_i\right)
+\]</p>
+<p>需留意，BatchNorm（依赖微批次统计量）、随机算子（Dropout/增强）、有限精度浮点累加顺序以及按步计数的调度器可能打破严格等价，因此仍须验证收敛质量。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">维度</th>
+<th style="text-align:left">梯度累积效应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>显存占用</strong></td>
+<td style="text-align:left">激活显存从 $\mathcal{O}(B)$ 降至 $\mathcal{O}(B_{\text{micro}})$，直降 $k$ 倍</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>总计算量</strong></td>
+<td style="text-align:left">保持不变（全部 $B$ 个样本均须完整前向与反向）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>耗时与效率</strong></td>
+<td style="text-align:left">每次更新需执行 $k$ 轮微批次；过小的 $B_{\text{micro}}$ 可能降低内核利用率并增加启动开销</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：梯度累积的显存与时间权衡。</em></p>
+<p>单次有效参数更新的墙钟耗时可建模为：</p>
+<p>\[
+T_{\text{effective}} = \sum_{j=1}^{k} T_{\text{micro},j} + T_{\text{sync}} + T_{\text{update}}
+\]</p>
+<p>在单卡上 $T_{\text{sync}}=0$；在多卡数据并行中，梯度累积允许仅在最后一步执行一次跨卡梯度聚合，从而将通信开销分摊到 $k$ 个微批次上。</p>
+<h4>激活检查点与最优放置策略</h4>
+<p>与梯度累积沿批次维度切分不同，<strong>激活检查点（Activation Checkpointing）</strong>沿网络深度削减单步内的激活显存：前向传播仅保留选定检查点集合 $\mathcal{C}$ 处的边界激活，丢弃段内中间激活；反向传播逆向回退时，按段从最近检查点重新前向计算出所需激活，用完即刻释放。</p>
+<pre><code class="hljs language-text">算法：梯度检查点（激活重计算）
+输入：N_L 层网络；检查点层集合 C ⊆ {1, ..., N_L}（如每 √N_L 层设一处）
+输出：在更低激活峰值显存下得到的参数梯度
+
+1. for ℓ = 1 to N_L:
+2.   前向执行第 ℓ 层；仅当 ℓ ∈ C 时保存激活，其余丢弃
+3. for ℓ = N_L down to 1:
+4.   if 第 ℓ 层激活已被丢弃:
+5.     从最近的已存检查点起，重新前向计算至第 ℓ 层构成活动段
+6.   计算第 ℓ 层梯度；释放该层激活
+7. 返回累积的参数梯度
+</code></pre>
+<p>对于各层激活体积与前向代价均相近的 $N_L$ 层网络，不同检查点数量 $n_{\text{ckpt}}$ 的显存与重算权衡如下：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">策略</th>
+<th style="text-align:center">峰值激活显存（单样本）</th>
+<th style="text-align:left">额外重算开销</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>不设检查点</strong></td>
+<td style="text-align:center">$N_L \times M_{\text{activations}}^{(\ell)}$</td>
+<td style="text-align:left">$0$ 次层前向</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>仅设 1 个检查点（$n_{\text{ckpt}}=1$）</strong></td>
+<td style="text-align:center">$M_{\text{activations}}^{(\ell)} + N_L \times M_{\text{activations}}^{(\ell)}$</td>
+<td style="text-align:left">$(N_L - 1)$ 次层前向</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>均匀设 $n_{\text{ckpt}}$ 个检查点</strong></td>
+<td style="text-align:center">$n_{\text{ckpt}} \cdot M_{\text{activations}}^{(\ell)} + (N_L / n_{\text{ckpt}}) \cdot M_{\text{activations}}^{(\ell)}$</td>
+<td style="text-align:left">$(N_L - n_{\text{ckpt}})$ 次层前向</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：激活检查点的显存-重算权衡。峰值显存由“保留的检查点边界”与“反向时同时重建的一整个活动段”两项相加而成，因此仅设 1 个检查点反而毫无省显存效果。</em></p>
+<p>对峰值显存表达式关于 $n_{\text{ckpt}}$ 求导并令其为零，可得解析最优解 $n_{\text{ckpt}} = \sqrt{N_L}$，将激活显存复杂度从 $\mathcal{O}(N_L)$ 压降至 $\mathcal{O}(\sqrt{N_L})$，代价是每个未设检查点的层额外执行约 1 次前向计算——使单步总算力从约 $3\times$ 前向增至约 $4\times$ 前向（增加约 <strong>33%</strong> 算术量；因有效模型计算量 $O$ 不变，在训练时间定律中体现为 $\eta_{\text{hw}}$ 下降）。对 48 层的 GPT-2，理论 $\sqrt{48}\approx 7$ 个检查点即可将均质模型激活削减约 71%。</p>
+<p>在真实 Transformer 中，段边界只需保存单个隐藏态张量（极小），而活动段内每层却持有全部注意力与 FFN 中间张量（极大），因此工程上最优段数往往略高于 $\sqrt{N_L}$。同时，<strong>选择性检查点（Selective Checkpointing）</strong>优先对显存高昂的注意力块与宽扩展 FFN 块设边界，而对输出轻小的归一化层则归入大块内部处理。</p>
+<div class="callout"><p><strong>计算手记：GPT-2 XL 分段激活检查点（8 段 × 6 层）</strong></p>
+<p>在已启用混合精度与 FlashAttention（激活 85.6 GB）的基础上，将 48 层均分为 8 个连续 6 层段，前向仅存每段输入（$32 \times 1024 \times 1600 \times 2\text{ B}$）：</p>
+<ul>
+<li><strong>8 个保留段输入边界</strong>：0.84 GB</li>
+<li><strong>单活动重建段（6 层内部完整保存状态）</strong>：10.7 GB</li>
+<li><strong>检查点后总激活预算</strong>：<strong>11.5 GB</strong>（较 85.6 GB 缩小 <strong>7.4 倍</strong>）</li>
+<li><strong>静态状态 + 激活合计</strong>：$24 + 11.5 = \mathbf{35.5\text{ GB}}$，在单卡 H100（85.9 GB）上留出约 50 GB 裕量，代价是额外约三分之一的前向算术工作量。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>计算手记：以梯度累积在 8 卡节点上复现 GPT-2 官方 512 大批次</strong></p>
+<p>若采用 FlashAttention 且不开检查点，单卡 H100 可驻留 $B_{\text{micro}}=16$（约 67 GB）。要达到 GPT-2 官方的 $B=512$：</p>
+<ul>
+<li><strong>全驻留方案</strong>：需 $512 \div 16 = 32$ 张 H100，跨 32 卡同步，小时账单 $32 \times 4 = \mathbf{128\text{ 美元/小时}}$，理想耗时 26 小时；</li>
+<li><strong>单节点 8 卡 + 4 步累积方案</strong>：每卡跑 4 个 16 序列微批次（本地 64 序列），最后在单机 8 卡间做一次 AllReduce，小时账单降至 <strong>32 美元/小时</strong>（降幅 75%），理想耗时 4 倍即 105 小时；</li>
+<li><strong>等工作量总账单</strong>：在理想扩展下两者同为 <strong>3,370 美元</strong>。累积显著压低了硬件准入门槛与小时现金流消耗，但实际成本仍受利用率与通信效率影响。</li>
+</ul>
+</div>
+<pre><code class="hljs language-python">optimizer.zero_grad()
+<span class="hljs-keyword">for</span> step <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>):                  <span class="hljs-comment"># 4 步本地梯度累积</span>
+    micro_batch = <span class="hljs-built_in">next</span>(dataloader)     <span class="hljs-comment"># 16 条序列</span>
+    loss = model(micro_batch) / <span class="hljs-number">4</span>      <span class="hljs-comment"># 按有效批次均值规范化损失</span>
+    loss.backward()                    <span class="hljs-comment"># 累加梯度至同一缓冲区</span>
+<span class="hljs-comment"># 此时本地梯度代表 64 条序列，跨 8 卡同步实现全局 Effective Batch = 512</span>
+all_reduce(gradients, op=SUM)
+gradients /= <span class="hljs-number">8</span>
+optimizer.step()
+</code></pre>
+<h3 id="gpt-2-综合优化演练">GPT-2 综合优化演练</h3>
+<p>综合前述工具，将 GPT-2 XL（$B=32, S=1024$）在单卡 H100 上从彻底无法运行一步步推进至高效稳态训练，完美演绎了“先可行性、后剖析、再定向消除”的工程纪律：</p>
+<div class="callout"><p><strong>综合演练：单卡 H100 跑通并优化 GPT-2 XL 的六步闭环</strong></p>
+<ul>
+<li><strong>第 1 步（确立基线）</strong>：FP32 全程 + 标准注意力 + 单线程同步加载。静态状态 24 GB + FP32 激活 574 GB = <strong>598 GB</strong>（约 H100 容量的 7 倍），直接 OOM。</li>
+<li><strong>第 2 步（混合精度）</strong>：激活减半至 287 GB，静态仍为 24 GB，合计 <strong>311 GB</strong>，依然溢出。</li>
+<li><strong>第 3 步（FlashAttention）</strong>：消除二次方注意力得分存储，总显存降至 <strong>109.6 GB</strong>（此时单卡最大可驻留批次约 23 序列，仍无法直接跑通 32 序列）。</li>
+<li><strong>第 4 步（装入批次）</strong>：面临两条路径——拆分为 2 个 16 序列微批次做梯度累积（需 <strong>66.8 GB</strong>，无额外重算），或 8 段检查点保持 32 序列全驻留（需 35.5 GB，多 33% 算力）。此处优先选用<strong>梯度累积</strong>，在零重算代价下成功装入单卡（仍需实测确认工作区与分配器开销留有余地）。</li>
+<li><strong>第 5 步（读取时间线）</strong>：跑通后剖析发现，单核 BPE 分词（655.4 ms）长于 GPU 单步（596 ms），串行流水线令 GPU 忙碌率仅 <strong>48%</strong>——瓶颈已从机器显存（M）切换至数据流水线（D）。</li>
+<li><strong>第 6 步（并行预取与重叠）</strong>：开启 8 个工作进程、锁页内存与预取队列，将准备间隔压入计算阴影内，理想稳态下 GPU 满载运行。随后须再次剖析以检验新出现的 MFU 瓶颈。</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">指标</th>
+<th style="text-align:center">FP32 基线</th>
+<th style="text-align:center">优化后配置</th>
+<th style="text-align:left">采用的关键技术</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>静态训练状态</strong></td>
+<td style="text-align:center">24 GB</td>
+<td style="text-align:center">24 GB</td>
+<td style="text-align:left">固定 16 字节/参数</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单步激活显存</strong></td>
+<td style="text-align:center">574 GB</td>
+<td style="text-align:center">42.8 GB</td>
+<td style="text-align:left">FP16 + FlashAttention + 2×16 微批次累积</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>总显存占用</strong></td>
+<td style="text-align:center"><strong>598 GB</strong></td>
+<td style="text-align:center"><strong>66.8 GB</strong></td>
+<td style="text-align:left"><strong>缩小约 9 倍</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单卡 H100 可行性</strong></td>
+<td style="text-align:center">否（OOM）</td>
+<td style="text-align:center">是</td>
+<td style="text-align:left">单卡容量 80 GB 二进制（85.9 GB 十进制）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>加速器忙碌占比</strong></td>
+<td style="text-align:center">不适用</td>
+<td style="text-align:center">全步满载（理想）</td>
+<td style="text-align:left">8 进程预取与锁页 DMA 重叠</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>训练吞吐</strong></td>
+<td style="text-align:center">不适用</td>
+<td style="text-align:center">55,000 tokens/s</td>
+<td style="text-align:left">按 50% 设定利用率计</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>总训练时长</strong></td>
+<td style="text-align:center">不适用</td>
+<td style="text-align:center">35 天</td>
+<td style="text-align:left">单卡 H100（若用检查点约 47 天）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>机房总能耗</strong></td>
+<td style="text-align:center">不适用</td>
+<td style="text-align:center">661 kWh</td>
+<td style="text-align:left">加速器功耗 × 机房 PUE 1.12</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>电费支出</strong></td>
+<td style="text-align:center">不适用</td>
+<td style="text-align:center">79 美元</td>
+<td style="text-align:left">按 0.12 美元/kWh 计</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>碳排放量</strong></td>
+<td style="text-align:center">不适用</td>
+<td style="text-align:center">0.28 吨</td>
+<td style="text-align:left">按平均电网碳排放强度计</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<div class="callout"><p><strong>学习检查点：从可行配置到经验证的训练运行</strong></p>
+<ul>
+<li><strong>证据分级</strong>：上述演练中，哪些数字源于张量尺寸的确定性核算，哪些依赖于设定的利用率或分词速率，哪些必须在目标硬件上实测验证？</li>
+<li><strong>容量不等于效率</strong>：为什么算术预算装得下并不代表真实峰值显存不溢出，也不代表算力高效？下一步实测应盯紧哪些指标？</li>
+<li><strong>质量验真</strong>：在接受混合精度与梯度累积组合之前，如何证明新配方在相同验证目标下保持了等价收敛轨迹？</li>
+</ul>
+</div>
+<h2 id="扩展训练系统">扩展训练系统</h2>
+<p>若单卡 H100 跑完 GPT-2 XL 所需的 35 天超出项目排期，扩展至单台 8 卡服务器在理想线性加速下可将工期压至约 <strong>4.4 天</strong>。而对 700 亿参数模型，仅 FP16 权重即达 140 GB，单卡容量从物理上完全不可行，必须跨多卡切分状态或向主机内存卸载。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-08-training/vol1_training_margin_004.svg" alt="单卡 H100 容量边界对比：两个 16 序列微批次可装入单卡，未启用检查点的 32 序列批次与 70B 模型则超出单卡显存" loading="lazy" /><figcaption>单卡 H100 容量边界对比：两个 16 序列微批次可装入单卡，未启用检查点的 32 序列批次与 70B 模型则超出单卡显存</figcaption></figure>
+<p>现代训练基础设施继承了双重血统：源自高性能计算（HPC）的稠密矩阵核与紧耦合同步并行，以及源自仓库级计算（WSC）的多日集群编排与自动容错恢复。然而，加卡并非线性红利——当通信与同步逐渐吞噬并行省下的时间，加速比将遵循 <strong>Amdahl 定律</strong>急剧衰减：在固定不可并行通信占比模型中，哪怕投入无限多 GPU，加速比天花板也仅为其倒数。在低速网络上同步的通信受限负载会迅速偏离理想对角线，缩小这条“通信税”鸿沟正是并行策略的核心任务。</p>
+<h3 id="单节点多-gpu-训练">单节点多 GPU 训练</h3>
+<p>2012 年 AlexNet 受限于 GTX 580 的 3 GB 显存，首次在单机内将卷积核拆分至两张 GPU 上训练。在单台多卡节点内，加速器经 PCIe 或 NVLink 互联，基础策略按切分对象的不同分为<strong>数据并行</strong>与<strong>模型并行</strong>。</p>
+<h4>数据并行与 ZeRO 状态切分</h4>
+<p><strong>数据并行（Data Parallelism）</strong>在每张 GPU 上复制完整模型，将输入批次切分给各卡独立执行前向与反向传播，随后通过 <strong>AllReduce</strong> 集合通信汇总并平均所有副本的梯度，使每张卡执行完全一致的参数更新。生产实现（如 PyTorch DDP）采用“每卡一进程”架构以彻底规避 Python GIL 瓶颈，并把梯度分组打包为梯度桶（Buckets），在反向传播仍在计算浅层梯度时就提前启动深层梯度的 AllReduce 重叠通信。</p>
+<p>在单机内，<strong>环形 AllReduce（Ring AllReduce）</strong>的带宽代价可直接解析推导：将 $N_{\text{GPU}}$ 张卡连成逻辑环，把大小为 $D_{\text{vol}}$ 的梯度切为 $N_{\text{GPU}}$ 块，先经 $N_{\text{GPU}}-1$ 步 <strong>Reduce-Scatter</strong> 使每卡各持有一块完整求和结果，再经 $N_{\text{GPU}}-1$ 步 <strong>All-Gather</strong> 将完整求和结果分发回所有卡。每张卡总计发送 $2(N_{\text{GPU}}-1)/N_{\text{GPU}}$ 倍的梯度数据量，带宽受限的同步耗时为：</p>
+<p>\[
+T_{\text{comm}} \approx \frac{2(N_{\text{GPU}}-1)}{N_{\text{GPU}}} \cdot \frac{D_{\text{vol}}}{\text{BW}}
+\]</p>
+<p>代入 8 卡 H100 训练 GPT-2 XL（FP16 梯度 $D_{\text{vol}} = 3\text{ GB}$，NVLink 单向有效带宽 450 GB/s）：系数为 $2 \times 7 / 8 = 1.75$，单卡发送 5.25 GB，耗时约 <strong>12 ms</strong>。若每卡维持 32 序列全批次（计算 596 ms），即便不做通信重叠，同步也仅占单步的 <strong>2%</strong>；但若将固定的 32 序列强行拆给 8 张卡（每卡计算缩至 75 ms，而梯度体积不变），未隐藏同步占比便跃升至 <strong>14%</strong>。</p>
+<p>非切分数据并行的硬伤在于每卡冗余存储全套 16 B/参数的静态状态（GPT-2 XL 每卡 24 GB）。<strong>零冗余优化器（ZeRO）</strong>分三级消除这种冗余：</p>
+<ul>
+<li><strong>ZeRO-1</strong>：跨卡切分 12 B/参数的 FP32 主权重与 Adam 双矩（GPT-2 XL 每卡静态降至 <strong>8.2 GB</strong>）；</li>
+<li><strong>ZeRO-2</strong>：进一步切分梯度（降至 <strong>5.6 GB</strong>）；</li>
+<li><strong>ZeRO-3 / FSDP（全分片数据并行）</strong>：连同 FP16 参数一并切分（降至 <strong>3.0 GB</strong>；同理可将 Llama 3 8B 全量微调的静态显存压至约 <strong>16 GB/卡</strong>，使其在 8 卡节点上轻松跑通）。</li>
+</ul>
+<p>通信量的精妙之处在于：一次标准 Ring AllReduce 本身就包含一次 Reduce-Scatter 与一次 All-Gather（共搬运 $2\times$ 参数量）。<strong>ZeRO-1 与 ZeRO-2 保持通信总量完全不变</strong>——每卡只需 Reduce-Scatter 得到属于自己那份分片的梯度、本地更新该分片、再 All-Gather 广播新权重即可；而 <strong>ZeRO-3</strong> 因不保留完整权重，前向与反向各需 All-Gather 一次层权重，再加反向的 Reduce-Scatter 梯度，总计搬运 $3\times$ 参数量，通信量为标准数据并行的 <strong>1.5 倍</strong>。</p>
+<h4>模型并行：流水线并行与张量并行</h4>
+<p>当单模型即便经过 ZeRO 切分仍超出单卡显存时，必须对模型计算本身进行切分：</p>
+<ul>
+<li><strong>逐层切分与流水线并行（Pipeline Parallelism）</strong>：将连续的网络层（如 48 层分为 1–16、17–32、33–48 三段，或 24 个 Transformer 块均分给 4 卡）部署在串联设备上，仅在设备边界传递激活与梯度。但朴素串行执行会引发严重的<strong>流水线气泡（Pipeline Bubble）</strong>——任意时刻仅一张卡工作，理论利用率上限仅 $1/N_{\text{GPU}}$（注意它不同于单卡数据饥饿导致的加速器气泡，即便输入完美饱和，设备仍因层间依赖而互等）。<strong>流水线并行</strong>（如 GPipe、PipeDream）将批次拆为多个微批次流式注入，使各阶段并发处理不同微批次，将气泡压缩至批次起止的填充与排空阶段，微批次数量相对阶段数越多，气泡占比越小。</li>
+<li><strong>张量并行（Tensor Parallelism）</strong>：将单个网络层内部的矩阵乘法沿维度切分到多卡，使全部设备同时参与每一层的计算（如 Megatron-LM）。其代价是<strong>每层内部都必须执行高频率集合通信</strong>以汇聚局部乘积，因此通常严格限定在拥有高速 NVLink 的单台服务器节点内部使用。</li>
+</ul>
+<div class="callout"><p><strong>架构视角：数据并行 vs 模型并行</strong></p>
+<ul>
+<li><strong>数据并行（切分批次）</strong>：每卡持有模型副本（或 ZeRO 分片）处理约 $1/N_{\text{GPU}}$ 的样本，每步通信量与参数量 $P$ 成正比。当模型装得下且需要拉高吞吐时，它是最简洁的首选基线；但随本地微批次缩小或同步占比上升，加速比将偏离线性。</li>
+<li><strong>模型并行（切分模型计算）</strong>：理想均衡下每卡约存 $P/N_{\text{GPU}}$ 参数（实际受词嵌入、缓冲区与负载不均影响）。流水线并行在阶段边界点对点传激活，张量并行在层内执行集合通信。当单卡放不下完整模型时不可或缺，且常与数据并行组合为混合并行。</li>
+</ul>
+</div>
+<h3 id="超越单节点扩展">超越单节点扩展</h3>
+<p>尽管本卷聚焦单机边界，理解跨出 8 卡节点后会发生什么至关重要。迈向多机集群会触发三大质变：</p>
+<ol>
+<li><strong>互联带宽断崖式下跌</strong>：跨机依赖以太网或 InfiniBand 而非 NVLink，链路吞吐下降 1 至 2 个数量级，单机内原本能被反向传播轻松隐藏的梯度同步可能瞬间主导单步耗时。</li>
+<li><strong>并行拓扑与网络层级对齐</strong>：必须将通信极频密的张量并行锁定在节点内高速互联上，而将每步仅同步一次的数据并行或点对点传递的流水线并行放到较慢的跨机链路上。</li>
+<li><strong>故障常态化</strong>：在数千张加速器上持续运行数天，硬件宕机成为日常事件，自动检查点、故障检测与弹性重启不再是锦上添花，而是系统设计的核心支柱。</li>
+</ol>
+<h3 id="何时扩展物理天花板">何时扩展：物理天花板</h3>
+<p>跨出单卡与单节点会引入通信流量、同步屏障与全新故障面，因此严谨的工程准则要求<strong>先榨干单卡优化（混合精度、FlashAttention、梯度累积、激活检查点、预取重叠），除非明确触碰物理下界，否则不轻言扩展</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">观测到的硬件/进度约束</th>
+<th style="text-align:left">候选架构方案</th>
+<th style="text-align:left">工程依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">训练状态装入单卡且工期可接受</td>
+<td style="text-align:left">单 GPU</td>
+<td style="text-align:left">通信与运维复杂度最低</td>
+</tr>
+<tr>
+<td style="text-align:left">状态或吞吐超单卡，但单节点可容纳</td>
+<td style="text-align:left">单节点多 GPU</td>
+<td style="text-align:left">优先吃尽节点内高速 NVLink 互联</td>
+</tr>
+<tr>
+<td style="text-align:left">所需显存或工期超出单节点能力</td>
+<td style="text-align:left">多节点分布式集群</td>
+<td style="text-align:left">以跨机通信代价换取聚合显存与算力</td>
+</tr>
+<tr>
+<td style="text-align:left">数据供给速率低于加速器消耗需求</td>
+<td style="text-align:left">并行/分布式输入流水线</td>
+<td style="text-align:left">在剖析证实的输入短板处扩容，而非盲目加 GPU</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：训练系统扩展决策指南——始终选择满足实测显存、吞吐与工期要求的“最小分布式配置”。</em></p>
+<p>触发扩展的四类硬边界分别是：<strong>显存容量极限</strong>（如 70B 模型 140 GB FP16 权重直接突破单卡上限）、<strong>训练墙钟时长极限</strong>（如 $10^{24}$ FLOP 级任务在 $10^{15}$ FLOP/s 持续算力下需耗时 32 年）、<strong>输入吞吐极限</strong>（需扩容数据侧而非计算卡），以及数据并行特有的<strong>统计天花板</strong>——一旦跨卡累加的全局批次越过临界批大小，继续加卡虽能抬高样本/秒吞吐，却不再缩短达到目标质量的时间。</p>
+<p>同时，扩展效率直接关联能耗与环境足迹：在理想线性扩展下，设备翻倍使功耗翻倍、时长减半，总耗电量不变；但<strong>任何并行效率损耗都会直接转化为额外能耗</strong>，因为空等同步的 GPU 仍在持续耗电。</p>
+<div class="callout"><p><strong>计算手记：大规模训练的碳足迹与效率杠杆</strong></p>
+<ul>
+<li><strong>场景</strong>：在 1,024 张 H100（128 台 8 卡节点）上将 70 亿参数模型训练 1 万亿 Token。</li>
+<li><strong>计算与时长</strong>：总运算量 $O \approx 6 \times 7\times 10^9 \times 10^{12} = 4.2 \times 10^{22}\text{ FLOPs}$；按单卡持续 494 TFLOP/s 计，1,024 卡耗时约 <strong>0.96 天（23.0 小时）</strong>。</li>
+<li><strong>能耗核算</strong>：计入 GPU（700 W TDP）与宿主机 CPU（200 W）：
+\[
+E_{\text{total}} = (1024 \times 700\text{ W} + 128 \times 200\text{ W}) \times 23.0\text{ h} \approx \mathbf{17{,}100\text{ kWh}}
+\]
+（约合普通家庭 19 个月用电量；尚不含内存、存储、网络与机房制冷 PUE 开销）。</li>
+<li><strong>系统启示</strong>：在恒定集群功耗下，将有效硬件利用率 $\eta_{\text{hw}}$ 翻倍即可将时长与总电量同步腰斩——按平均电网碳强度计，相当于节省约 <strong>8,550 kWh</strong> 电力并减少 <strong>3.7 吨</strong>碳排放。环境审计必须直接积分实测功耗 $E_{\text{total}} = \int P_{\text{cluster}}(t)\,dt$，不可单凭 GPU 忙碌率推算。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>学习检查点：扩展决策自查</strong></p>
+<ul>
+<li>识别给定任务触碰的是显存容量、算力吞吐还是输入供给硬上限；</li>
+<li>阐述为何应优先完成单卡基线与本地优化，以及何种物理下界可提前判定必须扩展；</li>
+<li>解释非切分数据并行在模型超显存时为何失效，以及模型并行需切分何种状态；</li>
+<li>若不可并行同步占单步的 10%，按 Amdahl 定律估算理论最大加速比天花板（$10\times$）并分析边际收益递减拐点。</li>
+</ul>
+</div>
+<h2 id="谬误与陷阱">谬误与陷阱</h2>
+<p>以下八类常见误区最容易在工程实践中造成巨额算力浪费：</p>
+<div class="callout"><p><strong>谬误 1：模型越大，性能一定越好。</strong></p>
+<p>团队常把参数量当作单调增益旋钮，以为 20B 必然胜过 7B。实际上，20B 模型在混合精度 Adam 下的非激活静态状态就高达 320 GB（40 GB FP16 参数 + 40 GB 梯度 + 80 GB FP32 主权重 + 160 GB Adam 双矩）。它能否跑赢 7B 取决于数据规模与质量、总训练算力、优化充分度与评估标准，绝非参数量单因素决定。</p>
+</div>
+<div class="callout"><p><strong>陷阱 1：以为分布式训练会自动加快研发速度。</strong></p>
+<p>加卡未必提速，通信、缩小的本地批次、输入瓶颈与负载不均会吃掉收益。如前推导，将 GPT-2 XL 的 32 序列拆到 8 张 H100 上会使未隐藏同步占比升至 14%；在更恶劣的 8 卡通信受限场景中，同步可占去单步 30%–50%，使实测加速比仅达 4–6× 而非理想 8×。是否扩展必须依据端到端实测耗时与扩展效率。</p>
+</div>
+<div class="callout"><p><strong>谬误 2：小规模实验调出的超参数可直接迁移到大规模训练。</strong></p>
+<p>在批大小 512 上有效的学习率不能直接照搬到 4,096。线性缩放规则虽会伴随预热将学习率从 0.1 放大 8 倍至 0.8，但它只是经验配方而非收敛保证；大规模任务必须把学习率、调度曲线、优化器状态与有效批次作为整体联合验证。</p>
+</div>
+<div class="callout"><p><strong>陷阱 2：把混合精度当作无需验证的一键开关。</strong></p>
+<p>H100 的峰值倍率仅给出理论上限（相对 TF32 为 2×、相对 FP32 为 15×），而未运行在 Tensor Core 上的逐元素算子、优化器更新与输入等待按 Amdahl 定律限制了实测增益。此外 FP16 通常需动态损失缩放、BF16 尾数较短，两种配方都可能改变数值轨迹，必须同时验证吞吐与收敛精度。</p>
+</div>
+<div class="callout"><p><strong>谬误 3：显存与计算可以彼此独立地优化。</strong></p>
+<p>显存与计算深度耦合。典型剖析表明，当物理批大小从 256 降至 16 时，因核函数并行度不足，加速器利用率可从 90% 跌至 60%–70%；用 64 物理微批次累积拼出 512 有效批次虽使激活显存直降 8 倍，却仍可能导致整体利用率比原生 512 批次低 5 个百分点，且这一损耗会作用于全程每一步。</p>
+</div>
+<div class="callout"><p><strong>陷阱 3：仅按模型权重体积来估算训练显存预算。</strong></p>
+<p>只算权重会漏掉梯度、优化器状态、主权重、激活、临时工作区与分配器碎片。仅混合精度 Adam 的静态状态就已达 16 字节/参数，而激活显存还随批大小、序列长度、架构、注意力内核与检查点策略剧烈变化，根本不存在放之四海而皆准的“权重固定倍数”。</p>
+</div>
+<div class="callout"><p><strong>谬误 4：加速器永远是训练的瓶颈。</strong></p>
+<p>数据加载制造的空闲极为常见，团队却总习惯先去优化 GPU 算子。在参考 H100 上，ResNet-50 因宿主机核数不足仅维持约 52% 忙碌率，单核分词的 GPT-2 XL 仅维持约 48% 忙碌率——换用更快的 GPU 丝毫无法缓解这两者，唯有并行预处理与流水线重叠才能对症下药。</p>
+</div>
+<div class="callout"><p><strong>陷阱 4：在剖析输入流水线之前就急于手写或调优 GPU 核函数。</strong></p>
+<p>GPU 指标易于监控，但一台饿着肚子的 GPU 表面上看起来就像效率低下。在更换精度、重写算子或加卡之前，务必先实测 DataLoader 吞吐、宿主机预处理耗时与磁盘等待——如果加速器正在等数据，把它喂饱的收益远大于把算子再压快 20%。</p>
+</div>
+<h2 id="本章小结">本章小结</h2>
+<p>训练成本受三大彼此耦合的定量框架支配：<strong>训练时间定律</strong> $T_{\text{train}} = O / (R_{\text{peak}} \times \eta_{\text{hw}})$ 决定时长，乘以设备功耗即得能耗；<strong>四项显存预算</strong>决定配置能否运行，仅混合精度 Adam 的静态状态便已达 FP16 推理权重的 8 倍；<strong>三取小流水线模型</strong>决定加速器能否被持续喂饱。纵观全章，GPT-2 XL 将三者紧扣一体：其 $6PD$ 运算量对应单卡 H100 约 35 天工期，权重、优化器状态与激活在 $B=32$ 下先行击穿显存，而单线程加载又在装入显存后迅速饿死计算单元。每一项工程手段都在践行“复杂度守恒”——卸下当前瓶颈的同时向另一维度转移压力，唯有剖析数据而非技术清单本身能决定哪笔交易划算。</p>
+<p>下表汇总本章全部十条核心定量公式，便于在运行剖析器之前先行估算工期、能耗、显存可行性与流水线瓶颈：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">物理量</th>
+<th style="text-align:left">核心公式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>训练时间</strong></td>
+<td style="text-align:left">$T_{\text{train}} = \dfrac{O}{R_{\text{peak}} \times \eta_{\text{hw}}}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>稠密训练总运算量</strong></td>
+<td style="text-align:left">$O \approx 6PD\text{ FLOPs}$（每参数每 Token：前向 $2P$、反向 $4P$）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>恒定功耗训练能耗</strong></td>
+<td style="text-align:left">$E_{\text{total}} = P_{\text{device}} \times T_{\text{train}}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>训练总显存</strong></td>
+<td style="text-align:left">$M_{\text{total}} = M_{\text{weights}} + M_{\text{gradients}} + M_{\text{optimizer}} + M_{\text{activations}}$（混合精度 Adam 静态 16 B/参数）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>激活显存</strong></td>
+<td style="text-align:left">$M_{\text{activations}} = B \times \sum_{\ell=1}^{N_L}\left(s_\ell + M_{\text{activations}}^{(\ell)}\right)$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>流水线端到端吞吐</strong></td>
+<td style="text-align:left">$R_{\text{training}} = \min\!\left(R_{\text{preprocessing}},\; \dfrac{\text{BW}_{\text{host}}}{D_{\text{vol}}^{(\text{batch})}},\; \dfrac{R_{\text{sustained}}}{O_{\text{batch}}}\right)$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型算力利用率</strong></td>
+<td style="text-align:left">$\text{MFU} = \dfrac{O_{\text{model}}}{R_{\text{peak}} \cdot T_{\text{step}}}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>检查点峰值激活</strong></td>
+<td style="text-align:left">$n_{\text{ckpt}} M_{\text{activations}}^{(\ell)} + \dfrac{N_L}{n_{\text{ckpt}}} M_{\text{activations}}^{(\ell)}$，在 $n_{\text{ckpt}} = \sqrt{N_L}$ 处取极小值</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单卡有效批大小</strong></td>
+<td style="text-align:left">$B = k \times B_{\text{micro}}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Ring AllReduce 带宽耗时</strong></td>
+<td style="text-align:left">$T_{\text{comm}} \approx \dfrac{2(N_{\text{GPU}}-1)}{N_{\text{GPU}}} \cdot \dfrac{D_{\text{vol}}}{\text{BW}}$</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：本章核心定量公式速查表。</em></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">工作负载（单训练步）</th>
+<th style="text-align:center">单步计算量</th>
+<th style="text-align:center">静态状态</th>
+<th style="text-align:left">激活显存</th>
+<th style="text-align:left">单卡 H100 可行性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>GPT-2 XL（32 条 1,024 序列）</strong></td>
+<td style="text-align:center">295 TFLOP</td>
+<td style="text-align:center">24 GB</td>
+<td style="text-align:left">标准存储 287 GB；FlashAttention 后 85.6 GB</td>
+<td style="text-align:left">启用 FlashAttention + 2×16 微批次累积可装入</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ResNet-50（32 张图像）</strong></td>
+<td style="text-align:center">787 GFLOP</td>
+<td style="text-align:center">0.4 GB</td>
+<td style="text-align:left">约 12 GB（FP32 场景）</td>
+<td style="text-align:left">可装入；瓶颈转移至宿主机输入供给</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Llama 3 8B 微调（4 条 2,048 序列）</strong></td>
+<td style="text-align:center">395 TFLOP</td>
+<td style="text-align:center">128 GB（全量）</td>
+<td style="text-align:left">36.5 GB</td>
+<td style="text-align:left">仅适配器微调（LoRA，总计 53 GB）可装入</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：三大代表性工作负载的单训练步计算与显存对照。</em></p>
+<div class="callout"><p><strong>核心要点：为什么大模型训练耗资数百万美元</strong></p>
+<ul>
+<li><strong>训练成本是一本铁律账本</strong>：$T_{\text{train}} = O / (R_{\text{peak}} \times \eta_{\text{hw}})$ 让每一项优化有据可查——要么降工作量，要么提峰值，要么提利用率；未命中主导项的改动只是在循环内搬运成本。</li>
+<li><strong>显存决定训练能否起步</strong>：标准混合精度 Adam 尚未存激活便占 16 字节/参数（FP16 权重的 $8\times$），决定可行性的是优化器状态与随批次膨胀的激活，绝非权重本身。</li>
+<li><strong>训练范围决定显存项的开关</strong>：Llama 3 8B 全量微调静态即需 128 GB，而 LoRA 将梯度与优化器压缩至 0.11 GB；但冻结基座权重仍须驻留显存，且激活仍沿整个反向路径留存。</li>
+<li><strong>以剖析证据而非猜测选择方案</strong>：遵循“剖析 → 诊断 → 修复 → 再剖析”闭环，以 MFU（而非设备忙碌率）评估真实效率。</li>
+<li><strong>精度与 I/O 感知算子重塑瓶颈</strong>：混合精度提升算力并减半激活/流量（静态不变）；FlashAttention 在不减 FLOPs 的前提下彻底抹除 $S\times S$ 的 HBM 读写。</li>
+<li><strong>检查点以重计算换显存</strong>：分段检查点将 GPT-2 XL 批次 32 激活从 85.6 GB 压至 11.5 GB，代价约三分之一额外前向计算，适用于显存而非算力受限的场景。</li>
+<li><strong>本地组合优化可推迟昂贵的分布式扩展</strong>：混合精度 + FlashAttention + 梯度累积将 598 GB 的 GPT-2 XL 单步压至 66.8 GB 装入单卡 H100，在承担跨卡通信与运维复杂度前应充分释放单机潜力。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>章节衔接：从模型训练到数据选择</strong></p>
+<p>本章始终将模型结构与训练语料视为给定输入，专注于压缩每条样本的执行代价。当训练循环本身已高度高效后，下一个更上游的问题自然浮现：<strong>是否每一条训练样本都配得上它所消耗的算力？</strong></p>
+<p>下一章《数据选择》将视角从“如何更快地执行样本”转向“究竟应该训练哪些样本”——在集群算力增速超越高质量语料存量增速的供需失衡背景下，引入<strong>信息-算力比（Information-Compute Ratio）</strong>来度量单位训练算力换取的学习增益，探索如何在不抹除长尾分布的前提下，用精选子集逼近全量训练质量，从源头直接削减训练时间定律的分子 $O$。</p>
+</div>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol1-07-frameworks/"><span class="pager-dir">← 上一章 (V1·C7)</span><span class="pager-title">ML 框架与编译栈</span></a>
+        <a class="pager-card next" href="../vol1-09-data-selection/"><span class="pager-dir">下一章 (V1·C9) →</span><span class="pager-title">数据筛选与策展</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#导言与学习目标">导言与学习目标</a></li><li class="toc-h2"><a href="#从单个训练步到完整训练任务">从单个训练步到完整训练任务</a></li><li class="toc-h2"><a href="#训练时间定律">训练时间定律</a></li><li class="toc-h2"><a href="#训练的计算与显存开销">训练的计算与显存开销</a></li><li class="toc-h3"><a href="#前向与反向计算">前向与反向计算</a></li><li class="toc-h3"><a href="#优化器及其显存开销">优化器及其显存开销</a></li><li class="toc-h3"><a href="#反向传播与激活显存">反向传播与激活显存</a></li><li class="toc-h3"><a href="#算术强度">算术强度</a></li><li class="toc-h2"><a href="#流水线架构">流水线架构</a></li><li class="toc-h3"><a href="#流水线阶段与加速器气泡">流水线阶段与加速器气泡</a></li><li class="toc-h3"><a href="#数据流水线">数据流水线</a></li><li class="toc-h3"><a href="#前向与反向传播执行">前向与反向传播执行</a></li><li class="toc-h3"><a href="#参数更新">参数更新</a></li><li class="toc-h3"><a href="#训练状态与检查点">训练状态与检查点</a></li><li class="toc-h2"><a href="#识别训练瓶颈">识别训练瓶颈</a></li><li class="toc-h2"><a href="#流水线优化">流水线优化</a></li><li class="toc-h3"><a href="#系统化优化框架">系统化优化框架</a></li><li class="toc-h3"><a href="#数据预取与流水线重叠">数据预取与流水线重叠</a></li><li class="toc-h3"><a href="#混合精度训练">混合精度训练</a></li><li class="toc-h3"><a href="#flashattentionio-感知的注意力优化">FlashAttention：I/O 感知的注意力优化</a></li><li class="toc-h3"><a href="#梯度累积与激活检查点">梯度累积与激活检查点</a></li><li class="toc-h3"><a href="#gpt-2-综合优化演练">GPT-2 综合优化演练</a></li><li class="toc-h2"><a href="#扩展训练系统">扩展训练系统</a></li><li class="toc-h3"><a href="#单节点多-gpu-训练">单节点多 GPU 训练</a></li><li class="toc-h3"><a href="#超越单节点扩展">超越单节点扩展</a></li><li class="toc-h3"><a href="#何时扩展物理天花板">何时扩展：物理天花板</a></li><li class="toc-h2"><a href="#谬误与陷阱">谬误与陷阱</a></li><li class="toc-h2"><a href="#本章小结">本章小结</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>

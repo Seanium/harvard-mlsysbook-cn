@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harvard CS249r / MLSysBook：机器学习系统原理与规模化（中文双版本） · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="完整涵盖 Volume I（16 章）与 Volume II（17 章）共 33 章双版本逐页精研，含 417 张原版架构图与交互实验室" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="./index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="./guide/" class="">交互精学版</a>
+        <a href="./index.html" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link active" href="./index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="./vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="./vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="./vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="./vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="./vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="./vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="./vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="./vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="./vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="./vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="./vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="./vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="./vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="./vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="./vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="./vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="./vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="./vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="./vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="./vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="./vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="./vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="./vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="./vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="./vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="./vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="./vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="./vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="./vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="./vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="./vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="./vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="./vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">Overview · 完整译文版</div>
+        <h1 class="chapter-title">Harvard CS249r / MLSysBook：机器学习系统原理与规模化（中文双版本）</h1>
+        <p class="chapter-subtitle">完整涵盖 Volume I（16 章）与 Volume II（17 章）共 33 章双版本逐页精研，含 417 张原版架构图与交互实验室</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="./guide/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><p>欢迎来到 <strong>Harvard CS249r / MLSysBook（《机器学习系统原理与规模化》）</strong> 的中文双版本学习站。本项目基于哈佛大学 Vijay Janapa Reddi 教授团队开源的 <a href="https://mlsysbook.ai/">MLSysBook</a>（<a href="https://github.com/harvard-edge/cs249r_book">harvard-edge/cs249r_book</a>），完整涵盖已发布的 <strong>Volume I（《机器学习系统导论》，共 16 章）</strong> 与 <strong>Volume II（《规模化机器学习系统》，共 17 章）</strong>，合计 <strong>33 章逐页双版本</strong> 实现，并保留原书全部 417 张高清架构与原理图。</p>
+<h2 id="为什么需要学习机器学习系统mlsys">为什么需要学习机器学习系统（MLSys）？</h2>
+<p>算法与模型架构定义了智能的理论上限，而<strong>系统工程决定了智能在物理世界中的可及性与经济可行性</strong>。从单台服务器上的算子融合、量化压缩、批处理推理，到万卡 GPU 机群中的高速网络织物、5D 分布式并行、容错 Goodput 与液冷能效约束，现代 AI 工程的核心挑战早已从“单点模型调优”演进为跨芯片、网络、存储、编译器、运行时与运维治理的全栈协同优化。</p>
+<h2 id="全书双卷结构与核心框架">全书双卷结构与核心框架</h2>
+<p>本套教材通过两条递进主线串联完整的 AI Infrastructure 知识体系：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">卷次</th>
+<th style="text-align:left">英文原题</th>
+<th style="text-align:center">章节数</th>
+<th style="text-align:left">核心主线与物理尺度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Volume I</strong></td>
+<td style="text-align:left"><em>Introduction to Machine Learning Systems</em></td>
+<td style="text-align:center">16 章（V1·C1 – V1·C16）</td>
+<td style="text-align:left"><strong>单节点与端到端工程</strong>：ML 系统铁律（Iron Law）、数据流水线、神经网络计算原语、框架与图编译、训练机制、模型压缩与量化、硬件加速微架构、基准测试、模型服务、MLOps 与负责任工程</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Volume II</strong></td>
+<td style="text-align:left"><em>Scaling Machine Learning Systems</em></td>
+<td style="text-align:center">17 章（V2·C1 – V2·C17）</td>
+<td style="text-align:left"><strong>机群与规模化基础设施（C³ 框架）</strong>：计算基础设施四堵墙（内存/功耗/通信/可靠性）、网络织物（NVLink/IB/RoCE）、并行存储、集合通信 $\alpha$-$\beta$ 模型、5D 分布式训练、万卡容错与 Goodput、机群编排、性能工程、大规模 LLM 推理、边缘智能、规模化运维、安全/鲁棒/可持续与治理</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>说明</strong>：上游仓库中 Volume III（<em>Agentic Machine Learning Systems<em>）与 Volume IV（</em>Physical AI Systems</em>）目前仍处于快速演进的早期草稿阶段；本站完整覆盖已定稿/公开预览的 Volume I 与 Volume II 全部 33 章。</p>
+</blockquote>
+<h2 id="核心统一原则">核心统一原则</h2>
+<h3 id="1-机器学习系统铁律the-iron-law-of-ml-systems">1. 机器学习系统铁律（The Iron Law of ML Systems）</h3>
+<p>任何计算任务在硬件上的执行时间，受限于计算时间与数据搬运时间的物理下界：</p>
+<p>\[
+T_{\text{exec}} \ge \max\left(\frac{O}{R_{\text{peak}}},\; \frac{D}{B_{\text{mem}}}\right)
+\]</p>
+<p>其中 $O$ 为总浮点运算量（FLOPs），$R_{\text{peak}}$ 为加速器峰值算力（FLOP/s），$D$ 为必须穿越存储层级的数据字节数（Bytes），$B_{\text{mem}}$ 为有效存储带宽（Byte/s）。两者的比值 $I = O / D$ 即为<strong>算术强度（Arithmetic Intensity）</strong>，决定了工作负载落入 <strong>Memory-Bound</strong> 还是 <strong>Compute-Bound</strong> 区间。</p>
+<h3 id="2-规模化机群的-c³-协同约束">2. 规模化机群的 C³ 协同约束</h3>
+<p>当训练或推理规模跨出单机边界进入千卡/万卡集群时，系统瓶颈升级为 <strong>C³ 三重耦合约束</strong>：</p>
+<ul>
+<li><strong>Compute（计算）</strong>：单芯片峰值算力、低精度 Tensor Core 利用率（MFU）与算子效率；</li>
+<li><strong>Communication（通信）</strong>：NVLink（Scale-Up）与 InfiniBand/RoCE（Scale-Out）之间近一个数量级的带宽悬崖，以及集合通信（AllReduce / ReduceScatter / AllGather / All-to-All）的延迟与带宽开销；</li>
+<li><strong>Coordination（协调）</strong>：同步屏障（Barrier）下的 Straggler 尾延迟、万卡级硬件故障引发的 MTBF 急剧衰减、弹性重配置与 Checkpoint 一致性开销。</li>
+</ul>
+<h2 id="阅读版本说明">阅读版本说明</h2>
+<ul>
+<li><strong>交互精学版（<code>/guide/</code>）</strong>：面向系统工程师与深度学习架构师，逐章展开原书省略的数学推导、硬件微架构分析、对比汇总表、自测思考题以及可交互性能/容错计算实验室。</li>
+<li><strong>完整译文版（<code>/</code>）</strong>：严格对应原书 33 章完整章节结构、核心概念、工程案例、谬误与陷阱（Fallacies &amp; Pitfalls）与原版插图，适合作为系统化精读与随时查阅的中文教材。</li>
+</ul>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <div></div>
+        <a class="pager-card next" href="./vol1-01-introduction/"><span class="pager-dir">下一章 (V1·C1) →</span><span class="pager-title">引言与 ML 系统铁律</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#为什么需要学习机器学习系统mlsys">为什么需要学习机器学习系统（MLSys）？</a></li><li class="toc-h2"><a href="#全书双卷结构与核心框架">全书双卷结构与核心框架</a></li><li class="toc-h2"><a href="#核心统一原则">核心统一原则</a></li><li class="toc-h3"><a href="#1-机器学习系统铁律the-iron-law-of-ml-systems">1. 机器学习系统铁律（The Iron Law of ML Systems）</a></li><li class="toc-h3"><a href="#2-规模化机群的-c³-协同约束">2. 规模化机群的 C³ 协同约束</a></li><li class="toc-h2"><a href="#阅读版本说明">阅读版本说明</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="./assets/app.js"></script>
+  
+</body>
+</html>

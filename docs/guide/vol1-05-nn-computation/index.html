@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol I · 第 5 章：神经网络计算原语、算术强度与 Roofline · 交互精学版 · Harvard MLSysBook</title>
+  <meta name="description" content="张量代数、GEMM/Conv 降维、计算图与反向传播的内存/算力特征" />
+  <link rel="stylesheet" href="../../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>交互精学版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="./" class="active">交互精学版</a>
+        <a href="../../vol1-05-nn-computation/" class="">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link active" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V1·C5 · 交互精学版</div>
+        <h1 class="chapter-title">Vol I · 第 5 章：神经网络计算原语、算术强度与 Roofline</h1>
+        <p class="chapter-subtitle">张量代数、GEMM/Conv 降维、计算图与反向传播的内存/算力特征</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../../vol1-05-nn-computation/">切换至完整译文版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../../assets/images/vol1-05-nn-computation/cover_nn_computation_blueprint_labeled.webp" alt="神经网络计算架构蓝图：从张量算子到硬件内存带宽、算力吞吐与启动开销的定量映射" loading="lazy" /><figcaption>神经网络计算架构蓝图：从张量算子到硬件内存带宽、算力吞吐与启动开销的定量映射</figcaption></figure>
+<blockquote>
+<p><strong>本版导读（系统架构师视角）</strong>：源代码的行数与真实硬件负载毫无相关性。在机器学习系统中，<strong>张量维度、批大小（Batch Size）、数值格式（Precision）与算子融合边界</strong>共同签下了“硅片契约（Silicon Contract）”。本精学版以贯穿全章的 MNIST 三层全连接网络（<code>784 → 128 → 64 → 10</code>）为解剖样本，完整推导<strong>算术强度公式、Roofline 拐点判定、反向传播四矩阵方程、显存峰值迁移临界批大小 $B^*$、发射开销主导效应（Dispatch Tax）</strong>以及 <strong>Chow 最优拒识阈值决策模型</strong>。</p>
+</blockquote>
+<hr>
+<h2 id="1-从控制流到算术硅片契约与五阶段-iron-law-账本">1. 从控制流到算术：硅片契约与五阶段 Iron Law 账本</h2>
+<p>将程序从 <code>if-else</code> 逻辑分支重写为神经网络，在硬件微架构层面是一次根本性的负载迁移：</p>
+<ul>
+<li><strong>执行形态</strong>：从不可预测的条件跳转（依赖 CPU 分支预测器与乱序执行窗口）转变为完全确定的稠密乘加序列（$\text{acc} \leftarrow \text{acc} + w \cdot x$，$1\text{ MAC} = 2\text{ FLOPs}$）。</li>
+<li><strong>失效模式</strong>：不再表现为控制流逻辑 Bug，而表现为<strong>数值失效</strong>——梯度在多层连乘中下溢归零（如 20 层 Sigmoid 的导数连乘上界 $0.25^{20} \approx 9.1 \times 10^{-13}$）或上溢为 <code>Inf/NaN</code>。</li>
+</ul>
+<p>根据 <strong>ML 系统铁律（The Iron Law of ML Systems）</strong>，任何阶段在硬件上的执行时间由三项物理下界叠加（或取包络）：</p>
+<p>\[
+T_{\text{stage}} = \frac{D_{\text{vol}}}{\text{BW}} + \frac{O}{R_{\text{peak}} \cdot \eta_{\text{hw}}} + L_{\text{lat}}
+\]</p>
+<p>其中 $D_{\text{vol}}$ 为跨存储层级搬运的字节数，$\text{BW}$ 为有效带宽，$O$ 为算术操作数，$R_{\text{peak}}\cdot \eta_{\text{hw}}$ 为有效算力，$L_{\text{lat}}$ 为框架派发与核函数启动的固定开销。对于基准网络 <code>784 → 128 → 64 → 10</code>（109,386 个 FP32 参数 = 438 KB；单图 109,184 MACs = 218,368 FLOPs），生命周期五个阶段的资源消耗呈现极端不对称：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">生命周期阶段</th>
+<th style="text-align:left">算术量 $O$（单样本 / 单步）</th>
+<th style="text-align:left">数据搬运 $D_{\text{vol}}$ 特征</th>
+<th style="text-align:left">留存内存状态</th>
+<th style="text-align:left">主导铁律项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1. 前向传播</strong></td>
+<td style="text-align:left">$2\sum n_{\ell-1}n_\ell$（218.4 KFLOP/图）</td>
+<td style="text-align:left">读全部权重；读写各层激活</td>
+<td style="text-align:left">训练期保留全层激活</td>
+<td style="text-align:left">小 $B$ 受 $\text{BW}$，大 $B$ 受 $R_{\text{peak}}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>2. 损失计算</strong></td>
+<td style="text-align:left">$\mathcal{O}(K)$（10 类仅数次操作）</td>
+<td style="text-align:left">每样本仅 $K$ 个 Logits</td>
+<td style="text-align:left">1 个标量损失</td>
+<td style="text-align:left">几乎为零（唯需防数值溢出）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3. 反向传播</strong></td>
+<td style="text-align:left">最高 $2\times$ 前向矩阵乘</td>
+<td style="text-align:left">读权重与保留激活；写参数梯度</td>
+<td style="text-align:left">参数梯度（与权重等大）</td>
+<td style="text-align:left">与前向同阶（受 $\text{BW}$ 或 $R_{\text{peak}}$）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>4. 参数更新</strong></td>
+<td style="text-align:left">每参数仅数次逐元素运算</td>
+<td style="text-align:left">读写权重 + 梯度 + 优化器状态</td>
+<td style="text-align:left">优化器状态（Adam 占 $2\times$ 权重）</td>
+<td style="text-align:left"><strong>纯带宽受限</strong>（$I \ll 1$ FLOP/B）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>5. 在线服务</strong></td>
+<td style="text-align:left">仅执行前向传播</td>
+<td style="text-align:left">权重 + 最大相邻双缓冲</td>
+<td style="text-align:left">仅冻结权重</td>
+<td style="text-align:left">小 $B$ 受 $\text{BW}$ 与 $L_{\text{lat}}$</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="2-范式演进的物理账本为何运算量飙升-1100-倍">2. 范式演进的物理账本：为何运算量飙升 1,100 倍</h2>
+<p>固定同一任务（$28\times 28$ 手写数字识别），横向对比三个时代的特征表示范式，可清晰看到“苦涩的教训（The Bitter Lesson）”如何通过算力换取表示通用性，并将硬件瓶颈逐级推向内存墙：</p>
+<figure class="book-figure"><img src="../../assets/images/vol1-05-nn-computation/hog.png" alt="HOG 方向梯度直方图特征提取流程：规则空间网格与局部方向统计天然匹配 CPU SIMD 向量单元" loading="lazy" /><figcaption>HOG 方向梯度直方图特征提取流程：规则空间网格与局部方向统计天然匹配 CPU SIMD 向量单元</figcaption></figure>
+<figure class="book-figure"><img src="../../assets/images/vol1-05-nn-computation/vol1_nn_computation_margin_001.svg" alt="MNIST 三代范式运算量对比：学习特征消耗的运算量较规则基线放大三个数量级" loading="lazy" /><figcaption>MNIST 三代范式运算量对比：学习特征消耗的运算量较规则基线放大三个数量级</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">范式阶段</th>
+<th style="text-align:left">代表实现（$28\times 28$ 数字）</th>
+<th style="text-align:center">单样本运算量</th>
+<th style="text-align:center">相对倍率</th>
+<th style="text-align:center">典型工作集</th>
+<th style="text-align:left">硬件亲和性与主导瓶颈</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>规则编程</strong></td>
+<td style="text-align:left">阈值像素比较决策树</td>
+<td style="text-align:center">~100 次比较</td>
+<td style="text-align:center">$1\times$</td>
+<td style="text-align:center">784 B（L1 内）</td>
+<td style="text-align:left">通用 CPU 分支预测；瓶颈在<strong>人类规则覆盖度</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>手工特征 ML</strong></td>
+<td style="text-align:left">$7\times 7$ 网格 HOG（441 维）+ 线性 SVM</td>
+<td style="text-align:center">~8,000 次运算</td>
+<td style="text-align:center">$80\times$</td>
+<td style="text-align:center">~2 KB（L1 内）</td>
+<td style="text-align:left">CPU SIMD 向量单元；瓶颈在<strong>领域特征设计</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>深度学习</strong></td>
+<td style="text-align:left">3 层全连接网络（<code>784→128→64→10</code>）</td>
+<td style="text-align:center">109,184 MACs</td>
+<td style="text-align:center">$1{,}100\times$</td>
+<td style="text-align:center">438 KB 权重（超 L1）</td>
+<td style="text-align:left">GPU/TPU 矩阵阵列；瓶颈在<strong>内存带宽与状态容量</strong></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>架构选型铁律（Baseline-First Discipline）</strong></p>
+<p>神经网络绝非默认选项。在以下五类 regime 下，线性模型、广义加性模型或梯度提升树（GBDT）往往以更低的全生命周期 TCO 击败深度网络：（1）标注样本稀缺；（2）结构化表格特征；（3）近似线性信号；（4）毫瓦/微秒级硬实时与内存死边界；（5）强合规直接可审计性。唯有当数据具备可利用的层次/空间/序列结构、且神经网络实测收益覆盖预处理、训练、推理与运维总成本时，才应切换范式。</p>
+</div>
+<p>此外，反向传播从 1970/1974/1986 年奠基到 2012 年全面爆发经历了长达数十年的<strong>算法-硬件采纳滞后</strong>，核心障碍在于：规模扩张同步放大了前向算力、激活显存、梯度带宽与优化器状态，必须等待并行 GPU、百万级标注数据、方差缩放初始化（Xavier/He）与非饱和激活（ReLU）齐备才能跨越实用门槛。</p>
+<hr>
+<h2 id="3-计算原语微架构激活函数晶体管税拓扑与宽深标度律">3. 计算原语微架构：激活函数晶体管税、拓扑与宽深标度律</h2>
+<h3 id="31-单个神经元到硬件脉动矩阵阵列">3.1 单个神经元到硬件脉动/矩阵阵列</h3>
+<p>单神经元执行 $d_{\text{in}}$ 次 MAC：$z_j = \sum_{i=1}^{d_{\text{in}}} x_i w_{ij} + b_j$。若无片上复用，每 1 次 MAC 需读取 1 个输入和 1 个权重（约 2 个操作数/MAC），极度浪费带宽。硬件实现通过两级维度提升突破访存瓶颈：</p>
+<ol>
+<li><strong>层宽堆叠</strong>（$d_{\text{out}}$ 个神经元并行）：输入向量 $\mathbf{x}$ 被 $d_{\text{out}}$ 列权重共享，形成矩阵-向量乘 $\mathbf{x}\mathbf{W}$（GEMV）。</li>
+<li><strong>批次堆叠</strong>（$B$ 个样本并行）：权重矩阵 $\mathbf{W}$ 的每个片上分块（Tile）驻留在 MAC 阵列或 SRAM 中，让输入矩阵 $\mathbf{X}$ 的 $B$ 行流式穿过，形成<strong>通用矩阵乘法（GEMM）</strong> $\mathbf{Z} = \mathbf{X}\mathbf{W} + \mathbf{b}$，总算力 $B \cdot d_{\text{in}} \cdot d_{\text{out}}$ MACs。</li>
+</ol>
+<h3 id="32-激活函数的数学梯度与硬件晶体管税">3.2 激活函数的数学梯度与硬件“晶体管税”</h3>
+<p>没有非线性激活，多层线性矩阵连乘 $\mathbf{W}^{(1)}\mathbf{W}^{(2)}\cdots \mathbf{W}^{(N_L)}$ 代数坍缩为单一矩阵，甚至无法计算 4 个输入点的 XOR 函数（需至少 2 个 ReLU 隐藏单元：$h_1=\text{ReLU}(x_1+x_2)$，$h_2=\text{ReLU}(x_1+x_2-1)$，$y=h_1-2h_2$）。然而选择何种非线性，同时锁定了<strong>梯度衰减率</strong>与<strong>硬件电路面积</strong>：</p>
+<figure class="book-figure"><img src="../../assets/images/vol1-05-nn-computation/vol1_nn_computation_margin_003.svg" alt="激活函数晶体管等效开销对比：Sigmoid 指数近似电路在等效晶体管数量上远超 ReLU 符号比较器" loading="lazy" /><figcaption>激活函数晶体管等效开销对比：Sigmoid 指数近似电路在等效晶体管数量上远超 ReLU 符号比较器</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">激活函数</th>
+<th style="text-align:center">数学表达式</th>
+<th style="text-align:left">导数特征与梯度风险</th>
+<th style="text-align:left">硬件电路与晶体管税（示意）</th>
+<th style="text-align:left">反向传播保存代价与系统优化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Sigmoid</strong></td>
+<td style="text-align:center">$\frac{1}{1+e^{-z}}$</td>
+<td style="text-align:left">峰值导数仅 $0.25$；两端强饱和，深层极易梯度消失</td>
+<td style="text-align:left">指数近似/LUT/多项式，~2,500 等效晶体管（$50\times$）</td>
+<td style="text-align:left">需保存输出 $a$（$f'=a(1-a)$）；多用于二分类输出</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Tanh</strong></td>
+<td style="text-align:center">$\frac{e^z - e^{-z}}{e^z + e^{-z}}$</td>
+<td style="text-align:left">零中心输出改善收敛，峰值导数 $1$；两端仍饱和</td>
+<td style="text-align:left">同样依赖指数近似，~2,500 等效晶体管</td>
+<td style="text-align:left">需保存输出 $a$（$f'=1-a^2$）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ReLU</strong></td>
+<td style="text-align:center">$\max(0, z)$</td>
+<td style="text-align:left">正半轴导数恒为 $1$ 无饱和；负半轴恒为 $0$ 有<strong>死亡 ReLU</strong> 风险</td>
+<td style="text-align:left">仅符号比较器 + 多路选择器，~50 等效晶体管（$1\times$）</td>
+<td style="text-align:left">反向仅需 <strong>1 bit 激活掩码</strong>；必须与前序 GEMM <strong>算子融合</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Softmax</strong></td>
+<td style="text-align:center">$\frac{e^{z_i}}{\sum_j e^{z_j}}$</td>
+<td style="text-align:left">向量级全局耦合；直接求指数易在 FP32/FP16 上溢</td>
+<td style="text-align:left">需跨通道归约（max + sum-exp），访存密集</td>
+<td style="text-align:left">训练期必须与交叉熵融合；Top-1 推理可直接跳过对 Logits 取 <code>argmax</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>硬件现实核查：ReLU 稀疏性不等于自动加速</strong></p>
+<p>ReLU 将负值置零带来了激活稀疏性，但（1）在标准稠密 GEMM 核函数中，零值依然参与乘加，不会节省任何时钟周期；（2）永久死亡的 ReLU 神经元依然占据权重显存与带宽；（3）同理，<strong>非结构化稀疏连接</strong>由于引入不规则索引查找与显存非合并访问（Uncoalesced Access），在 GPU 上常常比稠密矩阵更慢——唯有硬件原生支持的<strong>结构化稀疏</strong>（如 $2:4$ 稀疏）才能兑现加速。</p>
+</div>
+<h3 id="33-深度-vs-宽度的标度律推导">3.3 深度 vs 宽度的标度律推导</h3>
+<p>对于层宽为 $(n_0, n_1, \dots, n_{N_L})$、批大小为 $B$ 的全连接网络：</p>
+<p>\[
+P = \sum_{\ell=1}^{N_L} (n_{\ell-1} + 1)\,n_{\ell}, \qquad O_{\text{fwd}} = 2\sum_{\ell=1}^{N_L} n_{\ell-1}\,n_{\ell}, \qquad M_{\text{act}} \propto B\sum_{\ell=0}^{N_L} n_{\ell}
+\]</p>
+<p>对于基准网络 <code>784 → 128 → 64 → 10</code>，第 1 层就吞掉了 $100{,}352 / 109{,}184 = \mathbf{91.9\%}$ 的权重与前向算力（总参数 109,386，总 MAC 109,184）。当所有隐藏层等宽为 $d$ 时：</p>
+<ul>
+<li><strong>加宽（$d \to 2d$）</strong>：参数与算力按 $N_L d^2$ <strong>二次方增长</strong>（实验扫描中 2 隐藏层从 2,048 扩至 4,096，MAC 增 <strong>3.4×</strong>），激活仅线性增长；新增计算全部落在同一 GEMM 内部，极易并行化且<strong>不增加串行层间依赖</strong>。</li>
+<li><strong>加深（$N_L \to 2N_L$）</strong>：参数、算力与激活均按 $N_L$ <strong>线性增长</strong>（宽度 512、深度 16 扩至 32，MAC 增 <strong>2.0×</strong>、激活增 <strong>1.9×</strong>）；利用组合性（Telgarsky 指数表达优势），但每增一层就会叠加一道不可并行的<strong>串行延迟地板</strong>并拉长梯度传播链。</li>
+</ul>
+<hr>
+<h2 id="4-算术强度推导与-roofline-性能建模">4. 算术强度推导与 Roofline 性能建模</h2>
+<p>在全连接网络中，矩阵乘法吞噬了 <strong>99% 以上的前向 FLOPs</strong>（偏置与激活合计不足 1%）。</p>
+<figure class="book-figure"><img src="../../assets/images/vol1-05-nn-computation/nn_computation_matmul_dominance.svg" alt="前向传播算力构成：矩阵乘法占据了全连接网络超过 99% 的浮点运算量" loading="lazy" /><figcaption>前向传播算力构成：矩阵乘法占据了全连接网络超过 99% 的浮点运算量</figcaption></figure>
+<h3 id="41-通用-gemm-与逐元素算子的算术强度精确推导">4.1 通用 GEMM 与逐元素算子的算术强度精确推导</h3>
+<p>设单元素字节宽度为 $s_{\text{elem}}$（FP32 为 4 字节，FP16/BF16 为 2 字节）。对于任意全连接层的前向矩阵乘法 $(B \times d_{\text{in}}) \times (d_{\text{in}} \times d_{\text{out}}) \to (B \times d_{\text{out}})$：</p>
+<ul>
+<li><strong>浮点运算量</strong>：$O = 2 B\, d_{\text{in}}\, d_{\text{out}}$ FLOPs；</li>
+<li><strong>理想最小主存搬运量</strong>（输入 $\mathbf{X}$ 读一次、权重 $\mathbf{W}$ 读一次、输出 $\mathbf{Z}$ 写一次）：$D_{\text{vol}} = s_{\text{elem}}\big(B d_{\text{in}} + d_{\text{in}} d_{\text{out}} + B d_{\text{out}}\big)$ 字节；</li>
+<li><strong>理想算术强度</strong>：</li>
+</ul>
+<p>\[
+I_{\text{GEMM}}(B, d_{\text{in}}, d_{\text{out}}) = \frac{2 B\, d_{\text{in}}\, d_{\text{out}}}{s_{\text{elem}}\big(B d_{\text{in}} + d_{\text{in}} d_{\text{out}} + B d_{\text{out}}\big)} = \frac{2}{s_{\text{elem}}\left(\dfrac{1}{d_{\text{out}}} + \dfrac{1}{B} + \dfrac{1}{d_{\text{in}}}\right)}
+\]</p>
+<p>这个调和平均形式极具工程穿透力：</p>
+<ol>
+<li><strong>当 $B = 1$（在线单请求 GEMV）</strong>：分母中 $\frac{1}{B} = 1$ 压倒其余两项，无论模型层宽 $d_{\text{in}}, d_{\text{out}}$ 多大，算术强度都被死死卡死在 $I \le \frac{2}{s_{\text{elem}}}$（<strong>FP32 下永远不超过 0.5 FLOP/byte</strong>）！</li>
+<li><strong>当 $B = d_{\text{in}} = d_{\text{out}} = N$（大方阵 GEMM）</strong>：$I = \frac{2N}{3 s_{\text{elem}}}$，随维度 $N$ 线性攀升，轻松跨过硬件拐点。</li>
+<li><strong>独立逐元素算子（如未融合 ReLU）</strong>：读 $N^2$、写 $N^2$、做 $N^2$ 次比较，$I = \frac{1}{2 s_{\text{elem}}} = 0.125\text{ FLOP/byte}$（FP32），与规模 $N$ 无关，必须与 GEMM 融合消除独立主存往返。</li>
+</ol>
+<h3 id="42-mnist-网络在-roofline-上的精确落点">4.2 MNIST 网络在 Roofline 上的精确落点</h3>
+<p>对 <code>784 → 128 → 64 → 10</code> 全网（层内融合 Bias+ReLU，核函数间无缓存驻留，隐藏激活每层写一次再被下层读一次）：</p>
+<ul>
+<li><strong>$B = 1$</strong>：总算力 ~219 KOp，权重读取 438 KB 占主导，$I \approx \mathbf{0.5\text{ FLOP/byte}}$。</li>
+<li><strong>$B = 32$</strong>：总算力 ~7.0 MOp（Layer 1 占 6.42 MFLOP），搬运量 = 权重 437.5 KB + 输入 100.4 KB + 隐藏激活读写 $2\times(16.4 + 8.2)$ KB + 输出 1.3 KB $\approx \mathbf{588\text{ KB}}$，算术强度跃升至：</li>
+</ul>
+<p>\[
+I_{B=32} \approx \frac{7.0 \times 10^6\text{ Op}}{5.88 \times 10^5\text{ B}} \approx \mathbf{11.9\text{ FLOP/byte}}
+\]</p>
+<p>在 <strong>Roofline 模型</strong>中，硬件有效吞吐受限于 $R_{\text{attainable}}(I) = \min\!\big(R_{\text{peak}},\; \text{BW} \cdot I\big)$，交汇点为<strong>硬件拐点（Ridge Point）</strong> $I_{\text{ridge}} = R_{\text{peak}} / \text{BW}$。哪怕在 FP32 下，典型桌面 CPU 与 H100 GPU 的拐点均高于 11.9 FLOP/byte（数据中心 GPU 启用 Tensor Core FP16/FP8 后拐点更是飙升至数百 FLOP/byte）。因此：</p>
+<ul>
+<li>在 $B=1$ 和 $B=32$ 下，MNIST 前向传播均深陷<strong>内存带宽受限区（Memory-Bound）</strong>；</li>
+<li>在此区间，加速器之所以快过 CPU，靠的是 <strong>$\text{BW}$ 带宽优势</strong>，而不是 $R_{\text{peak}}$ 算力优势——盲目升级算力更强但带宽不变的芯片对运行时间毫无助益。</li>
+</ul>
+<p>使用下方交互式 <strong>ML Systems Iron Law &amp; Roofline 实验室</strong>，调节批大小、运算量、数据搬运量与硬件算力/带宽参数，直观观察工作负载如何跨越硬件拐点：</p>
+<div data-widget="mlsys-iron-law"></div>
+<hr>
+<h2 id="5-损失动力学与数值稳定性边界">5. 损失动力学与数值稳定性边界</h2>
+<h3 id="51-融合-softmax-交叉熵的稳定性与梯度推导">5.1 融合 Softmax + 交叉熵的稳定性与梯度推导</h3>
+<p>单样本多分类交叉熵在 One-hot 标签下简化为 $\mathcal{L} = -\log(\hat{y}_c)$（其中 $\hat{y}_c = e^{z_c}/\sum_j e^{z_j}$）。直接分步计算存在双重数值崩溃路径：</p>
+<ul>
+<li><strong>上溢（Overflow）</strong>：较大正 Logit 使 $e^{z_j} \to \text{Inf}$，导致 $\text{Inf}/\text{Inf} = \text{NaN}$；</li>
+<li><strong>下溢（Underflow）</strong>：即便用 $z_{\max} = \max(\mathbf{z})$ 平移后，若正确类 $z_c \ll z_{\max}$，分步算出的 $\hat{y}_c$ 仍会下溢为 $0$，触发 $-\log(0) = +\infty$ 与梯度 <code>NaN</code>。</li>
+</ul>
+<p>工业级框架采用<strong>融合 Log-Sum-Exp 交叉熵</strong>，代数消去分子的 $\log$ 与 $\exp$：</p>
+<p>\[
+\mathcal{L}(\mathbf{z}, c) = -(z_c - z_{\max}) + \log\!\sum_{j=1}^{K} \exp(z_j - z_{\max})
+\]</p>
+<p>因分母必含 $\exp(0)=1$，对数项恒 $\ge 0$ 且永不溢出。对任意 Logit $z_k$ 求偏导：</p>
+<p>\[
+\frac{\partial \mathcal{L}}{\partial z_k} = -\mathbb{I}[k=c] + \frac{\exp(z_k - z_{\max})}{\sum_j \exp(z_j - z_{\max})} = \hat{y}_k - y_k
+\]</p>
+<p>在批平均损失 $\mathcal{L}_{\text{batch}} = \frac{1}{B}\sum_{i=1}^B \mathcal{L}_i$ 下，只需在反向起点统一乘一次 $1/B$，即可得到极简的反向种子信号 $\frac{1}{B}(\hat{\mathbf{Y}} - \mathbf{Y})$，省去独立 Softmax 核函数的显存往返。</p>
+<h3 id="52-浮点格式动态范围与梯度生存底线">5.2 浮点格式动态范围与梯度生存底线</h3>
+<p>反向传播的连乘链使梯度跨越多个数量级。一旦梯度幅值低于当前浮点格式的<strong>最小正规数</strong>，硬件进入精度坍塌的次正规区间甚至直接 Flush-to-Zero，权重更新即刻静默死亡（正如 1996 年阿丽亚娜 5 号 501 航班因 64 位浮点转 16 位有符号整数溢出在 37 秒内解体的教训，数值边界本质上是系统正确性契约的一部分）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">浮点格式</th>
+<th style="text-align:center">总位宽</th>
+<th style="text-align:center">符号 / 指数 / 尾数</th>
+<th style="text-align:center">最小正规数（下溢红线）</th>
+<th style="text-align:center">最大可表示数（上溢红线）</th>
+<th style="text-align:left">训练期工程对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>FP32</strong></td>
+<td style="text-align:center">32 bit（4 B）</td>
+<td style="text-align:center">1 / 8 / 23</td>
+<td style="text-align:center">$1.18 \times 10^{-38}$</td>
+<td style="text-align:center">$3.40 \times 10^{38}$</td>
+<td style="text-align:left">基准精度，主权重与优化器状态默认载体</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>BF16</strong></td>
+<td style="text-align:center">16 bit（2 B）</td>
+<td style="text-align:center">1 / 8 / 7</td>
+<td style="text-align:center">$1.18 \times 10^{-38}$</td>
+<td style="text-align:center">$3.39 \times 10^{38}$</td>
+<td style="text-align:left">指数范围同 FP32，抗下溢极强，现代训练主流</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>FP16</strong></td>
+<td style="text-align:center">16 bit（2 B）</td>
+<td style="text-align:center">1 / 5 / 10</td>
+<td style="text-align:center"><strong>$6.10 \times 10^{-5}$</strong></td>
+<td style="text-align:center">$65{,}504$</td>
+<td style="text-align:left">极易梯度下溢，训练必须配合动态 <strong>Loss Scaling</strong></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-反向传播矩阵微积分与训练显存动力学">6. 反向传播矩阵微积分与训练显存动力学</h2>
+<h3 id="61-反向四方程与3-倍算力法则的精确边界">6.1 反向四方程与“3 倍算力法则”的精确边界</h3>
+<p>对第 $\ell$ 层（$\mathbf{A}^{(\ell-1)} \in \mathbb{R}^{B\times n_{\ell-1}}$，$\mathbf{W}^{(\ell)} \in \mathbb{R}^{n_{\ell-1}\times n_\ell}$），反向传播分解为四个张量操作：</p>
+<p>\[
+\begin{aligned}
+\text{(1) 预激活梯度（逐元素乘）：} &\quad \mathbf{G}_Z^{(\ell)} = \frac{\partial \mathcal{L}}{\partial \mathbf{Z}^{(\ell)}} = \frac{\partial \mathcal{L}}{\partial \mathbf{A}^{(\ell)}} \odot f'(\mathbf{Z}^{(\ell)}) \in \mathbb{R}^{B \times n_\ell} \\
+\text{(2) 权重梯度（GEMM-1）：} &\quad \frac{\partial \mathcal{L}}{\partial \mathbf{W}^{(\ell)}} = {\mathbf{A}^{(\ell-1)}}^T \mathbf{G}_Z^{(\ell)} \in \mathbb{R}^{n_{\ell-1} \times n_\ell} \quad \big(2 B n_{\ell-1} n_\ell\text{ FLOPs}\big) \\
+\text{(3) 偏置梯度（批次归约）：} &\quad \frac{\partial \mathcal{L}}{\partial \mathbf{b}^{(\ell)}} = \mathbf{1}^T \mathbf{G}_Z^{(\ell)} \in \mathbb{R}^{1 \times n_\ell} \quad \big(B n_\ell\text{ Ops}\big) \\
+\text{(4) 输入梯度（GEMM-2）：} &\quad \frac{\partial \mathcal{L}}{\partial \mathbf{A}^{(\ell-1)}} = \mathbf{G}_Z^{(\ell)} {\mathbf{W}^{(\ell)}}^T \in \mathbb{R}^{B \times n_{\ell-1}} \quad \big(2 B n_{\ell-1} n_\ell\text{ FLOPs}\big)
+\end{aligned}
+\]</p>
+<p>由此可严谨推导出 <strong>3× 算力经验法则及其精确例外</strong>：</p>
+<ul>
+<li>一般中间层前向执行 1 次 GEMM，反向执行 2 次同尺寸 GEMM（权重梯度 + 输入梯度），故完整训练步为 $3\times$ 前向矩阵乘算力。</li>
+<li><strong>第 1 层例外</strong>：当输入是固定不可训练的原始像素 $\mathbf{X}$ 时，无需计算 $\frac{\partial \mathcal{L}}{\partial \mathbf{X}}$，可省略第 1 层的 GEMM-2。对于 MNIST，由于第 1 层占前向算力的 91.9%，实际训练步矩阵算力为：</li>
+</ul>
+<p>\[
+\frac{O_{\text{train}}}{O_{\text{fwd}}} = 3 - \frac{O_{\text{fwd}}^{(1)}}{O_{\text{fwd}}} \approx 3 - 0.919 = \mathbf{2.08\times}
+\]</p>
+<p>而在百层深网中首层占比微乎其微，$3\times$ 法则重新成为极佳近似。</p>
+<h3 id="62-训练显存四项式与峰值迁移临界批大小-b">6.2 训练显存四项式与峰值迁移临界批大小 $B^*$</h3>
+<p>单设备训练显存（不含临时工作区）遵循四项式：</p>
+<p>\[
+M_{\text{train}} \approx \underbrace{P \cdot s_w}_{\text{权重}} + \underbrace{P \cdot s_g}_{\text{梯度}} + \underbrace{P \cdot s_{\text{opt}}}_{\text{优化器状态}} + \underbrace{B \cdot s_a \sum_{\ell=0}^{N_L} n_\ell}_{\text{全层保存激活}}
+\]</p>
+<p>对于 FP32 + Adam（权重 4B + 梯度 4B + 一阶矩 4B + 二阶矩 4B = <strong>16 字节/参数</strong>），固定参数相关状态为 $16P$。在 <code>784 → 128 → 64 → 10</code>（$B=32$）下，训练需 <strong>~1.9 MB</strong>（437.5 KB 权重 + 437.5 KB 梯度 + 875.1 KB Adam 状态 + 126 KB 激活），而同批次推理仅需 <strong>~554 KB</strong>（437.5 KB 权重 + 117 KB 相邻双缓冲），<strong>训练内存高达推理的 3.4 倍</strong>。</p>
+<p>更深入的动态规律在于<strong>反向传播中的实时显存峰值迁移</strong>：反向从第 $N_L$ 层逆行到第 1 层时，第 $\ell$ 步会<strong>新分配</strong>大小为 $n_{\ell-1} n_\ell$ 的权重梯度张量，并<strong>释放</strong>大小为 $B n_\ell$ 的已消费激活张量（入层 $\mathbf{A}^{(\ell-1)}$ 则留给下步）。净显存变化量为 $\Delta M^{(\ell)} = s_{\text{elem}}\cdot n_\ell (n_{\ell-1} - B)$：</p>
+<ul>
+<li><strong>当 $B < \min n_{\ell-1}$</strong>（如 MNIST 的 $B=32 < 64$）：每一步反向新分配的梯度均大于释放的激活，实时显存在反向全程一路抬升，<strong>峰值落在反向终点（B1）</strong>——处于<strong>参数/梯度主导区</strong>；</li>
+<li><strong>当 $B > \max n_{\ell-1}$</strong>（如 MNIST 的 $B=1{,}024 > 784$）：每一步释放的激活远超新增的梯度，<strong>峰值前移至前向刚刚结束的折返点（F3）</strong>——处于<strong>激活主导区</strong>。</li>
+</ul>
+<h3 id="63-跨越存储层级的工程相变">6.3 跨越存储层级的工程相变</h3>
+<p>随着模型从 100K 扩张到 1.5B（14,000× 跨越，2010 年后行业参数量约每 10 个月翻倍），显存工作集接连冲破硬件存储层级边界：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">灯塔模型</th>
+<th style="text-align:center">参数量 $P$</th>
+<th style="text-align:center">FP32 权重（推理静态）</th>
+<th style="text-align:center">FP32 Adam 训练静态（$16P$，不含激活）</th>
+<th style="text-align:left">所处物理存储层级与系统瓶颈</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>MNIST MLP</strong></td>
+<td style="text-align:center">109.4 K</td>
+<td style="text-align:center">438 KB</td>
+<td style="text-align:center">1.75 MB（含 $B=32$ 激活 ~1.9 MB）</td>
+<td style="text-align:left">权重可驻留 <strong>CPU L2 缓存</strong>；训练态越出 MCU 片上 SRAM</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ResNet-50</strong></td>
+<td style="text-align:center">25.6 M</td>
+<td style="text-align:center">102.2 MB</td>
+<td style="text-align:center">~410 MB（激活在大批次下显著）</td>
+<td style="text-align:left">远超片上缓存，轻松装入单卡 <strong>HBM</strong>，受显存带宽支配</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2 (1.5B)</strong></td>
+<td style="text-align:center">1.5 B</td>
+<td style="text-align:center">6.0 GB</td>
+<td style="text-align:center"><strong>24.0 GB</strong>（未计海量注意力/FFN 激活）</td>
+<td style="text-align:left">逼近单卡 HBM 容量红线，催生混合精度、重计算与分布式切分</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="7-epoch-耗时与能耗审计当固定开销-ltextlat-让-h100-败给-cpu">7. Epoch 耗时与能耗审计：当固定开销 $L_{\text{lat}}$ 让 H100 败给 CPU</h2>
+<p>对 <code>784 → 128 → 64 → 10</code> 执行 1 个 Epoch（$60{,}000 / 32 = 1{,}875$ 步，每步约 14.5 MFLOP、1.22 MB 矩阵流量、12 次算子调度），逐项核对铁律三项在桌面 CPU（50 GB/s）与 NVIDIA H100（3.35 TB/s）上的实测模型：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">铁律分解项</th>
+<th style="text-align:center">桌面 CPU（50 GB/s，10 μs/op 派发）</th>
+<th style="text-align:center">H100 GPU（3.35 TB/s，15 μs/op 派发+启动）</th>
+<th style="text-align:left">工程诊断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>数据搬运项（$D_{\text{vol}}/\text{BW}$）</strong></td>
+<td style="text-align:center">~46 ms</td>
+<td style="text-align:center">~0.7 ms</td>
+<td style="text-align:left">H100 带宽碾压 <strong>67 倍</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>固定开销项（$L_{\text{lat}}$）</strong></td>
+<td style="text-align:center">$1{,}875\times 12\times 10\text{ μs} = \mathbf{225\text{ ms}}$</td>
+<td style="text-align:center">$1{,}875\times 12\times 15\text{ μs} = \mathbf{337.5\text{ ms}}$</td>
+<td style="text-align:left">CPU 省去 5 μs 设备核启动延迟</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>合计总时间（不含优化器流量）</strong></td>
+<td style="text-align:center"><strong>~271 ms（胜出）</strong></td>
+<td style="text-align:center"><strong>~338 ms</strong></td>
+<td style="text-align:left"><strong>H100 高达 99.8% 时间空耗在启动开销！</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>计入未缓存优化器流量（SGD / Adam）</strong></td>
+<td style="text-align:center">320 ms / 386 ms</td>
+<td style="text-align:center">339 ms / 340 ms</td>
+<td style="text-align:left">H100 仍有 <strong>99.3%</strong> 时间消耗在 $L_{\text{lat}}$</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>能耗视角同样触目惊心</strong>：依据 Horowitz（2014）硬件能耗基准——从片外 DRAM 搬运 1 字节耗能 <strong>160 pJ</strong>，执行 1 次 FP32 算术操作仅耗能 <strong>2.3 pJ</strong>（单字节搬运能耗约为单次算术的 <strong>70 倍</strong>）。因此在算术强度 $I$ 下的“搬运能耗 / 计算能耗”比值为：</p>
+<p>\[
+\frac{E_{\text{mem}}}{E_{\text{compute}}} = \frac{160\text{ pJ/B}}{2.3\text{ pJ/Op} \cdot I} \approx \frac{69.6}{I}
+\]</p>
+<p>代入 MNIST 前向算术强度：在 $B=32$（$I \approx 11.9$）时，数据搬运能耗是计算能耗的 <strong>$69.6 / 11.9 \approx 5.8\times$</strong>；在 $B=1$（$I \approx 0.5$）时，这一比值飙升至 <strong>$141\times$</strong>！这从第一性原理彻底解释了为何<strong>算子融合（削减 $L_{\text{lat}}$ 与主存往返）、批处理/分块（抬高 $I$）与低精度量化（压缩字节宽度）</strong>是现代 AI 系统的核心命脉。</p>
+<hr>
+<h2 id="8-推理流水线优化与端到端生产系统">8. 推理流水线优化与端到端生产系统</h2>
+<h3 id="81-滚动双缓冲显存下界与推理优化杠杆">8.1 滚动双缓冲显存下界与推理优化杠杆</h3>
+<p>剥离反向传播、梯度、优化器状态与 Dropout 后，顺序前馈推理中第 $\ell$ 层输出仅在第 $\ell+1$ 层执行期间存活，因此峰值激活显存从全网累加坍缩为<strong>最大相邻缓冲对</strong>：</p>
+<p>\[
+M_{\text{infer}}^{\text{peak}} = M_{\text{weights}} + \max_{\ell} \Big(M_{\text{act}}^{(\ell)} + M_{\text{act}}^{(\ell+1)}\Big)
+\]</p>
+<p>（若存在跳跃连接，源缓冲区的生命周期须延长至最后一个汇聚消费层。）基于此，推理引擎围绕四大物理杠杆调优：</p>
+<ol>
+<li><strong>动态批处理</strong>：把 $B=1$ GEMV 推高为 $B>1$ GEMM 以摊薄权重读取，同时以 SLA 尾延迟约束最大凑批等待窗口；</li>
+<li><strong>算子融合</strong>：把 <code>GEMM + Bias + ReLU</code> 合并进单核函数，消灭片外中间写回与多次启动开销；</li>
+<li><strong>权重/激活量化</strong>：冻结权重无需承载微小梯度更新，推理可在 INT8/INT4 等窄格式下大幅压缩 $D_{\text{vol}}$ 与能耗（边缘功耗跨度：训练 GPU 400–700 W vs 手机 NPU 2–4 W / Coral Edge TPU 2 W·4 TOPS / Jetson AGX Orin 60 W·137.5 TOPS 稠密 INT8）；</li>
+<li><strong>注意自回归特例</strong>：在生成式 LLM 解码阶段，历史 Token 的 <strong>KV Cache</strong> 随上下文长度线性膨胀，重新制造推理内存墙。</li>
+</ol>
+<h3 id="82-周边流水线-amdahl-定律与-usps-生产实战">8.2 周边流水线 Amdahl 定律与 USPS 生产实战</h3>
+<p>将模型置于完整生产链路（<code>图像采集 → 预处理（宿主 CPU） → PCIe → 神经网络（加速器） → PCIe → 阈值后处理（宿主 CPU）</code>），端到端加速比受 <strong>Amdahl 定律</strong>刚性封顶：设神经网络占原始总耗时比例为 $p$、加速器提速倍率为 $S_{\text{nn}}$，则系统总加速比：</p>
+<p>\[
+S_{\text{total}} = \frac{1}{(1 - p) + \dfrac{p}{S_{\text{nn}}}} \le \frac{1}{1 - p}
+\]</p>
+<p>1989 年 LeCun 团队在 USPS 邮编手写数字系统上的实测数据（使用约 10,000 参数的早期卷积 LeNet，FP32 仅 40 KB，比全连接 MNIST 小一个数量级；Sun-4/260 上 23 轮训练约 3 天）正是这一铁律的历史明证：</p>
+<ul>
+<li><strong>仅计归一化之后吞吐</strong>：$> 30$ 次/秒；</li>
+<li><strong>纳入图像采集与上游处理</strong>：骤降至 $10\text{–}12$ 次/秒（未加速前端直接砍掉三分之二吞吐）。</li>
+</ul>
+<figure class="book-figure"><img src="../../assets/images/vol1-05-nn-computation/usps_handwritten_digits_hyperai.png" alt="USPS 真实手写地址与邮编样本：高度不规则的倾斜、断裂笔画与底纹要求预处理、数据增强与置信度拒识协同兜底" loading="lazy" /><figcaption>USPS 真实手写地址与邮编样本：高度不规则的倾斜、断裂笔画与底纹要求预处理、数据增强与置信度拒识协同兜底</figcaption></figure>
+<h3 id="83-chow1970最优拒识阈值的工程决策模型">8.3 Chow（1970）最优拒识阈值的工程决策模型</h3>
+<p>生产系统必须将原始得分转化为风险可控的物理动作。设置信度阈值为 $\tau$，全量到达样本中送人工复核的比例为 $r_{\text{manual}}(\tau)$，自动接受且判错的全量占比为 $r_{\text{error}}(\tau) = \big(1 - r_{\text{manual}}(\tau)\big)\cdot e_{\text{acc}}(\tau)$（其中 $e_{\text{acc}}(\tau)$ 为<strong>已接受样本中的条件错误率</strong>）。最小化单位到达样本期望总成本：</p>
+<p>\[
+\tau^* = \arg\min_{\tau} \Big[\, r_{\text{manual}}(\tau)\, C_{\text{manual}} + \big(1 - r_{\text{manual}}(\tau)\big)\, e_{\text{acc}}(\tau)\, C_{\text{error}} \,\Big]
+\]</p>
+<p>在 1989 年 USPS 实验中，将 $r_{\text{manual}} = 12.1\%$ 的低置信度尾部送交人工复核，使已接受流的错误率 $e_{\text{acc}}$ 降至 <strong>1%</strong>（折合全量自动误判率 $r_{\text{error}} = 0.879 \times 1\% = 0.879\%$）。工程部署必须持续监控输入分布漂移与拒识率——一旦光学退化或书写分布变化导致 $r_{\text{manual}}$ 飙升，就会瞬间击穿下游人工复核团队的吞吐容量。</p>
+<hr>
+<h2 id="9-dam-三轴耦合与常见系统反模式速查">9. D·A·M 三轴耦合与常见系统反模式速查</h2>
+<p>神经网络系统的故障排查绝不可单轴孤立思考，因为三轴物理量强耦合：</p>
+<ul>
+<li><strong>Data 轴</strong>：输入分辨率加倍（$28\times 28 \to 56\times 56$）直接令全连接首层权重暴涨 $4\times$（100,352 $\to$ 401,408）；分布失配无法靠加宽网络弥补。</li>
+<li><strong>Algorithm 轴</strong>：增大批大小 $B$ 提高算术强度（0.5 $\to$ 11.9 FLOP/B），同时拉升训练激活显存至推理的 3.4×，且过大 $B$ 可能恶化 Time-to-Accuracy。</li>
+<li><strong>Machine 轴</strong>：窄精度减半带宽与显存，却将最小正规数红线从 $1.18\times 10^{-38}$（FP32）抬升至 $6.10\times 10^{-5}$（FP16）。</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">常见谬误 / 陷阱</th>
+<th style="text-align:left">系统根因与反证</th>
+<th style="text-align:left">正确工程对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>神经网络完全不可调试</strong></td>
+<td style="text-align:left">误将缺乏控制流堆栈等同于不可观测</td>
+<td style="text-align:left">结合权重/激活可视化、数据切片、梯度灵敏度与受控消融排查</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>忽视误判代价与类别不平衡</strong></td>
+<td style="text-align:left">99:1 欺诈任务上无权均值损失令“全判负类”拿 99% 精度</td>
+<td style="text-align:left">按业务代价加权损失、采样，并用 Chow 阈值与风险-覆盖曲线评估</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>越深一定越准</strong></td>
+<td style="text-align:left">ResNet-1202 在 CIFAR-10 上弱于 ResNet-110；深度增串行与激活</td>
+<td style="text-align:left">采用宽深分辨率复合缩放（EfficientNet），按每 FLOP 收益分配预算</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>脱离流水线部署研究模型</strong></td>
+<td style="text-align:left">20 ms 推理 + 25 ms 预处理 + 10 ms 后处理 = 55 ms &gt; 50 ms SLA</td>
+<td style="text-align:left">端到端全链路 Profiling，联合约束前后处理与 PCIe 开销</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>算力更强一定训练更快</strong></td>
+<td style="text-align:left">$I = 11.9$ FLOP/B 远低于拐点且小模型 99.8% 耗在 $L_{\text{lat}}$</td>
+<td style="text-align:left">先算 Roofline 落点与发射占比，优先算子融合、提 $B$ 或换高带宽</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>线性外推规模精度收益</strong></td>
+<td style="text-align:left">AlexNet $\to$ ResNet 混杂架构创新，同家族内边际收益必然递减</td>
+<td style="text-align:left">在同一模型家族与目标数据区间内实测缩放曲线</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="10-自测推导与架构思考题">10. 自测推导与架构思考题</h2>
+<details class="problem-details"><summary>自测推导 1：任意全连接层的算术强度极限与 Roofline 拐点批大小</summary><div class="details-body"><p><strong>题目</strong>：考虑一台配备 Tensor Core 的加速器，其 FP16 峰值算力 $R_{\text{peak}} = 312\text{ TFLOP/s}$，HBM 带宽 $\text{BW} = 2.0\text{ TB/s}$。现有一个隐藏维度 $d_{\text{in}} = d_{\text{out}} = 4{,}096$ 的全连接层以 FP16（$s_{\text{elem}} = 2\text{ B}$）执行前向传播。</p>
+<ol>
+<li>该硬件的 FP16 拐点（Ridge Point）$I_{\text{ridge}}$ 是多少？</li>
+<li>利用第 4.1 节推导的公式，至少需要多大的批大小 $B_{\min}$ 才能使该层达到 Compute-Bound（不考虑核函数启动与分块效率损失）？</li>
+<li>当 $B = 1$（如 LLM Decode 阶段单请求投影层）时，该加速器的理论最高算力利用率是多少？</li>
+</ol>
+<p><strong>解答与推导</strong>：</p>
+<p><strong>1. 硬件拐点</strong>：</p>
+<p>\[
+I_{\text{ridge}} = \frac{R_{\text{peak}}}{\text{BW}} = \frac{312 \times 10^{12}\text{ FLOP/s}}{2.0 \times 10^{12}\text{ B/s}} = \mathbf{156\text{ FLOP/byte}}
+\]</p>
+<p><strong>2. 最小拐点批大小</strong>：代入 FP16（$s_{\text{elem}} = 2$）与 $d_{\text{in}} = d_{\text{out}} = 4{,}096$ 到 GEMM 算术强度公式并令 $I \ge 156$：</p>
+<p>\[
+I(B) = \frac{2}{2\left(\dfrac{1}{4096} + \dfrac{1}{B} + \dfrac{1}{4096}\right)} = \frac{1}{\dfrac{1}{B} + \dfrac{1}{2048}} \ge 156
+\]</p>
+<p>解得：</p>
+<p>\[
+\frac{1}{B} \le \frac{1}{156} - \frac{1}{2048} \approx 0.006410 - 0.000488 = 0.005922 \implies B_{\min} \ge \lceil 168.86 \rceil = \mathbf{169}
+\]</p>
+<p>（注：实践中因未达 100% 带宽利用率及需要适配矩阵分块尺寸，通常取 2 的幂或 64 的倍数，如 $B = 256$。）</p>
+<p><strong>3. 单请求极限利用率</strong>：当 $B = 1$ 时，$I(1) \approx \frac{1}{1 + 1/2048} \approx 1.0\text{ FLOP/byte}$，理论最高算力利用率仅为：</p>
+<p>\[
+\text{Utilization}_{\max} = \frac{I(1)}{I_{\text{ridge}}} = \frac{1.0}{156} \approx \mathbf{0.64\%}
+\]</p>
+<p>超过 99.3% 的算术单元都在空等权重从 HBM 搬运。</p>
+</div></details>
+<details class="problem-details"><summary>自测推导 2：单卡训练显存峰值时刻判定与反推临界批大小 $B^*$</summary><div class="details-body"><p><strong>题目</strong>：一个 4 层等宽全连接网络，输入、所有隐藏层与输出宽度均为 $d = 2{,}048$（即 4 个 $2{,}048\times 2{,}048$ 权重矩阵），使用 FP32 + Adam 训练。忽略偏置与框架临时工作区：</p>
+<ol>
+<li>计算该模型的静态参数相关内存（权重 + 梯度 + Adam 两份矩估计）。</li>
+<li>当 $B = 512$ 与 $B = 4{,}096$ 时，反向传播过程中实时显存的峰值分别出现在<strong>前向结束折返点</strong>还是<strong>反向第 1 层末尾</strong>？两者的峰值显存大约各为多少？</li>
+<li>若忽略第 1 层之前无输入，对比反向逐步分配梯度与释放激活的平衡条件，临界批大小 $B^*$ 是多少？</li>
+</ol>
+<p><strong>解答与推导</strong>：</p>
+<ol>
+<li>总权重数 $P = 4 \times 2{,}048^2 = 16{,}777{,}216 \approx 16.78\text{ M}$。FP32 Adam 静态状态（按全量梯度最终均分配计）为 $16P$：
+<ul>
+<li>权重：$4P \approx 67.1\text{ MB}$</li>
+<li>Adam 一阶 + 二阶矩：$8P \approx 134.2\text{ MB}$</li>
+<li>全部 4 层梯度：$4P \approx 67.1\text{ MB}$</li>
+<li>静态合计（权重 + 梯度 + Adam）：$16P \approx \mathbf{268.4\text{ MB}}$。</li>
+</ul>
+</li>
+<li>反向每经过一层 $\ell$，新增该层权重梯度 $4 d^2 = 16.78\text{ MB}$，同时释放上一层待消费完后的输出激活 $4 B d$（或按本层输出激活释放 $4 B d$）。比较 $4 d^2$ 与 $4 B d$，即比较 $d$ 与 $B$：
+<ul>
+<li><strong>临界批大小</strong>：$B^* = d = \mathbf{2{,}048}$。</li>
+<li><strong>当 $B = 512 < 2{,}048$</strong>：每步反向新分配梯度（16.78 MB）大于释放的激活（$4\times 512\times 2048 = 4.19\text{ MB}$），因此显存在反向阶段持续攀升，<strong>峰值落在反向第 1 层刚算出梯度、尚未释放入层输入 $\mathbf{X}$ 之际</strong>，约为 268.4 MB + 4.19 MB（入层输入）$\approx \mathbf{272.6\text{ MB}}$。</li>
+<li><strong>当 $B = 4{,}096 > 2{,}048$</strong>：每层激活占 $4\times 4096\times 2048 = 33.55\text{ MB}$，大于单层梯度 16.78 MB。因此<strong>峰值落在前向刚结束瞬间</strong>（此时 5 个激活张量 $A^{(0)}\dots A^{(4)}$ 全在显存，约 $5\times 33.55 = 167.8\text{ MB}$，加上驻留的权重+Adam 201.3 MB），总峰值约 <strong>369.1 MB</strong>；此后反向每走一步净释放 $33.55 - 16.78 = 16.78\text{ MB}$。</li>
+</ul>
+</li>
+<li>工程启示：在小批次下优化显存应优先压缩优化器状态（如 8-bit Adam / ZeRO 分片）；在大批次（$B > d$）下则必须优先针对激活施展<strong>激活重计算（Gradient Checkpointing）</strong>。</li>
+</ol>
+</div></details>
+<details class="problem-details"><summary>架构思考题 3：端到端 Amdahl 天花板与 Chow 拒识经济决策</summary><div class="details-body"><p><strong>题目</strong>：某银行支票数字识别系统当前端到端单张耗时 40 ms，拆解如下：光学扫描与 CPU 字符分割占 22 ms，GPU 神经网络推理占 14 ms，CPU 阈值后处理与风控校验占 4 ms。此外，模型在验证集上有两个候选置信度阈值工作点：</p>
+<ul>
+<li>阈值 $\tau_1$：拒识率 $r_{\text{manual}} = 5\%$，已接受样本错误率 $e_{\text{acc}} = 2.0\%$；</li>
+<li>阈值 $\tau_2$：拒识率 $r_{\text{manual}} = 15\%$，已接受样本错误率 $e_{\text{acc}} = 0.4\%$。</li>
+</ul>
+<p>已知单张人工复核成本为 $0.10，单张支票金额误判赔付期望成本为 $50.00。</p>
+<ol>
+<li>若团队花费三个月将 GPU 神经网络压缩提速 10 倍，系统端到端吞吐能否达到 50 张/秒（对应单张平均间隔 $\le 20$ ms）？请用 Amdahl 定律定量论证。</li>
+<li>按照 Chow 最优拒识准则，系统应选择 $\tau_1$ 还是 $\tau_2$？</li>
+</ol>
+<p><strong>解答与推导</strong>：</p>
+<ol>
+<li><strong>Amdahl 定律核算</strong>：
+<ul>
+<li>未加速周边阶段总耗时：$22 + 4 = 26\text{ ms}$（占比 $1 - p = 26/40 = 65\%$）。</li>
+<li>神经网络提速 10 倍后降至 $14 / 10 = 1.4\text{ ms}$。</li>
+<li>端到端新耗时为 $26 + 1.4 = \mathbf{27.4\text{ ms}}$（总加速比仅 $40 / 27.4 = 1.46\times$），哪怕把模型加速到无限快（0 ms），串行延迟地板仍高达 26 ms。在非流水线重叠执行下无法达到 20 ms 目标；若要达标，必须将优化重心转向 <strong>CPU 字符分割并行化/GPU 卸载</strong> 或 <strong>多阶段流水线重叠（使最慢单阶段 $\le 20$ ms）</strong>。
+<strong>2. Chow 期望成本对比</strong>（先将 $e_{\text{acc}}$ 折算为全量占比 $r_{\text{error}} = (1 - r_{\text{manual}})e_{\text{acc}}$）：</li>
+</ul>
+</li>
+</ol>
+<ul>
+<li><strong>工作点 $\tau_1$</strong>：$r_{\text{error}}(\tau_1) = 0.95 \times 0.02 = 0.019$，单位期望总成本为：</li>
+</ul>
+<p>\[
+\mathbb{E}[\text{Cost}(\tau_1)] = 0.05 \times 0.10 + 0.019 \times 50.00 = 0.005 + 0.950 = \mathbf{\$0.955/\text{张}}
+\]</p>
+<ul>
+<li><strong>工作点 $\tau_2$</strong>：$r_{\text{error}}(\tau_2) = 0.85 \times 0.004 = 0.0034$，单位期望总成本为：</li>
+</ul>
+<p>\[
+\mathbb{E}[\text{Cost}(\tau_2)] = 0.15 \times 0.10 + 0.0034 \times 50.00 = 0.015 + 0.170 = \mathbf{\$0.185/\text{张}}
+\]</p>
+<ul>
+<li><strong>结论</strong>：尽管 $\tau_2$ 的人工复核量是 $\tau_1$ 的 3 倍，但由于支票误判代价高达人工复核的 500 倍，选择 $\tau_2$ 可使单张综合期望成本暴降 <strong>80.6%</strong>！前提是人工复核团队的并发产能足以消化 15% 的拒识流量。</li>
+</ul>
+</div></details>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol1-04-data-engineering/"><span class="pager-dir">← 上一章 (V1·C4)</span><span class="pager-title">数据工程与流水线</span></a>
+        <a class="pager-card next" href="../vol1-06-nn-architectures/"><span class="pager-dir">下一章 (V1·C6) →</span><span class="pager-title">网络架构系统剖析</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#1-从控制流到算术硅片契约与五阶段-iron-law-账本">1. 从控制流到算术：硅片契约与五阶段 Iron Law 账本</a></li><li class="toc-h2"><a href="#2-范式演进的物理账本为何运算量飙升-1100-倍">2. 范式演进的物理账本：为何运算量飙升 1,100 倍</a></li><li class="toc-h2"><a href="#3-计算原语微架构激活函数晶体管税拓扑与宽深标度律">3. 计算原语微架构：激活函数晶体管税、拓扑与宽深标度律</a></li><li class="toc-h3"><a href="#31-单个神经元到硬件脉动矩阵阵列">3.1 单个神经元到硬件脉动/矩阵阵列</a></li><li class="toc-h3"><a href="#32-激活函数的数学梯度与硬件晶体管税">3.2 激活函数的数学梯度与硬件“晶体管税”</a></li><li class="toc-h3"><a href="#33-深度-vs-宽度的标度律推导">3.3 深度 vs 宽度的标度律推导</a></li><li class="toc-h2"><a href="#4-算术强度推导与-roofline-性能建模">4. 算术强度推导与 Roofline 性能建模</a></li><li class="toc-h3"><a href="#41-通用-gemm-与逐元素算子的算术强度精确推导">4.1 通用 GEMM 与逐元素算子的算术强度精确推导</a></li><li class="toc-h3"><a href="#42-mnist-网络在-roofline-上的精确落点">4.2 MNIST 网络在 Roofline 上的精确落点</a></li><li class="toc-h2"><a href="#5-损失动力学与数值稳定性边界">5. 损失动力学与数值稳定性边界</a></li><li class="toc-h3"><a href="#51-融合-softmax-交叉熵的稳定性与梯度推导">5.1 融合 Softmax + 交叉熵的稳定性与梯度推导</a></li><li class="toc-h3"><a href="#52-浮点格式动态范围与梯度生存底线">5.2 浮点格式动态范围与梯度生存底线</a></li><li class="toc-h2"><a href="#6-反向传播矩阵微积分与训练显存动力学">6. 反向传播矩阵微积分与训练显存动力学</a></li><li class="toc-h3"><a href="#61-反向四方程与3-倍算力法则的精确边界">6.1 反向四方程与“3 倍算力法则”的精确边界</a></li><li class="toc-h3"><a href="#62-训练显存四项式与峰值迁移临界批大小-b">6.2 训练显存四项式与峰值迁移临界批大小 $B^*$</a></li><li class="toc-h3"><a href="#63-跨越存储层级的工程相变">6.3 跨越存储层级的工程相变</a></li><li class="toc-h2"><a href="#7-epoch-耗时与能耗审计当固定开销-ltextlat-让-h100-败给-cpu">7. Epoch 耗时与能耗审计：当固定开销 $L_{\text{lat}}$ 让 H100 败给 CPU</a></li><li class="toc-h2"><a href="#8-推理流水线优化与端到端生产系统">8. 推理流水线优化与端到端生产系统</a></li><li class="toc-h3"><a href="#81-滚动双缓冲显存下界与推理优化杠杆">8.1 滚动双缓冲显存下界与推理优化杠杆</a></li><li class="toc-h3"><a href="#82-周边流水线-amdahl-定律与-usps-生产实战">8.2 周边流水线 Amdahl 定律与 USPS 生产实战</a></li><li class="toc-h3"><a href="#83-chow1970最优拒识阈值的工程决策模型">8.3 Chow（1970）最优拒识阈值的工程决策模型</a></li><li class="toc-h2"><a href="#9-dam-三轴耦合与常见系统反模式速查">9. D·A·M 三轴耦合与常见系统反模式速查</a></li><li class="toc-h2"><a href="#10-自测推导与架构思考题">10. 自测推导与架构思考题</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../../assets/app.js"></script>
+  <script src="../../assets/widgets.js"></script>
+</body>
+</html>

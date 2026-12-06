@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol I · 第 12 章：基准测试方法论、MLPerf 与性能归因 · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="吞吐 vs 尾延迟（P99）、Roofline 剖析、统计显著性与常见评测陷阱" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="../guide/vol1-12-benchmarking/" class="">交互精学版</a>
+        <a href="./" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link active" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V1·C12 · 完整译文版</div>
+        <h1 class="chapter-title">Vol I · 第 12 章：基准测试方法论、MLPerf 与性能归因</h1>
+        <p class="chapter-subtitle">吞吐 vs 尾延迟（P99）、Roofline 剖析、统计显著性与常见评测陷阱</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../guide/vol1-12-benchmarking/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../assets/images/vol1-12-benchmarking/cover_benchmarking_blueprint_labeled.webp" alt="基准测试章节架构蓝图：数据、算法与机器（D·A·M）协同设计的实证检验全栈视图" loading="lazy" /><figcaption>基准测试章节架构蓝图：数据、算法与机器（D·A·M）协同设计的实证检验全栈视图</figcaption></figure>
+<h2 id="本章导言与学习目标">本章导言与学习目标</h2>
+<p><em>当硬件、模型、数据与部署环境彼此深度耦合时，如何对机器学习系统进行公平的横向对比？</em></p>
+<p>每一项优化主张最终都必须接受具有部署代表性的真实条件的检验，而许多主张都经不起这一考验。单点工程决策通常只针对某一个维度（延迟、精度、吞吐量或能耗），但机器学习系统是所有维度共同作用的乘积：经过剪枝的模型在某款加速器上可能运行更快，但在另一款加速器上反而变慢；增大批处理规模（Batch Size）能够提升加速器利用率，却可能以违背延迟目标为代价。同理，某款边缘设备在宣传中可能标榜极高的峰值吞吐量，但在持续负载下短短数分钟内，热节流（Thermal Throttling）就会将其性能大幅拉低；在预热充分、空载机器和合成输入上测得的加速比，一旦遭遇真实流量、冷缓存以及并行的竞争任务，往往会缩水甚至反转。真正的挑战不在于某个局部指标是否提升，而在于<strong>组合后的完整系统在真正关乎业务的条件之下是否整体变好</strong>。</p>
+<p>基准测试（Benchmarking）使这类比较走向系统化而非轶事化。它要求明确定义测什么、在什么粒度上测（单个算子核、完整模型，还是端到端流水线），以及在何种条件下测（批大小、输入分布、热状态、并发负载）。缺乏这种结构化约束，团队就会把从未在同一前提下测得的数字拿来直接对比，电子表格中看似合理的决策在生产负载下便会轰然倒塌。基于此类失真数据来选型硬件、模型或部署配置，可能让组织投入数百万美元采购基础设施，最终却只获得预期容量的一小部分。基准测试负责验证每一项优化，让性能主张直面实证证据，并量化“纸面承诺”与“实际交付”之间的落差。从 <strong>D·A·M（Data·Algorithm·Machine，数据·算法·机器）</strong> 视角看，基准测试对协同设计进行问责：它揭示数据、算法与机器究竟是有机匹配，还是仅仅被机械拼装在一起。</p>
+<div class="callout"><p><strong>学习目标</strong></p>
+<p>读完本章后，你应当能够：</p>
+<ul>
+<li>阐释<strong>基准—生产鸿沟（Benchmark–Production Gap）</strong>，并将基准测试理解为检验优化主张是否在代表性条件下成立的 D·A·M 验证手段；</li>
+<li>设计完整的基准测试规范，通过固定任务、数据、模型、指标、测试框架（Harness）与运行规则，将模糊的性能主张转化为可执行的实证检验；</li>
+<li>根据待验证的工程决策选择微粒度（Micro）、宏粒度（Macro）或端到端（End-to-End）测试边界，并将 Roofline 理论预测与实测结果进行比对归因；</li>
+<li>依据标准化运行规则、达标时间（Time to Quality）、吞吐量与延迟百分位数，系统比较训练基准测试与推理基准测试；</li>
+<li>在边界一致、窗口对齐与占空比明确的前提下，正确测量单次推理能耗与平均功耗；</li>
+<li>运用重复实验、配对检验与置信区间判定实测差异是否显著高于噪声，并解释为何有限测试集只能提供统计证据而永远无法构成完备证明（<strong>验证鸿沟 / Verification Gap</strong>）；</li>
+<li>借助置信度校准（Confidence Calibration）、鲁棒性、代表性与切片级（Slice-Level）指标评估模型与数据质量，并诊断由数据漂移、热节流与动态负载引发的基准—生产鸿沟。</li>
+</ul>
+</div>
+<h2 id="基准测试与生产环境之间的鸿沟">基准测试与生产环境之间的鸿沟</h2>
+<p>一个量化到 INT8 的模型，在合成负载下可能跑出可观的加速比，但面对输入尺寸多变、请求并发到达的真实生产流量时，加速效果却可能荡然无存。一个经过剪枝的模型，在标准测试集上或许能保住精度，却在基准测试从未覆盖的边缘样本（Edge Cases）上频频失效。每一条关于速度、体积或能耗的工程主张，本质上都是<strong>在特定条件下测出来的数字</strong>：是在预热后的加速器还是冷启动设备上测的？批大小是 256 还是 1？输入是精心策展的测试图像，还是摄像头在夜间拍回的原始画面？<strong>基准—生产鸿沟（Benchmark–Production Gap）</strong>是指机器学习系统在测试所固定的受控条件下的表现，与它在真实部署环境中所遭遇条件下的表现之间的差异。基准测试正是一门在上线买单前提前度量这一鸿沟、并通过让测量条件逼近部署条件来收窄该鸿沟的工程学科。</p>
+<p>上一章硬件加速以理论预测收尾：Roofline 模型将 ResNet-50 的各层算子映射到加速器的算力与带宽天花板上；在 INT8 精度下，翻倍的拐点算术强度（Ridge Point，即算力上限与带宽上限的交点）把原本算力受限的部分卷积层推离了算力顶棚。再往前，模型压缩章节产出了体积仅为 FP32 四分之一的 INT8 模型文件，而数据筛选章节展示了用更少样本达到目标精度的路径。这些都是孤立阶段给出的亮眼局部数字，一旦它们在同一台真实机器、真实负载下共同运转，各阶段就会发生剧烈交互。基准测试负责检验哪些局部增益能够存活下来。它之所以位于模型服务与运维（MLOps）之前，是因为后续从采购多少张加速卡到何时触发模型回滚的所有决策，都必须建立在本章确立的测量方法论之上。</p>
+<div class="callout"><p><strong>定义：机器学习基准测试（Machine Learning Benchmarking）</strong></p>
+<p><strong>机器学习基准测试</strong>是在明确指定的条件下对 ML 工作负载开展实证测量，用以将关于组件、模型或端到端系统的性能主张置于代表性证据（而非单纯的峰值规格参数）的检验之下。</p>
+<ol>
+<li><strong>核心意义</strong>：峰值规格与持续实测性能之间的落差可能极为悬殊。NVIDIA H100 的稠密 FP16 峰值算力高达 989 TFLOP/s，然而在 MLPerf Training v3.1 中，NVIDIA 的 64 卡 H100 系统训练 ResNet-50 时，单卡吞吐约 5,000 images/s，仅对应约 123 TFLOP/s 的有效模型算力——即<strong>模型浮点算力利用率（MFU，Model FLOPs Utilization，实测模型 FLOP/s 除以硬件峰值 FLOP/s）</strong>仅约 12.4%。算子未跑满峰值、显存搬运开销以及等待数据输入或跨卡同步，都会拉低这一比例；必须借助单步性能剖析（Step Profile）才能定位排查方向。</li>
+<li><strong>粒度区分</strong>：ML 基准测试跨越多个作用范围。微基准测试隔离矩阵乘法等基础算子；模型级基准测试评估完整的训练或推理负载；端到端基准测试则将周边环节（数据加载、预处理、优化器、检查点 I/O 或在线服务基础设施）一并纳入。测试范围必须与所验证的工程主张严格匹配。</li>
+<li><strong>常见陷阱</strong>：许多人误以为基准分数是恒定的参照标尺。由于工作负载（新模型架构）与硬件（新一代 GPU）都在持续演化，旧版本中的领先成绩在新版本中往往沦为基线。因此，跨年份的性能对比只有在基准版本保持一致时才具备意义。</li>
+</ol>
+</div>
+<p>第 1 章建立的<strong>机器学习系统铁律（Iron Law）</strong>根据数据搬运量、总运算量与硬件有效利用率 $\eta_{\text{hw}}$ 来预测工作负载的理论耗时，而基准测试则测量它实际花费了多长时间。计算机体系结构专家常打趣说：“峰值性能就是厂商向你保证系统绝不会超过的速率。”理论预测假设了标称峰值与理想效率，实测结果则记录了工作负载真实运行时的物理条件，从而把“基准—生产鸿沟”具象化为可量化的“利用率鸿沟”。对于带宽受限（Bandwidth-Bound）的负载，这一鸿沟直接源自<strong>内存墙（Memory Wall）</strong>——无论算术逻辑单元多快，标称 FLOP/s 的绝大部分都遥不可及。即便是卷积计算密集的 ResNet-50，完整训练过程在单张 H100 上也只能维持约 12.4% 的峰值算力。因此，MLPerf 等标准化套件强制要求系统运行指定的参考模型与数据集，在有据可查的工作点上测量持续性能，而非简单引用一纸通用峰值参数。</p>
+<p>ML 基准测试沿三个相互依存的维度展开，分别对应部署系统的三大核心要素：</p>
+<ul>
+<li><strong>系统基准测试（System Benchmarking）</strong>：检验硬件与运行时在真实负载下是否兑现了性能承诺，还是被显存带宽饱和与软件派发开销侵蚀殆尽；</li>
+<li><strong>模型基准测试（Model Benchmarking）</strong>：检验压缩等优化手段是否在完整输入分布上保住了模型质量，而非仅仅在精选测试集上过关；</li>
+<li><strong>数据基准测试（Data Benchmarking）</strong>：检验模型能否泛化到充满噪声、偏差与分布偏移（Distributional Shift）的真实世界数据中。</li>
+</ul>
+<p>每个维度都能独立暴露出其他维度看不见的隐患；同时通过三维检验的系统，其上线可靠性远超单一维度评估。本章将大部分篇幅分配给系统基准测试，因为它的测量方法论（基准如何构建、粒度如何选取、标准套件如何规范，以及训练、推理与功耗如何精准测量）同样塑造着模型与数据的评测范式。</p>
+<p>贯穿本章的三个<strong>灯塔工作负载（Lighthouse Workloads）</strong>各具典型的资源受限特征，并直接承接前几章遗留的优化主张：</p>
+<ol>
+<li><strong>ResNet-50</strong>（算力受限型灯塔）：承载测量构建与训练基准测试部分。它是 MLPerf Training 的经典参考负载，具有公开的质量门槛（ImageNet Top-1 准确率 75.9%）与公开单卡吞吐数据；其 INT8 特征也正是前两章量化建模与 Roofline 放置的对象。</li>
+<li><strong>MobileNetV2</strong>（边缘部署延迟型灯塔）：承载推理与边缘部署部分。其单图计算量远低于 ResNet-50，但在高效工作区仍偏算力受限。本章以一个由典型器件组装而成的说明性边缘场景——<strong>野生动物红外触发相机（Camera Trap）</strong>——贯穿全篇：板载低功耗主控 CPU 搭配外挂 INT8 加速器，必须在电池供电与帧截止时间（Deadline）约束下完成每帧图像分类。</li>
+<li><strong>关键词唤醒（KWS，DS-CNN）</strong>（功耗受限型灯塔）：承载功耗与能效测量部分。核心问题不再是推理有多快，而是一个全天候监听的唤醒词检测器在电池上能坚持多久。</li>
+</ol>
+<p>下表汇总了三大灯塔工作负载的运算量与字节规模，为后续每一项实测数据提供核算基准。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">工作负载</th>
+<th style="text-align:center">参数量</th>
+<th style="text-align:center">前向计算量</th>
+<th style="text-align:center">FP32 权重体积</th>
+<th style="text-align:center">INT8 权重体积</th>
+<th style="text-align:center">混合精度训练状态（16 B/参数）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>ResNet-50</strong></td>
+<td style="text-align:center">25.6M</td>
+<td style="text-align:center">8.2 GFLOP</td>
+<td style="text-align:center">102.2 MB</td>
+<td style="text-align:center">25.6 MB</td>
+<td style="text-align:center">408.9 MB</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MobileNetV2</strong></td>
+<td style="text-align:center">3.5M</td>
+<td style="text-align:center">600 MFLOP</td>
+<td style="text-align:center">14 MB</td>
+<td style="text-align:center">3.5 MB</td>
+<td style="text-align:center">56.1 MB</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>KWS (DS-CNN)</strong></td>
+<td style="text-align:center">200K</td>
+<td style="text-align:center">20 MFLOP</td>
+<td style="text-align:center">800 KB</td>
+<td style="text-align:center">200 KB</td>
+<td style="text-align:center">3.2 MB</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：灯塔工作负载的运算量与存储足迹（不含激活值与运行时缓冲区）。</em></p>
+<p>从表中即可看出本章上下半场的自然分野：ResNet-50 单图运算量是 MobileNetV2 的 13.7 倍，因此训练基准聚焦于加速器能否维持高算力输出；MobileNetV2 的 INT8 权重仅占数兆字节，因此部署基准聚焦于单块边缘开发板上的端到端延迟、持续热状态与系统能耗。</p>
+<p>三条指导原则贯穿全章的检验过程：</p>
+<ol>
+<li><strong>基准测试只是代理指标，而非绝对真理</strong>：在 SPEC CPU 等传统计算基准中，正确性是刚性的功能规约（排序程序要么排对，要么失败）；而 ML 基准是在有限静态数据集（如 ImageNet）上定义的软性经验代理，真实世界却在持续演化。同时，任何基准都会固化特定运行条件：一次性提供全部输入时的离线吞吐（MLPerf 中的 Offline 模式）与在尾延迟约束下处理随机到达请求时的每秒查询数（QPS，Server 模式）往往相差悬殊。一味迎合基准实质上是一种过拟合，核心追问永远是“这个基准没测什么”。</li>
+<li><strong>古德哈特定律（Goodhart's Law）支配着榜单排名</strong><button type="button" class="fn-ref" id="fnref-1" data-fn="1">[1]</button><span class="fn-inline" id="fn-inline-1" hidden><strong>[注 1]</strong> <strong>古德哈特定律（Goodhart's Law）</strong>：最早源于 Charles Goodhart（1975/1984）对英国央行货币政策的观察，后由 Marilyn Strathern（1997）概括为“当一项衡量指标成为优化目标时，它就不再是一个好的衡量指标”。在 ML 领域这一失效模式反复重演：BLEU 奖励表面 n-gram 重合，ImageNet 奖励固定视觉分布上的过拟合，榜单竞赛则诱发针对测试集的定向调优。</span>：“当一项衡量指标成为优化目标时，它就不再是一个好的衡量指标。”唯榜单是从的团队往往造出测试拿高分、上线就翻车的系统——针对榜单的专项优化常常损害鲁棒性、置信度校准与真实效率。</li>
+<li><strong>端到端指标优于单组件指标</strong>：任何局部组件的加速都会被未被触及的流水线阶段所稀释，其衰减规律严格遵循<strong>阿姆达尔定律（Amdahl's Law）</strong>，后文将在视觉流水线上进行定量拆解。</li>
+</ol>
+<p>此外，三个高频术语将反复出现：<strong>服务级别目标（SLO，Service-Level Objective）</strong>是线上服务对某项可测指标承诺达成的目标（例如 99% 的请求在规定时间内返回）；<strong>服务级别协议（SLA，Service-Level Agreement）</strong>则是建立在 SLO 之上的商业契约，并明确违约后果；<strong>第 99 百分位延迟（p99）</strong>是 99% 的请求都能满足或优于的响应时间阈值，它刻画的是最慢的 1% 请求的体验，而非典型请求的平均表现。</p>
+<p>下表给出了本章的知识地图，展示每一节如何把一条优化主张转化为具体测量，并明确其粒度、单位及所要防范的陷阱。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">章节</th>
+<th style="text-align:left">待检验的性能主张</th>
+<th style="text-align:left">测量内容</th>
+<th style="text-align:left">测试粒度</th>
+<th style="text-align:left">计量单位</th>
+<th style="text-align:left">防范的核心陷阱</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>基准测试工程构建</strong></td>
+<td style="text-align:left">ResNet-50 的 INT8 比 FP32 更快</td>
+<td style="text-align:left">将主张细化为任务、数据、模型、指标、框架与运行规则</td>
+<td style="text-align:left">由主张决定</td>
+<td style="text-align:left">按指标声明</td>
+<td style="text-align:left">脱离测量条件孤立汇报数字</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>基准测试粒度</strong></td>
+<td style="text-align:left">单算子加速能带来请求端到端提速</td>
+<td style="text-align:left">算子、模型与完整请求路径耗时；Roofline 预测与实测对比</td>
+<td style="text-align:left">微 / 宏 / 端到端</td>
+<td style="text-align:left">s, FLOP/s, B/s</td>
+<td style="text-align:left">未加速阶段稀释局部加速比</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>标准化基准套件</strong></td>
+<td style="text-align:left">两家硬件厂商的成绩具备可比性</td>
+<td style="text-align:left">共享组别、执行场景与运行规则下的参考负载</td>
+<td style="text-align:left">模型与系统级</td>
+<td style="text-align:left">达标时间, QPS</td>
+<td style="text-align:left">厂商各自挑选最有利的运行条件</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>训练基准测试</strong></td>
+<td style="text-align:left">增加加速卡数量能按比例缩短训练时间</td>
+<td style="text-align:left">达标时间、吞吐量、扩展效率、MFU</td>
+<td style="text-align:left">单机 1–8 卡模型级</td>
+<td style="text-align:left">s, images/s, %</td>
+<td style="text-align:left">高吞吐却永远无法达到目标精度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>推理基准测试</strong></td>
+<td style="text-align:left">MobileNetV2 在开发板上满足帧截止时间</td>
+<td style="text-align:left">延迟百分位数、吞吐量、内存足迹、冷启动</td>
+<td style="text-align:left">单板端到端</td>
+<td style="text-align:left">ms (p50/p99), FPS, B</td>
+<td style="text-align:left">均值掩盖长尾；短时突发掩盖热节流</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>功耗与能效测量</strong></td>
+<td style="text-align:left">边缘设备在电池供电下满足续航目标</td>
+<td style="text-align:left">对齐窗口内的总能耗；跨占空比的平均功耗</td>
+<td style="text-align:left">设备或系统边界</td>
+<td style="text-align:left">J/inf, W</td>
+<td style="text-align:left">引用芯片实际无法维持的峰值能效点</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>基准测试最佳实践</strong></td>
+<td style="text-align:left">实测性能提升是真实收益而非噪声</td>
+<td style="text-align:left">重复实验、配对检验、置信区间</td>
+<td style="text-align:left">任意粒度</td>
+<td style="text-align:left">区间估计</td>
+<td style="text-align:left">把落在抽样噪声内的 1 个百分点当真</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型与数据评测</strong></td>
+<td style="text-align:left">压缩后的模型在真实部署数据上依然可靠</td>
+<td style="text-align:left">置信度校准、子群切片、覆盖率、标注质量与分布偏移</td>
+<td style="text-align:left">模型与数据集级</td>
+<td style="text-align:left">ECE, 分切片准确率</td>
+<td style="text-align:left">总体准确率掩盖校准崩溃与子群退化</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：本章知识地图——将各类优化主张转化为可检验、可防坑的实证测量。</em></p>
+<p>知道“测什么”只是成功了一半。若方法有误——选错工作负载、设置偏颇基线或遗漏关键控制变量——测出的数字即便精确到小数点后多位，依然会误导工程决策。计算基准测试的历史<button type="button" class="fn-ref" id="fnref-2" data-fn="2">[2]</button><span class="fn-inline" id="fn-inline-2" hidden><strong>[注 2]</strong> <strong>Benchmark（基准）词源</strong>：源自测绘学，原指刻在岩石上的水平基准标记，用于提供固定的海拔高程参照。20 世纪 70 年代该词引入计算机领域。这一隐喻蕴含深刻的系统启示：正如脱离校准基准点的高程读数毫无意义，脱离受控负载、热状态与精度设定的 ML 吞吐数字同样毫无价值。</span>充满了“指标本身没毛病、方法论却漏洞百出”的教训——从被编译器轻易作弊的 Whetstone 分数，到完全无法预测持续负载的瞬时吞吐宣传。抵御这些失效的唯一防线，就是严谨的<strong>基准测试工程构建</strong>。</p>
+<h2 id="基准测试工程构建benchmark-carpentry">基准测试工程构建（Benchmark Carpentry）</h2>
+<p>“ResNet-50 在 INT8 下比 FP32 更快”这一主张，结果完全可能发生逆转——取决于计时是从磁盘上的 JPEG 文件开始，还是从已经驻留显存的预处理张量开始；也取决于量化后的权重是否让准确率跌破质量底线。<strong>基准测试工程构建（Benchmark Carpentry）</strong>是一门打造“精准测量其所宣称主张”的基准测试的工程技艺。它通过锁定任务、数据、模型、指标、测试框架（Harness）、系统规格与运行规则，确保基准输出的数字回答且仅回答当前的工程问题。这组固化选项共同构成基准规约（Benchmark Specification），并与 D·A·M 分类法一一对应：问题定义锁定输入表示（Data），数据集与任务目标界定可行模型集合（Algorithm，模型必须先达到质量门槛，速度才有意义），目标硬件的内存、能耗包络与截止时间则约束执行方式（Machine）。</p>
+<p>评估 ML 系统必须将<strong>统计任务指标</strong>与<strong>物理效率指标</strong>紧密耦合。量化与剪枝虽能削减参数体积与访存流量，但改变了数值表示，可能损害任务精度。只记延迟不记精度的基准会奖励产出垃圾结果的激进近似；反之，只报精度不报延迟和内存则掩盖了系统是否满足物理部署约束。测试框架与运行规则提供可复现的实验控制：受控稳态实验可启用预热、锁频和页锁定主机内存（Pinned Memory）以纯粹隔离执行差异；而面向部署的基准则应保留真实的动态电压频率调节（DVFS）策略、冷启动与竞争负载，并如实记录其影响。下面我们以“ResNet-50 INT8 提速”主张为主线，逐一构建基准的各个组件，并最终通过 MLPerf Tiny 异常检测基准呈现全部组件协同定型的完整范例。</p>
+<h3 id="将性能主张转化为可执行测试">将性能主张转化为可执行测试</h3>
+<p>所有基准都始于一条主张。前几章遗留的主张——“ResNet-50 在 INT8 下比 FP32 更快且精度损失可接受”——尚不具备可测试性，因为它既未指明输入输出边界，也未限定“更快”必须成立的运行条件。界定清晰边界是基准构建的第一步。完整的<strong>问题定义（Problem Definition）</strong>包含三项规约：</p>
+<ol>
+<li><strong>输入规约（Input Specification）</strong>：固定张量维度、批处理策略、数值类型（如 FP16/INT8）及输入到达速率。对于 ResNet-50（$224 \times 224$ RGB 图像输入，1,000 类 ImageNet 标签输出），输入规约决定了计时究竟从磁盘 JPEG 解码起算，还是从显存就绪张量起算——这一边界选择对耗时的影响往往超过精度切换本身。</li>
+<li><strong>输出规约（Output Specification）</strong>：界定计算的终止边界。许多基准只对加速器前向推理计时，却刻意忽略了将原始张量（Logits）转为业务可用决策所需的 CPU 后处理（阈值化、归约核等），引入严重的测量偏差。严谨的输出规约必须明确交付的是原始 Logits、中间嵌入还是最终类别标签。</li>
+<li><strong>性能规约（Performance Specification）</strong>：定义判定优化是否可行的运行包络。它必须将质量底线（如 MLPerf Training 要求的 75.9% Top-1，或 INT8 部署允许相对 FP32 至多下降 1 个百分点）与物理执行限制（尾延迟上限、匹配到达率的持续吞吐、留足激活缓冲区的常驻内存足迹）强制绑定。</li>
+</ol>
+<p>同样的边界纪律也适用于边缘开发板的部署验证。</p>
+<div class="callout"><p><strong>灯塔案例：MobileNetV2 部署验证</strong></p>
+<p>MobileNetV2 在 v1 的深度可分离卷积基础上引入倒残差（Inverted Residuals）与线性瓶颈（Linear Bottlenecks），在相近参数量下提升了特征表达能力。压缩能缩小权重体积，外挂加速器能削减推理耗时，但唯有基准测试能确认这些增益在完整部署流水线上是否依然存在：</p>
+<ol>
+<li><strong>模型压缩</strong>：INT8 量化将本例中 MobileNetV2 权重从 14 MB 压缩至 3.5 MB（4× 压缩比）；</li>
+<li><strong>硬件加速</strong>：在说明性边缘开发板场景下，外挂 INT8 加速器单次推理耗时 2 ms，而板载主控 CPU 需 15 ms；</li>
+<li><strong>基准验证</strong>：必须将加速器耗时与预处理及总线传输开销拆解隔离，确认 INT8 量化在暗光等极端场景下未丢失精度，并在相机真实抓拍帧而非精选 ImageNet 测试图上验证持续吞吐。</li>
+</ol>
+</div>
+<h3 id="任务与标准化数据集">任务与标准化数据集</h3>
+<p>即便把 ResNet-50 的质量底线定在 75.9% Top-1，若不锁定评估数据集，这一门槛依然形同虚设——否则某团队只需在私有的“清晰白天照片子集”上测试 INT8 模型即可宣称“零精度损失”，而在全部 50,000 张 ImageNet 验证集上测试的团队却会发现显著退化。标准化数据集为所有竞争方案施加完全一致的评测条件，杜绝挑拣有利切片的作弊空间。计算机视觉领域以 ImageNet、COCO 和 CIFAR-10 为基准；自然语言处理领域则有 SQuAD<button type="button" class="fn-ref" id="fnref-3" data-fn="3">[3]</button><span class="fn-inline" id="fn-inline-3" hidden><strong>[注 3]</strong> <strong>SQuAD（斯坦福问答数据集）</strong>：2016 年发布，包含超 10 万条维基百科问答对。2018 年 AI 在 SQuAD 1.1 上超越 91.2% F1 的人类基线，但这一“超人”表现暴露了评测陷阱：抽取式文本片段问答远比开放式问答容易，夸大了模型相对生产 NLP 系统的真实能力。</span>、GLUE<button type="button" class="fn-ref" id="fnref-4" data-fn="4">[4]</button><span class="fn-inline" id="fn-inline-4" hidden><strong>[注 4]</strong> <strong>GLUE（通用语言理解评估基准）</strong>：2018 年推出，但很快被 BERT 等模型刷至饱和。正如古德哈特定律预言，当 GLUE 成为打榜目标后，其区分度迅速丧失，迫使社区转向 SuperGLUE 与 BIG-bench。</span>与 WikiText。</p>
+<p>然而，即便是标准化数据集，也常常是基准与部署现实脱节的第一个缺口：ImageNet 验证集由构图居中、光线良好的精选照片组成，与野外相机在黄昏拍回的图像相去甚远。基准数据集既要具备暴露部署失效的代表性，又要保持足以拉开模型差距的区分难度。</p>
+<h3 id="模型与评测指标体系">模型与评测指标体系</h3>
+<p>即使共用同一份 ImageNet 验证集，如果一方修改了层宽度或更换了推理运行时，另一方只更换了加速器，两者的 ResNet-50 成绩依然不可比。在系统基准测试中，<strong>模型定义了执行负载</strong>：它的计算图决定了算术强度、内存足迹与通信拓扑。评估架构改进时，必须锁定运行时与硬件；评估硬件或执行引擎时，则必须锁定代表性参考模型图（如视觉领域的 ResNet-50，以及自然语言处理领域的 BERT-Large<button type="button" class="fn-ref" id="fnref-5" data-fn="5">[5]</button><span class="fn-inline" id="fn-inline-5" hidden><strong>[注 5]</strong> <strong>BERT-Large（3.4 亿参数）</strong>：MLPerf Inference 的经典 NLP 基准模型，其多头自注意力与稠密前馈块同时压测计算受限的矩阵乘法与带宽受限的归约算子。即便锁定模型与质量目标，其延迟仍强依赖于序列长度、批处理与具体实现。</span>）。</p>
+<p>更重要的是，基线规约不能止步于数学计算图。同一架构在不同框架或运行时上的表现可能天差地别：算子融合策略（例如将归一化与激活直接融进矩阵乘法核内，避免中间结果写回 HBM 再读出）、内核启动开销（Kernel Launch Overhead）以及内存分配器行为的差异，往往超过架构微调带来的影响。因此，隔离硬件的测试必须同时控制运行时实现；而比较运行时则必须把双方软件栈完整建档。</p>
+<p>模型与运行时锁定后，还需明确工作体制（训练 vs 推理）及精度配置（FP32/BF16 到 INT8/FP8），并选定恰当的<strong>评测指标</strong><button type="button" class="fn-ref" id="fnref-6" data-fn="6">[6]</button><span class="fn-inline" id="fn-inline-6" hidden><strong>[注 6]</strong> <strong>指标（Metric）的数学辨析</strong>：数学上的度量须满足三角不等式等严格公理；ML 领域借用该词泛指 BLEU、困惑度等打分规则。一旦评测协议、数据切片或权重改变，榜单排名就可能发生倒挂，因此选择指标本身就是塑造“谁胜出”的工程决策。</span>。下表按失效模式与适用场景梳理了 ML 基准评测指标分类体系。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">指标类别</th>
+<th style="text-align:left">具体指标</th>
+<th style="text-align:left">单位</th>
+<th style="text-align:left">主要适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>精度（Accuracy）</strong></td>
+<td style="text-align:left">Top-1 / Top-5 准确率</td>
+<td style="text-align:left">百分比（%）</td>
+<td style="text-align:left">图像与文本分类</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">mAP（平均精度均值）</td>
+<td style="text-align:left">0–1 分值</td>
+<td style="text-align:left">目标检测</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">BLEU / ROUGE</td>
+<td style="text-align:left">0–100 分值</td>
+<td style="text-align:left">文本生成与机器翻译</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">困惑度（Perplexity）</td>
+<td style="text-align:left">分值（越低越好）</td>
+<td style="text-align:left">语言建模</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>吞吐量（Throughput）</strong></td>
+<td style="text-align:left">样本吞吐率</td>
+<td style="text-align:left">Samples/s</td>
+<td style="text-align:left">离线批处理推理</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">Token 吞吐率</td>
+<td style="text-align:left">tokens/s</td>
+<td style="text-align:left">大语言模型（LLM）推理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>训练（Training）</strong></td>
+<td style="text-align:left">达标训练时间（Time to Quality）</td>
+<td style="text-align:left">小时 / 天</td>
+<td style="text-align:left">训练系统基准</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>延迟（Latency）</strong></td>
+<td style="text-align:left">p50 中位延迟</td>
+<td style="text-align:left">毫秒（ms）</td>
+<td style="text-align:left">典型响应时间</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">p99 尾延迟</td>
+<td style="text-align:left">毫秒（ms）</td>
+<td style="text-align:left">服务级别目标（SLO）保障</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">首字延迟（TTFT）</td>
+<td style="text-align:left">毫秒（ms）</td>
+<td style="text-align:left">LLM 交互响应速度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>效率（Efficiency）</strong></td>
+<td style="text-align:left">能效吞吐比</td>
+<td style="text-align:left">Samples/s/W</td>
+<td style="text-align:left">系统能源效率</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">算力精度效率</td>
+<td style="text-align:left">%/PFLOP</td>
+<td style="text-align:left">算法计算效率</td>
+</tr>
+<tr>
+<td style="text-align:left"></td>
+<td style="text-align:left">单次推理总拥有成本（TCO）</td>
+<td style="text-align:left">美元/次推理</td>
+<td style="text-align:left">商业经济效率</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：ML 基准测试指标分类体系。为部署场景选对指标，往往比将任意单一指标推向极致更为重要。</em></p>
+<p>这些指标直接暴露了硬件边界处的物理权衡：</p>
+<ul>
+<li><strong>吞吐量与延迟的根本冲突</strong>：提升吞吐量需要攒大 Batch 以摊薄访存并喂饱算力单元，但这会迫使先到的请求排队等待凑批，并拉长单批计算时间，从而恶化单请求延迟。</li>
+<li><strong>均值掩盖长尾</strong>：即便在固定 Batch Size 下，排队抖动、内存分配停顿与热节流也会导致耗时分布剧烈右偏。一台均值延迟仅 10 ms 的服务器，其 p99 延迟完全可能飙升至 500 ms 并击穿 SLO。因此基准必须同步汇报分布百分位数（p50、p95、p99）。</li>
+<li><strong>复合指标与原子指标并重</strong>：Samples/s/W 等复合标量便于宏观比较，但掩盖了具体瓶颈所在；必须与延迟分布、吞吐和功耗等原子指标一并汇报。</li>
+<li><strong>任务指标与软件敏感性</strong>：分类不均衡场景需看精确率（Precision）、召回率（Recall）与 F1；连续回归看 MSE/MAE；翻译常用 BLEU<button type="button" class="fn-ref" id="fnref-7" data-fn="7">[7]</button><span class="fn-inline" id="fn-inline-7" hidden><strong>[注 7]</strong> <strong>BLEU（双语评估替补指标）</strong>：IBM 于 2002 年提出，通过带简洁惩罚的修正 n-gram 精确率衡量翻译质量，是 ML 中古德哈特定律的经典案例——过度优化表面词组重合会损害真实语义与流畅度。</span>。此外，微小的运行时差异（如评估阶段 BatchNorm 使用历史滑动统计量还是当前微批统计量、非结合律浮点归约的累加顺序）都足以在微弱分差下翻转榜单排名。</li>
+</ul>
+<h3 id="基准测试框架benchmark-harness">基准测试框架（Benchmark Harness）</h3>
+<p>当主机端（Host CPU）代码发起一次加速器推理或训练步调用时，框架运行时往往只是把指令压入异步工作队列（如 CUDA Stream 或硬件命令缓冲区），随后在微秒级时间内就将控制权返回给 CPU。如果用普通主机计时器简单包裹该函数调用，测得的只是<strong>队列入队（Enqueue）耗时</strong>而非设备真实执行耗时。规避这类测量陷阱正是<strong>基准测试框架（Benchmark Harness）</strong>的核心职责：它负责喂入输入数据、跨越异步主机—加速器边界协调执行、采集时间与功耗轨迹并强制保障可复现性。严谨的测试框架必须插入显式设备同步屏障（如 <code>torch.cuda.synchronize()</code>）或借助片上时间戳事件（如 <code>torch.cuda.Event</code>），确保计时精准覆盖目标设备工作区间。</p>
+<p>下表清晰区分了跨异步边界的三种计时区间及其物理含义：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">计时方式</th>
+<th style="text-align:left">起止边界</th>
+<th style="text-align:left">覆盖内容</th>
+<th style="text-align:left">工程陷阱与适用范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>朴素主机调用计时（Call Timer）</strong></td>
+<td style="text-align:left">主机函数调用前 → 返回时</td>
+<td style="text-align:left">仅主机端入队（Enqueue）开销</td>
+<td style="text-align:left"><strong>严重错误</strong>：在设备计算完成前即已结束计时，大幅低估真实耗时</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>设备事件区间（Device-Event Interval）</strong></td>
+<td style="text-align:left">Stream 内起始 Event → 结束 Event</td>
+<td style="text-align:left">两个事件之间在加速器流上执行的纯设备工作</td>
+<td style="text-align:left">需声明数据拷贝（H2D/D2H）及前置排队工作是否被包裹在事件内</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>同步主机区间（Synchronized Host Interval）</strong></td>
+<td style="text-align:left">前置同步完成 → 入队 + 等待完成屏障</td>
+<td style="text-align:left">主机入队、队列等待与设备执行完毕的全段墙钟时间</td>
+<td style="text-align:left">计时前必须先同步清零此前遗留的异步队列，否则会将上一次未完工作算入本次</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：跨越主机—加速器异步执行边界的三种计时区间对比。</em></p>
+<p>此外，测试框架的流量驱动模式必须与部署目标的到达体制严格一致：</p>
+<ol>
+<li><strong>开环负载生成器（Open-Loop Load Generator）</strong>：面向云端在线服务。按照独立的时间调度表（通常采用泊松分布<button type="button" class="fn-ref" id="fnref-8" data-fn="8">[8]</button><span class="fn-inline" id="fn-inline-8" hidden><strong>[注 8]</strong> <strong>泊松分布（Poisson Distribution）</strong>：以恒定平均到达率 $\lambda_{\text{arr}}$ 刻画独立事件到达，是服务器负载建模的常见基线。但真实 ML 线上流量常呈现突发、相关与时变特性，仅靠泊松到达可能低估尾延迟，需辅以真实 Trace 回放或压力测试。</span>）持续发出请求，完全不受服务器当前响应快慢的影响。这种解耦才能在突发流量压满算力时，真实暴露出队列积压与 p99 尾延迟暴涨。</li>
+<li><strong>闭环客户端与协同遗漏（Coordinated Omission）陷阱</strong>：朴素的压测客户端常采用闭环模式——发一个请求、阻塞等响应返回、再发下一个。假设服务器发生了一次 500 ms 的垃圾回收（GC）停顿或显存重分配卡顿：在开环真实生产环境中，独立用户仍源源不断发来请求，几十个请求在入口队列积压，停顿结束后全部遭遇灾难性尾延迟；而在闭环压测中，客户端在这 500 ms 内乖乖阻塞等待，零请求发出，最终只记录下“1 个慢请求、零队列积压”。闭环客户端通过与服务器响应速度“暗中协同”，在系统最脆弱时人为调低了施加负载（Offered Load），彻底抹除了原本要测量的队列雪崩与 p99 尖峰——这就是臭名昭著的<strong>协同遗漏</strong>。闭环测试仅适用于客户端确实串行阻塞等待的封闭群体；在线服务基准默认必须采用开环负载生成器与同步设备计时。</li>
+<li><strong>离线批处理（Offline Batch Processing）</strong>：完全取消到达时间调度，将海量输入预先常驻内存以压榨最大持续吞吐。</li>
+<li><strong>嵌入式与边缘传感器流</strong>：输入按物理传感器（ADC、图像传感器）的固定硬件采样时钟顺序到达。测试框架必须按采样率向有限的片上 SRAM 缓冲喂料，验证每次推理都在下一帧到来前完成（否则缓冲区溢出丢帧），并在活跃推理与低功耗休眠周期内直接测量电压与电流。</li>
+</ol>
+<p>无论处于何种到达模式，可复现性都要求严格控制预热（Warm-up）、运行状态与探针效应（Probe Effect）。现代加速器与运行时存在显著的冷启动瞬态（按需内存分配、JIT 动态编译、驱动初始化、权重从外存加载至显存）。稳态测试必须先执行不计时的预热迭代，直至缓存热身、分配器稳定且达到目标热状态；冷启动测试则应单独对初始化阶段计时而非丢弃。最后，遥测日志必须写入非阻塞、预分配的内存缓冲区以最小化探针效应，并与极简插桩运行对比以核验插桩自身开销。</p>
+<h3 id="系统规格声明与运行规则">系统规格声明与运行规则</h3>
+<p>即便测试框架极其严谨，若报告省略了机器规格与运行规则，数字依然无法解读。不写明加速器型号、显存带宽或时钟频率的吞吐成绩，掩盖了提速究竟源于算法优化还是硬件升级；不写明随机种子策略，则掩盖了其可复现性。下表列出了可复现基准报告必须完整记录的 10 项系统规格与运行规则。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">记录条目</th>
+<th style="text-align:left">报告须声明的具体内容</th>
+<th style="text-align:left">测量结果对其产生依赖的物理原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>加速器（Accelerator）</strong></td>
+<td style="text-align:left">微架构、活跃核心数、基础与加速频率、热设计功耗（TDP）</td>
+<td style="text-align:left">决定峰值算力以及 Boost 高频能维持多久</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>设备内存（Device Memory）</strong></td>
+<td style="text-align:left">容量、总线位宽、峰值带宽</td>
+<td style="text-align:left">决定带宽天花板与可容纳的最大 Batch Size</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>多卡互联拓扑</strong></td>
+<td style="text-align:left">主机接口（PCIe 通道数）与卡间链路（NVLink 或共享 PCIe 交换机）</td>
+<td style="text-align:left">AllReduce 通信耗时直接受限于链路带宽与拓扑</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>底层软件栈</strong></td>
+<td style="text-align:left">操作系统、驱动、计算运行时（CUDA/ROCm）、数学库（cuBLAS/CUTLASS）</td>
+<td style="text-align:left">算子选择、分块（Tiling）与归约顺序随库版本变化</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>框架层</strong></td>
+<td style="text-align:left">框架版本、动态图或编译执行（如 <code>torch.compile</code>）、算子融合设置</td>
+<td style="text-align:left">用于区分框架调度开销与模型真实计算开销</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>功耗与热状态</strong></td>
+<td style="text-align:left">持续板卡功耗、是否发生热节流事件、单样本/单 Token 能耗</td>
+<td style="text-align:left">依靠瞬时睿频换来的加速比在稳态下无法持续</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>随机性控制</strong></td>
+<td style="text-align:left">随机种子策略、数据读取顺序、已知的非确定性算子</td>
+<td style="text-align:left">相同硬件上两次独立运行仍可能给出不同结果</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>超参数配置</strong></td>
+<td style="text-align:left">全部超参数，包括学习率调度曲线</td>
+<td style="text-align:left">学习率改动会改变收敛轨迹与最终精度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>数据规范</strong></td>
+<td style="text-align:left">数据集版本、划分方式、预处理流程；隐私或开源许可限制</td>
+<td style="text-align:left">不同的划分或预处理实质上定义了另一个工作负载</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>代码与环境</strong></td>
+<td style="text-align:left">模型、预处理、训练与评测代码的版本号；容器镜像（Container Image）</td>
+<td style="text-align:left">使第三方在权限允许时能够审计并复现实验</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：基准测试系统规格声明与运行规则清单。</em></p>
+<h3 id="测试结果解读与声明拆解">测试结果解读与声明拆解</h3>
+<p>当框架产出“2 ms 推理延迟”或“10,000 images/s”这样的结果时，单凭数字本身仍无法支撑工程决策。正确解读结果需同时核查<strong>实验干预变量（Intervention）</strong>与<strong>执行状态（Execution State）</strong>：前者明确对比双方究竟改变了什么、又固定了什么（如精度对比必须固定硬件、运行时与 Batch Size）；后者区分冷启动瞬态、稳态与持续热节流状态，并通过重复试验与统计检验确认差异超出噪声范围。</p>
+<div class="callout"><p><strong>视角：拆解一条典型的厂商基准声明</strong></p>
+<p>若某厂商宣称：“我们的系统在 ResNet-50 上达到 10,000 inferences/s。”仅看这句话完全无法用于容量规划，因为决定其真实含义的四个关键条件全被隐去了：</p>
+<ol>
+<li><strong>批大小（Batch Size）</strong>：大 Batch 可提高算力利用率但拉长排队延迟；Batch=1 最小化延迟却让计算单元大量闲置；</li>
+<li><strong>数值精度（Precision）</strong>：INT8 利用更高吞吐的整数流水线并削减访存，但需经量化范围校准，可能引入数值失真；</li>
+<li><strong>测量边界（Measurement Boundary）</strong>：究竟只测纯加速器核执行，还是包含了主机到设备拷贝、JPEG 解码与张量布局转换？</li>
+<li><strong>任务精度（Accuracy）</strong>：优化后是否守住了基线验证精度（例如标准 FP32 ResNet-50 在 ImageNet 上约 76.1% Top-1，高于 MLPerf Training 的 75.9% 目标），还是以牺牲模型质量换取速度？</li>
+</ol>
+<p><strong>合格的完整声明示例</strong>：“NVIDIA H100（700 W TDP）在 Batch Size=32、INT8 精度、保持 76% Top-1 准确率且包含 JPEG 解码的条件下，运行 ResNet-50 达到 10,000 inferences/s。”</p>
+</div>
+<p>任何无法还原工作负载边界、数值精度与被排除开销的声明都应当被拒收。下表将业界常见的营销话术翻译为背后的技术真相。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">厂商常见宣称</th>
+<th style="text-align:left">背后的常见技术真相</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>“高达 10,000 images/s”</strong></td>
+<td style="text-align:left">最大 Batch Size + INT8 下的峰值吞吐，且不包含预处理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>“亚毫秒级延迟”</strong></td>
+<td style="text-align:left">仅计纯加速器计算耗时，排除了主机—设备数据传输</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>“能效提升 5 倍”</strong></td>
+<td style="text-align:left">仅指单算子级能效，而非整机/全系统能效</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>“专为 AI 优化”</strong></td>
+<td style="text-align:left">可能仅对少数特定算子或特定低精度格式有效</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：解码厂商基准宣传话术。</em></p>
+<p>即便还原了上述条件，决定可行性的核心指标仍取决于业务场景（医疗影像/自动驾驶可为 1% 精度付出高昂算力，而交互式搜索/语音转写则以死守尾延迟 SLO 为第一优先级）。同时还须警惕<strong>基准过拟合（Benchmark Overfitting）</strong>：针对静态定长序列定制的激进融合与 Tiling，一旦面对变长动态生产请求，吞吐往往大幅倒退。</p>
+<div class="callout"><p><strong>核查清单：审视厂商基准声明的五步法</strong></p>
+<ul>
+<li>[ ] <strong>测量范围</strong>：延迟数据是否包含预处理与后处理，而非仅测模型前向执行？</li>
+<li>[ ] <strong>精度边界</strong>：吞吐声明背后的数值格式（INT4、INT8 还是 FP16）是否明确披露？</li>
+<li>[ ] <strong>负载边界</strong>：是否清晰列出对比所用的模型、Batch Size 与输入分布？</li>
+<li>[ ] <strong>隐藏开销</strong>：内存拷贝、模型加载、初始化、持续热状态与功耗是否在同一工作点上计入？</li>
+<li>[ ] <strong>峰值 vs 实测</strong>：若硬件宣称峰值 1,000 TFLOP/s 而实测持续 350 TFLOP/s，能否算出其 MFU（35%）并明白单靠利用率比值本身尚不足以定性瓶颈根源？</li>
+</ul>
+</div>
+<h3 id="完整参考基准案例mlperf-tiny-异常检测">完整参考基准案例：MLPerf Tiny 异常检测</h3>
+<p><strong>MLPerf Tiny</strong> 的工业声学异常检测（Anomaly Detection）基准完整展示了九大阶段如何环环相扣、一次性锁定全部基准组件：</p>
+<ol>
+<li><strong>问题定义</strong> → 2. <strong>公开数据集选择</strong> → 3. <strong>模型选型</strong> → 4. <strong>训练代码</strong> → 5. <strong>派生微型版本（INT8 量化）</strong> → 6. <strong>嵌入式实现</strong> → 7. <strong>基准框架集成</strong> → 8. <strong>端侧设备部署</strong> → 9. <strong>完整基准实测</strong>。</li>
+</ol>
+<p>具体而言，输入采用 ToyADMOS<button type="button" class="fn-ref" id="fnref-9" data-fn="9">[9]</button><span class="fn-inline" id="fn-inline-9" hidden><strong>[注 9]</strong> <strong>ToyADMOS</strong>：NTT Communications 于 2019 年发布的微型机械（玩具车、微型传送带等）声学异常检测数据集。“Toy”前缀是有意为之：受控环境便于可复现基准测试，但迁移至嘈杂的真实工业现场（不同机台、传感器、振动与底噪）时会产生显著的域鸿沟（Domain Gap）。</span> 的 10 秒单声道设备运行音频，转换为 128 频带的对数梅尔频谱图（Log-Mel Spectrogram），以 5 帧滑动窗口（640 维特征）送入全连接深度自编码器（FC-AE）。该模型仅用正常运转声音训练，遇到异常声学模式时重构误差飙升，从而经阈值判定输出“正常/异常”标签。由于工业异常占比极低（若仅占 0.1%，全预测“正常”也能拿到 99.9% 准确率），质量指标必须采用跨所有阈值衡量排序能力的 <strong>ROC 曲线下面积（AUC）</strong>。</p>
+<p>最终部署于 ARM mbed OS 微控制器上的四维实测画像为：</p>
+<ul>
+<li><strong>模型规模</strong>：270K 参数（确保权重与运行时缓冲区完全装入高速片上 SRAM，不溢出至片外 DRAM）；</li>
+<li><strong>单次延迟</strong>：10.4 ms/inf（跟上流式音频滑动窗口节奏，不丢帧）；</li>
+<li><strong>任务质量</strong>：0.86 AUC（验证检测有效性）；</li>
+<li><strong>单次能耗</strong>：516 $\mu$J/inf（直接决定无源电池设备的续航寿命）。</li>
+</ul>
+<p>四轴联动评估防止了“为了提高 0.01 AUC 而撑爆片上 SRAM 或耗尽电池”的片面优化。在进一步选择测试粒度前，任何基准都应通过三项方法论体检：</p>
+<div class="callout"><p><strong>核查清单：基准方法论三原则</strong></p>
+<ul>
+<li>[ ] <strong>数据代表性</strong>：对比基准输入分布与真实生产分布之间的差异；</li>
+<li>[ ] <strong>预热与状态界定</strong>：明确目标是稳态性能还是冷启动性能，并说明哪些初始化工作被计入或剔除；</li>
+<li>[ ] <strong>环境隔离声明</strong>：详尽记录机器、运行时与竞争负载，阐明哪些控制用于隔离变量、哪些条件用于模拟真实部署。</li>
+</ul>
+</div>
+<h2 id="基准测试粒度granularity">基准测试粒度（Granularity）</h2>
+<p>一个在孤立环境下提速 3 倍的算子核，如果数据输入流水线喂不饱加速器，最终可能带来<strong>零端到端提速</strong>。在一个 50 ms 的典型视觉请求中，如果模型推理仅占 10 ms，即便把模型推理加速 3 倍（降至 3.3 ms），端到端延迟也仅从 50 ms 降到 43.3 ms——整体加速比仅约 1.15×（若计入 1.2× 左右上限或内存压力上升甚至更低）。这种收益稀释效应决定了<strong>测量边界本身就是一项关键工程决策</strong>。基准构建规定了“怎么测”，而<strong>基准测试粒度（Benchmarking Granularity）</strong>规定了“测多大物理边界”：</p>
+<ul>
+<li><strong>微基准测试（Micro-benchmarks）</strong>：隔离单个算子核的执行时间、显存带宽利用率与单层数值行为，诊断底层硬件低效发生在<strong>哪里</strong>；</li>
+<li><strong>宏基准测试（Macro-benchmarks）</strong>：评估组合后的完整模型子系统（训练收敛、推理吞吐与数据集精度），揭示跨层交互的架构权衡是<strong>什么</strong>；</li>
+<li><strong>端到端基准测试（End-to-End Benchmarks）</strong>：覆盖完整生产流水线（含预处理、存储 I/O、网络跳数、排队及后处理），检验组合系统是否满足真实 SLO。</li>
+</ul>
+<p>在更精细的四层架构视图中，测量边界从左至右依次外扩：<strong>ML 网络层（ML Layers，微基准）→ 完整模型（ML Model，宏基准）→ AI 任务（AI Task，叠加模型周边的主机支撑计算）→ 端到端应用（End-to-End Application，叠加所有非 AI 计算节点与服务链路）</strong>。随着边界逐级扩大，瓶颈往往悄然迁出加速器，转移到周边的宿主机系统之中。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-12-benchmarking/vol1_benchmarking_margin_001.svg" alt="单组件加速比往往难以在端到端基准中完整留存" loading="lazy" /><figcaption>单组件加速比往往难以在端到端基准中完整留存</figcaption></figure>
+<h3 id="微基准测试micro-benchmarks">微基准测试（Micro-benchmarks）</h3>
+<p>尽管端到端指标决定服务是否满足 SLO，但要优化加速器流水线，必须把消耗时间与能量的具体数学算子剥离出来。微基准测试直接测量硬件原语：在深度神经网络中，GEMM（通用矩阵乘法）与卷积占据主要算力预算，高度手工调优的算子库如 cuDNN<button type="button" class="fn-ref" id="fnref-10" data-fn="10">[10]</button><span class="fn-inline" id="fn-inline-10" hidden><strong>[注 10]</strong> <strong>cuDNN（CUDA 深度神经网络库）</strong>：NVIDIA 于 2014 年发布，提供针对特定微架构手工优化的卷积、池化与归一化核函数。其基准测试启示在于：实测延迟高度依赖 cuDNN 版本与自动调优器（Autotuner）策略，因此 cuDNN 版本是可复现基准规约的必填项。</span>、以及独立激活函数（ReLU、Sigmoid、GELU）和注意力子模块都是重点对象。百度 DeepBench 等微基准套件通过对 GEMM、卷积与集合通信原语在不同尺寸上的标准化评测，将芯片级执行效率与上层框架派发开销彻底剥离。</p>
+<div class="callout"><p><strong>视角：微基准测试五项铁律</strong></p>
+<ol>
+<li><strong>预热规则（Warm-up Rule）</strong>：切勿把冷启动迭代当作稳态性能。现代硬件普遍启用 DVFS 与动态睿频，必须在缓存、内核与时钟稳定后再开始采样。</li>
+<li><strong>方差规则（Variance Rule）</strong>：报告多次重复运行的变异系数 $\text{CV} = \sigma_{\text{run}} / \mu_{\text{run}}$。一旦超出该负载预设的容忍阈值（注意 5% 并非放之四海而皆准的红线），必须排查操作系统抖动、热节流与内存争用。</li>
+<li><strong>“光速”检查（Speed of Light / SOL Check）</strong>：将实测吞吐与 Roofline 天花板比对。若某算子在 H100（稠密 FP16 峰值 ~989 TFLOP/s，FP8 ~1,979 TFLOP/s）上仅跑出 10 TFLOP/s，动手改代码前必须先诊断低利用率根源：单算子内常见原因是并行度不足或访存未合并；小算子序列中则常是核间启动延迟（Launch Latency），需靠时间线剖析器捕获。</li>
+<li><strong>缓存状态规则（Cache-State Rule）</strong>：按测试主张设定缓存状态。测冷 DRAM 带宽时必须清空或超出 L2 缓存容量；测稳态复用时则需保持预热缓存。否则名义上的“DRAM 带宽”实测出的很可能是 L2 缓存带宽（5–10 TB/s 而非 1–2 TB/s）。</li>
+<li><strong>同步屏障规则（Synchronization Barrier Rule）</strong>：在计时区段紧前紧后插入设备同步屏障，或使用片上时间戳事件，防止测成主机入队耗时。</li>
+</ol>
+</div>
+<p>其中的 SOL 检查正是将实测算子落到 <strong>Roofline 模型</strong><button type="button" class="fn-ref" id="fnref-11" data-fn="11">[11]</button><span class="fn-inline" id="fn-inline-11" hidden><strong>[注 11]</strong> <strong>Roofline 模型</strong>：由 Berkeley 学者 Williams 等人（2009）提出，因性能天花板形似屋顶而得名。其拐点（峰值 FLOP/s 除以峰值带宽）将工作负载划分为带宽受限区与算力受限区，用以指导优化假设并与实测对照。</span>上。以 NVIDIA H100 为例，其稠密 FP16 Tensor Core 峰值算力为 989 TFLOP/s（FP32 为 67 TFLOP/s）<button type="button" class="fn-ref" id="fnref-12" data-fn="12">[12]</button><span class="fn-inline" id="fn-inline-12" hidden><strong>[注 12]</strong> <strong>FLOP/s（每秒浮点运算次数）</strong>：标称峰值 FLOP/s 与实测 FLOP/s 之间的落差是硬件基准的核心张力。脱离算术强度、访存模式、精度与运行时开销孤立引用峰值 FLOP/s，是最常见的评测误导。</span>，HBM3 带宽为 3.35 TB/s，因此其算力—带宽拐点位于 <strong>295 FLOP/byte</strong>。Roofline 给出理论上限预测，基准测试给出真实落点，两者之差就是剖析器（Profiler）要追查的损耗来源。</p>
+<div class="callout"><p><strong>视角：在性能剖析器中定位铁律三项开销</strong></p>
+<p>利用 Nsight Systems、Nsight Compute 或 PyTorch Profiler，可将单核耗时直接拆解为系统铁律的三大控制项：</p>
+<ul>
+<li><strong>数据搬运项（$D_{\text{vol}} / \text{BW}$）</strong>：观察 Memory Throughput / DRAM Bandwidth 指标，计算有效带宽 $\text{BW}_{\text{effective}} = D_{\text{vol}} / T_{\text{kernel}}$。若其逼近硬件峰值（如 H100 的 3.35 TB/s），则带宽压力是强嫌疑瓶颈（但仍需实验验证削减流量或扩容带宽是否缩短耗时）。</li>
+<li><strong>有效算力项（$R_{\text{peak}} \cdot \eta_{\text{hw}}$）</strong>：务必区分“SM Active（流式多处理器有任务驻留的时间占比）”与真实有效模型 FLOP/s（$O / T_{\text{kernel}}$）。SM 很忙不代表在做有效模型运算。若 $\eta_{\text{hw}} \ll 1$ 且 $\text{BW}_{\text{effective}} \ll \text{BW}_{\text{peak}}$，说明双天花板均未触及，需用硬件计数器进一步排查小核启动开销、数据依赖停顿或低效访存路径。</li>
+<li><strong>固定延迟项（$L_{\text{lat}}$）</strong>：观察时间线上彩色算子块之间的空白间隙，计算间隙占比 $\frac{T_{\text{gap}}}{T_{\text{kernel}} + T_{\text{gap}}}$。若呈现“计算—空白—计算—空白”的锯齿形态（Sawtooth Pattern），说明存在暴露的等待；关联 CPU 派发与数据依赖后，若确认由派发主导，则应采用算子融合（Kernel Fusion）或 CUDA Graphs。</li>
+</ul>
+</div>
+<p>需要注意的是，硬件性能计数器采集与内核重放（Kernel Replay）本身会扰动耗时，因此诊断轨迹必须与极简插桩的基准运行对照。</p>
+<h3 id="宏基准测试macro-benchmarks">宏基准测试（Macro-benchmarks）</h3>
+<p>单个卷积核在微基准里能跑出 80% 的 Roofline 效率，串联成 50 层网络后仍可能严重卡顿。多层组合会引入微基准完全不可见的物理交互：中间激活张量推高峰值显存占用、连续核启动暴露 CPU 驱动派发延迟、前序算子的访存流在下游复用前就将共享缓存行驱逐（Evict）。宏基准在完整模型粒度上捕捉这些权衡——例如某架构虽精度略高，但激活显存过大迫使 Batch Size 减半，反而令吞吐腰斩。</p>
+<div class="callout"><p><strong>工程演算：ResNet-50 在 Roofline 上的预测 vs 实测</strong></p>
+<ul>
+<li><strong>问题</strong>：公开的 ResNet-50 训练实测离 H100 的算力天花板有多远？需要什么证据来解释这一落差？</li>
+<li><strong>理论预测</strong>：单张训练图像的计算量约 24.6 GFLOP（前向 8.2 GFLOP 的 3 倍，因为反向传播需同时计算对激活与对权重的梯度）。在典型训练 Batch Size 下，卷积权重跨图像充分复用，算术强度高于 295 FLOP/byte 拐点，落在算力顶棚上。将 989 TFLOP/s 除以 24.6 GFLOP/img，得单卡理论上限约 <strong>40,200 images/s</strong>。</li>
+<li><strong>实测数据</strong>：在 MLPerf Training v3.1 中，NVIDIA 64 卡 H100 系统训练 ResNet-50 的单卡均速约 <strong>5,000 images/s</strong>，对应有效模型算力约 <strong>123 TFLOP/s</strong>，即峰值利用率为 <strong>12.4%</strong>。</li>
+<li><strong>根因诊断</strong>：算力天花板是实测速率的 <strong>8.0 倍</strong>。造成这一落差的潜在因素包括：单个卷积核即便占据设备也未跑满峰值、归一化与逐元素算子受限于访存搬运、以及加速器等待解码图像或跨卡梯度同步。必须借助单步时间线（Step Trace）分离各核耗时与暴露等待，再深入慢核内部对比有效算力与显存带宽。</li>
+<li><strong>系统洞见</strong>：把整机吞吐除以卡数仅得到平均单卡速率；要将 8.0× 的理论落差转化为切实的加速比预估，必须拿出证据指明究竟哪一段步长耗时能被压缩以及能压缩多少。</li>
+</ul>
+</div>
+<p>至于“ResNet-50 推理时 INT8 是否比 FP32 更快”，则需在 MLPerf Inference Offline 场景下，于同一加速器、同一软件栈和相同的固定 Batch Size 下成对实测，并且仅在两者均满足 Top-1 精度门槛时才比较吞吐。行业标准宏基准套件涵盖 MLPerf（数据中心、边缘、移动与微控制器）、EEMBC MLMark（嵌入式严格内存预算下的吞吐与能耗）及 AI-Benchmark（移动 SoC 异构计算单元）。</p>
+<h3 id="端到端基准测试end-to-end-benchmarks">端到端基准测试（End-to-End Benchmarks）</h3>
+<p>在视觉在线服务中，主机 CPU 执行 JPEG 解码、缩放、裁剪与色彩归一化所花的时间，往往是现代加速器运行模型本身的数倍，导致高吞吐 Tensor Core 空等主机内存传输。从显存就绪张量起跑的宏基准永远看不到这一“喂料瓶颈（Feeding Problem）”。同样，NLP 流水线可能卡在 CPU 侧的子词分词（Tokenization）与动态序列填充（Padding）；目标检测流水线若未把非极大值抑制（NMS）与边界框坐标变换纳入加速图，也会在串行后处理上停滞。在分布式集群中，远程存储读取海量多模态数据与跨节点梯度同步的网络拥塞更会进一步约束吞吐。由于公开套件（如 MLPerf 封闭组）为隔离加速器性能往往刻意标准化输入加载，生产级端到端基准主要是企业内部的工程实践，依托分布式链路追踪与线上流量遥测，第一步便是将模型执行时间与请求其余阶段精准剥离。</p>
+<h3 id="端到端延迟与组件延迟对比">端到端延迟与组件延迟对比</h3>
+<p>Clipper 推理服务系统的设计者在剖析轻量级模型流水线时发现，CPU 侧的 JSON 反序列化与跨进程数据拷贝耗时甚至超过了加速器的模型推理本身。因此，请求级测量必须严格区分<strong>组件延迟（Component Latency，纯模型计算时间）</strong>与<strong>端到端延迟（End-to-End Latency，请求抵达到响应交付的全程耗时）</strong>。下表展示了一次典型在线推理请求的延迟拆解——厂商常引用的“基准数字”（模型推理 5–100 ms），在高负载下极易被排队等待时间（0–1,000+ ms）彻底淹没。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">流水线组件</th>
+<th style="text-align:center">典型耗时区间</th>
+<th style="text-align:left">说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>网络往返（Network Round-Trip）</strong></td>
+<td style="text-align:center">10–100 ms</td>
+<td style="text-align:left">随地理区域与网络跳数波动</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>请求解析（Request Parsing）</strong></td>
+<td style="text-align:center">0.1–1 ms</td>
+<td style="text-align:left">JSON / Protobuf 反序列化</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>输入预处理（Input Preprocessing）</strong></td>
+<td style="text-align:center">1–50 ms</td>
+<td style="text-align:left">文本分词、图像解码与缩放</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>队列等待（Queue Wait Time）</strong></td>
+<td style="text-align:center">0–1,000+ ms</td>
+<td style="text-align:left">强依赖于并发负载与批处理策略</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型推理（Model Inference）</strong></td>
+<td style="text-align:center">5–100 ms</td>
+<td style="text-align:left">厂商通常孤立汇报的“基准数字”</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>输出后处理（Output Postprocessing）</strong></td>
+<td style="text-align:center">0.5–10 ms</td>
+<td style="text-align:left">解码、NMS、格式转换</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>响应序列化（Response Serialization）</strong></td>
+<td style="text-align:center">0.1–1 ms</td>
+<td style="text-align:left">JSON / Protobuf 编码</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：在线推理请求的端到端延迟构成（示例范围）。高负载下排队延迟可占主导，单看模型推理时间极具误导性。</em></p>
+<p>这种多阶段串行结构直接受到<strong>阿姆达尔定律（Amdahl's Law）</strong>优化天花板的支配。</p>
+<div class="callout"><p><strong>工程演算：阿姆达尔定律给出的优化天花板</strong></p>
+<ul>
+<li><strong>问题</strong>：某视觉流水线预处理（JPEG 解码、缩放、归一化）耗时 8 ms，模型推理耗时 10 ms。若仅将模型推理加速 5 倍，端到端延迟究竟改善多少？</li>
+<li><strong>数学推导</strong>：假设任务量固定、阶段串行、预处理不变且无排队反馈。推理从 10 ms 降至 2 ms，总耗时仅从 18 ms 降至 10 ms——实际端到端加速比仅为 <strong>1.8×</strong>，远非 5×。由阿姆达尔定律，若被加速部分（推理）占总耗时比例为 $f_{\text{parallel}} = 10/18 \approx 55.6\%$，则未被加速的预处理占比 $1 - f_{\text{parallel}} = 8/18 \approx 44.4\%$。即便把模型推理优化到零耗时（无限快），最大理论端到端加速比也被死死封顶在：</li>
+</ul>
+<p>\[
+S_{\max} = \frac{1}{1 - f_{\text{parallel}}} = \frac{1}{0.444} \approx 2.25\times
+\]</p>
+<ul>
+<li><strong>系统洞见</strong>：当非模型阶段占据显著比例时，激进优化模型收益甚微。严谨的基准报告要么将预处理纳入计时，要么明确声明所报加速比仅适用于推理组件本身。</li>
+</ul>
+</div>
+<h3 id="粒度权衡与选型准则">粒度权衡与选型准则</h3>
+<p>基准粒度的选择本质上是<strong>诊断隔离度（Isolation / Diagnostic Power）</strong>与<strong>现实代表性（Real-World Representativeness）</strong>之间的权衡：微基准高隔离、低代表性（定位 Machine 执行原语 Algorithm 的物理极限）；宏基准居中（评估 Algorithm 跨层组织数据流在 Machine 上的表现）；端到端基准高代表性、低隔离度（检验真实 Data 摄取、Algorithm 与 Machine 在生产负载下的全局耦合）。下表汇总了三级粒度的核心差异与适用场景，工程实践中往往需要三者组合互补。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">维度</th>
+<th style="text-align:left">微基准测试（Micro）</th>
+<th style="text-align:left">宏基准测试（Macro）</th>
+<th style="text-align:left">端到端基准测试（End-to-End）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>聚焦对象</strong></td>
+<td style="text-align:left">单个算子与底层操作</td>
+<td style="text-align:left">完整神经网络模型</td>
+<td style="text-align:left">完整生产系统流水线</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>覆盖范围</strong></td>
+<td style="text-align:left">张量运算、单层、激活函数</td>
+<td style="text-align:left">模型架构、训练、推理</td>
+<td style="text-align:left">ETL 数据流、模型、基础设施全栈</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>典型示例</strong></td>
+<td style="text-align:left">cuDNN 卷积核性能</td>
+<td style="text-align:left">ImageNet 上的 ResNet-50</td>
+<td style="text-align:left">生产级推荐或检索服务系统</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>核心优势</strong></td>
+<td style="text-align:left">精准定位底层瓶颈、指导算子优化</td>
+<td style="text-align:left">公平对比模型架构、易于标准化</td>
+<td style="text-align:left">反映真实业务表现、暴露系统级交互</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>主要挑战</strong></td>
+<td style="text-align:left">忽略层间交互与系统开销</td>
+<td style="text-align:left">对外围基础设施洞察有限</td>
+<td style="text-align:left">难以跨组织标准化、多为企业私有</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>典型用途</strong></td>
+<td style="text-align:left">硬件微架构选型、内核调优</td>
+<td style="text-align:left">模型选型、学术与行业基准对比</td>
+<td style="text-align:left">生产容量规划与上线前 SLO 验收</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：三级基准测试粒度的定位、优劣与选型对比。</em></p>
+<h2 id="标准化基准测试套件">标准化基准测试套件</h2>
+<p>当团队为下一代红外相机评估五款候选 SoC 时，缺乏共享协议将导致信息彻底碎片化：厂商 A 报 INT8 下 8 TOPS；厂商 B 报 INT4 下 15 TOPS；厂商 C 报私有模型延迟；厂商 D 引用两代前的 MLPerf 成绩；厂商 E 只报最大 Batch 峰值吞吐。五组数字因为运行前提各不相同而完全无法横向对比。标准化基准测试套件正是通过强制统一的测试框架、参考模型与运行规则来终结这种乱象。</p>
+<h3 id="从-whetstone-到-mlperf-的演进历程">从 Whetstone 到 MLPerf 的演进历程</h3>
+<p>计算基准测试的演进史由三次关键跃迁驱动：<strong>从孤立合成循环走向代表性应用套件、从单一吞吐指标走向多目标能效画像、从通用算力指标走向领域定制约束</strong>。早期的 Whetstone（1976，合成浮点混合指令）和 LINPACK（1979，稠密线性方程组）因循环高度可预测而饱受<strong>基准作弊（Benchmark Gaming）</strong>之苦——编译器和硬件厂商可针对特定循环展开或按固定矩阵尺寸定制缓存分块，分数暴涨却对真实应用毫无裨益。SPEC CPU（1989）改用完整可移植应用套件扭转了这一局面。分布式计算随后揭示了单机微基准无法预测集群通信开销，DAWNBench 由此首创<strong>达标时间（Time-to-Accuracy）</strong>，将硬件吞吐与算法收敛强制绑定。MLPerf（2018）<button type="button" class="fn-ref" id="fnref-13" data-fn="13">[13]</button><span class="fn-inline" id="fn-inline-13" hidden><strong>[注 13]</strong> <strong>MLPerf</strong>：2018 年由产学界联合发起，名称融合 ML 与 Perf，呼应 SPEC 传统。其“代表性负载 + 全系统测量 + 开放审计提交”设计直击 Whetstone/LINPACK 时代的作弊顽疾。</span>集大成地确立了代表性负载、全系统边界与多目标约束。</p>
+<p>能耗指标沿着同一轨迹演进：SPEC Power（2007）与 Green500（2007）将每瓦性能推上主舞台，MLPerf Power 则把校准仪表与显式边界引入剧烈波动的 ML 负载中。由于从数据中心机柜（千瓦级）到移动端（&lt;5 W）再到微控制器（毫瓦级）的物理约束截然不同，MLPerf 演化出四大分支套件：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">MLPerf 分支套件</th>
+<th style="text-align:left">目标部署域</th>
+<th style="text-align:left">核心物理约束</th>
+<th style="text-align:left">主导评测指标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>MLPerf Training</strong></td>
+<td style="text-align:left">数据中心</td>
+<td style="text-align:left">多节点扩展、高速互联带宽</td>
+<td style="text-align:left">达标时间（Time-to-Quality）、训练吞吐（samples/s）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MLPerf Inference</strong></td>
+<td style="text-align:left">服务器 / 边缘端</td>
+<td style="text-align:left">延迟 SLO、并发吞吐需求</td>
+<td style="text-align:left">QPS、延迟百分位数、精度保持</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MLPerf Tiny</strong></td>
+<td style="text-align:left">微控制器 / 物联网</td>
+<td style="text-align:left">超低功耗推理、极受限片上内存</td>
+<td style="text-align:left">单次延迟、精度、单次推理能耗</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MLPerf Power</strong></td>
+<td style="text-align:left">跨层级通用</td>
+<td style="text-align:left">能耗预算、热耗散约束</td>
+<td style="text-align:left">单位瓦特性能（Perf/W）、单次查询能耗</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：MLPerf 四大基准分支套件及其约束映射。</em></p>
+<p>下表浓缩了近半个世纪基准测试演进留给 ML 系统的核心教训：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">基准套件</th>
+<th style="text-align:center">年份</th>
+<th style="text-align:left">核心聚焦</th>
+<th style="text-align:left">代表指标</th>
+<th style="text-align:left">对 ML 基准测试的启示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Whetstone</strong></td>
+<td style="text-align:center">1976</td>
+<td style="text-align:left">合成浮点指令混合</td>
+<td style="text-align:left">MWIPS</td>
+<td style="text-align:left">对合成测试定向作弊会彻底摧毁评测有效性</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>LINPACK</strong></td>
+<td style="text-align:center">1979</td>
+<td style="text-align:left">稠密线性代数（矩阵运算）</td>
+<td style="text-align:left">FLOP/s</td>
+<td style="text-align:left">孤立算子无法反映系统级复杂性与外围瓶颈</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>SPEC CPU</strong></td>
+<td style="text-align:center">1989</td>
+<td style="text-align:left">真实应用软件套件</td>
+<td style="text-align:left">SPECrate, SPECspeed</td>
+<td style="text-align:left">代表性真实负载才能揭示部署期性能</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>SPEC Power</strong></td>
+<td style="text-align:center">2007</td>
+<td style="text-align:left">服务器分级负载能效</td>
+<td style="text-align:left">ssj_ops/W（跨负载档位）</td>
+<td style="text-align:left">能效必须跨多档负载评估，不能只看峰值</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Green500</strong></td>
+<td style="text-align:center">2007</td>
+<td style="text-align:left">超算 HPC 能效排名</td>
+<td style="text-align:left">GFLOP/s per Watt</td>
+<td style="text-align:left">能效榜单与原始算力榜单同样不可或缺</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MLPerf</strong></td>
+<td style="text-align:center">2018</td>
+<td style="text-align:left">机器学习系统（训练+推理）</td>
+<td style="text-align:left">Time-to-Quality, QPS, 延迟, 精度</td>
+<td style="text-align:left">综合全部教训：代表性负载 + 多目标 + 全系统边界</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：计算基准测试的历史演进与 ML 系统启示。</em></p>
+<h3 id="机器学习测量的独特挑战">机器学习测量的独特挑战</h3>
+<p>ML 基准面临传统确定性软件基准从未同时遭遇的独特难题：<strong>统计近似性</strong>。量化、剪枝或低精度累加直接改变数值输出，因此输出精度成为不可逾越的硬性约束，任何评测都必须将 D·A·M 三者耦合检验。具体而言，ML 测量面临三大挑战：</p>
+<ol>
+<li><strong>多重非确定性与测量噪声</strong>：机器侧存在热节流触发的 DVFS 降频、OS 线程调度抖动、内存分页与 PCIe 争用；算法侧存在并行浮点归约乱序、小批打乱、随机数据增强、Dropout 掩码与权重初始化，导致非凸损失面上的优化轨迹每次运行都有所漂移。必须借助重复试验、配对检验与置信区间从噪声中提纯真实差异。</li>
+<li><strong>合成微基准 vs 真实轨迹回放（Trace-Based Benchmarking）</strong>：合成微基准在 HBM 中生成静态等长张量连续刷 GEMM，绕开了主机 PCIe 拷贝、输入解码、动态显存碎片与缓存驱逐。真实轨迹回放则重放生产集群记录的带时间戳请求日志，真实还原泊松/突发到达、变长序列、动态批处理与显存压力下的 <strong>KV Cache</strong> 分配，迫使系统在真实压力下现出原形。</li>
+<li><strong>单指标代理触发古德哈特定律</strong>：脱离系统 SLO 孤立优化离线算法指标，会直接摧毁线上可用性。</li>
+</ol>
+<div class="callout"><p><strong>案例：古德哈特定律的真实破坏力</strong></p>
+<ul>
+<li><strong>场景</strong>：某工程团队为拉高神经机器翻译模型的离线 BLEU 分数，将束搜索宽度（Beam Search Size）从 1 扩大到 10。</li>
+<li><strong>诊断</strong>：纸面 BLEU 仅微增 0.5 分，但候选解码计算量暴涨 10 倍，导致单次推理延迟从 50 ms 飙升至 200 ms（慢了 4 倍），彻底击穿 100 ms 的在线服务截止时间。</li>
+<li><strong>系统教训</strong>：脱离延迟约束孤立刷离线精度必然踩中指标陷阱；生产基准必须把 SLO（如延迟 &lt; 100 ms）写进硬性准入门槛。</li>
+</ul>
+</div>
+<h3 id="系统基准测试system-benchmarks">系统基准测试（System Benchmarks）</h3>
+<p>硬件规格表标称的峰值算力在真实应用中几乎无法持续，而不同形态的硬件——CPU、GPU、Google TPU<button type="button" class="fn-ref" id="fnref-14" data-fn="14">[14]</button><span class="fn-inline" id="fn-inline-14" hidden><strong>[注 14]</strong> <strong>TPU（张量处理单元）</strong>：Google 为神经网络定制的 ASIC。一个 TPU v4 Pod（4,096 芯片）拥有 1.1 exaFLOP/s 峰值 BF16 算力，但其脉动阵列架构高度偏爱规整稠密张量；在稀疏注意力或动态控制流等不规则负载上，峰值 FLOP/s 会严重高估实际表现。</span> 与各类专用 ASIC<button type="button" class="fn-ref" id="fnref-15" data-fn="15">[15]</button><span class="fn-inline" id="fn-inline-15" hidden><strong>[注 15]</strong> <strong>ASIC（专用集成电路）</strong>：标称峰值 TOPS 仅对芯片原生支持的算子生效。一旦遇到不支持的网络层，模型就必须回退至主控 CPU 执行，引入额外的数据搬运与同步开销。因此<strong>算子覆盖率（Operator Coverage）</strong>是所有 ASIC 基准的首要核查项。</span>——在算子覆盖率、内存带宽与互联特性上差异巨大。系统基准测试的核心价值在于：<strong>把硬件—软件栈的贡献从模型与数据的贡献中干净剥离出来</strong>。</p>
+<div class="callout"><p><strong>定义：机器学习系统基准测试（ML System Benchmarks）</strong></p>
+<p><strong>机器学习系统基准测试</strong>是在保持工作负载与质量目标恒定的前提下，改变硬件—软件栈配置，通过测量硬件利用率 $\eta_{\text{hw}} = R_{\text{sustained}} / R_{\text{peak}}$ 与固定开销 $L_{\text{lat}}$ 来剥离基础设施效率与算法改进的标准化协议。</p>
+<ol>
+<li><strong>核心意义</strong>：同一个 ResNet-50 模型在相同 ImageNet Top-1 准确率下，跨不同硬件、精度格式、Batch Size 与编译器配置时，吞吐量可能相差数倍乃至一个数量级。</li>
+<li><strong>与算法基准的区分</strong>：算法基准改变数据与算法因子（总样本数与单样本 FLOPs）以改进收敛或精度；系统基准则锁定算法与质量门槛，通过优化硬件、算子库、量化格式与批大小来压低铁律中的机器因子（每 FLOP 耗时）。</li>
+<li><strong>常见陷阱</strong>：系统基准成绩<strong>不可跨负载泛化</strong>。在计算密集的 ResNet-50 上跑出高利用率的芯片，换到受限于海量嵌入表容量与随机访存带宽的推荐系统（如 DLRM）时，利用率可能一落千丈。</li>
+</ol>
+</div>
+<p>回看 2010–2014 年 ImageNet（ILSVRC）竞赛的历史趋势：冠军 Top-5 分类错误率从 2010 年的 28.2% 一路骤降至 2014 年的 6.7%（2012 年 AlexNet 引入 GPU 时出现最陡峭跌落，降至 16.4%，2013 年 11.7%），同期采用 GPU 加速的参赛队伍数量则从 0 支跃升至 110 支（2012 年 4 支、2013 年 60 支、2014 年 110 支）。然而，这种时间上的同步伴随仅仅是相关性，事后根本无法做因果归因——究竟多少精度红利来自 GPU 算力，多少来自架构创新、训练策略或数据扩充？系统基准测试通过事前锁定模型与质量门槛，从根源上消除了这种归因模糊。</p>
+<p>同时，测量持续利用率还会联动改变两项考量：一是<strong>能耗核算</strong>（低利用率下静态功耗依然高企，拉低每瓦性能）；二是<strong>单机多卡互联边界</strong>（必须计入节点内 NVLink 或 PCIe 上的显存共享与梯度同步开销）。</p>
+<h3 id="社区驱动的标准化机制">社区驱动的标准化机制</h3>
+<p>如果甲厂商测功耗只测芯片供电轨、乙厂商却测整机含风扇，或者甲包含 JPEG 解码、乙只测纯核执行，两者数字便毫无可比性。由于单一厂商天然有动机把边界画在自身优势区，而传统标准组织迭代又赶不上 AI 年更的步伐，<strong>MLCommons</strong> 等社区联盟维护着“开源参考实现 + 严格合规审计”的活标准体系。</p>
+<p>在 MLPerf 中，提交被严格划分为两大组别：</p>
+<ul>
+<li><strong>封闭组（Closed Division）</strong>：所有提交者必须运行相同的参考模型并达到相同的质量门槛（允许在规则许可范围内调整指定超参数与核准的低精度格式），从而确保性能差异纯粹反映硬件—软件栈的系统能力，实现公平“同口径对标（Apples-to-Apples）”；</li>
+<li><strong>开放组（Open Division）</strong>：允许自由修改模型架构与算法，用于比较端到端整体方案的创新上限，而非单纯比较硬件。</li>
+</ul>
+<h4>MLPerf 推理执行场景</h4>
+<p>同一块硬件在不同请求到达模式下会给出天壤之别的成绩。经典 MLPerf Inference 定义了四种执行场景，而面向大语言模型（LLM）的新一代客户端与生成式基准又补充了交互式（Interactive）场景：</p>
+<ol>
+<li><strong>SingleStream（单流）</strong>：每次仅处理一个请求，上一条完成后才发下一条（无跨请求批处理），模拟手机相机分类、语音助手或可穿戴手势识别等单用户交互设备。核心指标为单查询尾延迟百分位数（MLPerf 规则取 p90），优化重点是预处理与低功耗。</li>
+<li><strong>MultiStream（多流）</strong>：每条查询包含一组同步到达的样本（例如自动驾驶车辆多路摄像头同时采集的画面），下一组查询等待上一组完成后到达，核心指标为分组查询延迟百分位数。注：分组延迟有助于评估多路融合执行，但不等同于行车规划环路的硬实时截止保证。</li>
+<li><strong>Server（服务器）</strong>：以泊松分布独立随机生成并发请求，模拟云端 API 流量与队列竞争。核心指标是在给定尾延迟上限（通常 p99）约束下能承受的最大 QPS，核心优化杠杆是带超时控制的动态批处理。</li>
+<li><strong>Offline（离线）</strong>：一次性预先提供全部输入，彻底移除延迟约束，模拟夜间批处理、科学计算或离线特征预计算。系统可放手调大 Batch Size 压榨极限硬件吞吐（samples/s）。同一块卡的 Server QPS 通常远低于 Offline 吞吐，正是因为 Server 不能为了凑满大 Batch 而无限拖延请求。</li>
+<li><strong>Interactive（交互式生成）</strong>：面向对话、智能体与端侧生成式 AI，关注流式 Token 输出与 KV Cache 管理，以首字延迟（TTFT）与单输出 Token 耗时（TPOT）为核心。</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">执行场景</th>
+<th style="text-align:left">典型部署场景</th>
+<th style="text-align:left">核心执行策略</th>
+<th style="text-align:left">优化聚焦指标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>SingleStream</strong></td>
+<td style="text-align:left">移动 App、嵌入式单用户设备</td>
+<td style="text-align:left">单次查询单样本串行执行</td>
+<td style="text-align:left">单查询尾延迟（p90）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MultiStream</strong></td>
+<td style="text-align:left">自动驾驶多摄融合、视频分析</td>
+<td style="text-align:left">同步成组处理多路输入</td>
+<td style="text-align:left">分组查询延迟百分位数</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Server</strong></td>
+<td style="text-align:left">云端 API、高并发 Web 服务</td>
+<td style="text-align:left">带超时窗口的动态批处理</td>
+<td style="text-align:left">延迟 SLO 约束下的吞吐—延迟平衡</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Offline</strong></td>
+<td style="text-align:left">离线批处理、数据流水线</td>
+<td style="text-align:left">自由调大 Batch Size 压榨算力</td>
+<td style="text-align:left">极限持续吞吐与硬件利用率</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Interactive</strong></td>
+<td style="text-align:left">对话机器人、智能体、端侧生成 AI</td>
+<td style="text-align:left">流式解码与 KV Cache 管理</td>
+<td style="text-align:left">首字延迟（TTFT）、单 Token 耗时（TPOT）</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：MLPerf 推理执行场景与部署模式映射。</em></p>
+<h2 id="训练基准测试">训练基准测试</h2>
+<p>在同一张加速卡上，训练与推理会以截然相反的方式失效：训练常因多卡梯度同步打爆互联带宽而停滞，推理则常因突发流量引发排队雪崩而击穿 SLO。两者占用的资源结构也迥然不同：训练需在数十亿样本上迭代更新参数，内存中必须同时驻留权重、梯度、优化器状态以及供反向传播使用的前向激活（总足迹远超权重本身）；推理则参数固定，丢弃反向图与优化器状态，以尾延迟与并发吞吐为纲。因此，同一芯片的训练成绩与推理成绩绝不能互相替代。</p>
+<div class="callout"><p><strong>定义：机器学习训练基准测试（ML Training Benchmarks）</strong></p>
+<p><strong>机器学习训练基准测试</strong>是在固定数据集与模型的前提下，测量系统收敛至目标质量指标（如指定验证准确率或损失阈值）所需的墙钟时间，用以量化单位算力资源的有效收敛速率。</p>
+<ol>
+<li><strong>核心意义</strong>：锁定模型与目标精度后，不同软硬件栈的收敛耗时相差悬殊，因为训练性能取决于完整闭环——数据加载（$D_{\text{vol}} / \text{BW}$）、算力利用率（$\eta_{\text{hw}}$）、梯度同步（$\text{BW}, L_{\text{lat}}$）与故障恢复开销——这些在峰值 FLOP/s 规格书上全无踪影。</li>
+<li><strong>与推理的区别</strong>：训练基准覆盖“数据加载 → 前向 → 反向 → 梯度同步 → 优化器更新”完整循环。随着规模扩大，通信带宽往往取代峰值算力成为主导约束。</li>
+<li><strong>常见陷阱</strong>：误把训练基准等同于“GPU 单步跑多快”。大规模下，梯度同步通信带宽与容错开销（检查点 I/O、慢节点拖尾）往往比峰值 FLOP/s 更能决定最终耗时。</li>
+</ol>
+</div>
+<h3 id="训练基准测试的动机与演进">训练基准测试的动机与演进</h3>
+<p>回溯 MLPerf Training 从 v0.5（2018 年 12 月）至 v4.0（2024 年 6 月）的封闭组本地部署最佳成绩演进：以每两年翻倍的摩尔定律累计曲线为基线（至 2024 年中累计约 <strong>6.6×</strong>），所有九大参考负载的训练速度提升均大幅甩开单纯晶体管微缩红利——首发负载中 <strong>Mask R-CNN 攀升至 48.8×</strong>，<strong>ResNet 达到约 33.8×</strong>，后续加入的 GPT-3 从 v3.0 首发到 v4.0 也实现 <strong>3.2×</strong> 提速（由基准锚点 4.8 跃至 15.39），BERT-Large、DLRM、RetinaNet、3D-U-Net 与 Stable Diffusion v2 均同步高速演进。这一巨大剪刀差证明：除了芯片迭代，分布式扩展、编译器融合、数据加载优化与混合精度训练<button type="button" class="fn-ref" id="fnref-16" data-fn="16">[16]</button><span class="fn-inline" id="fn-inline-16" hidden><strong>[注 16]</strong> <strong>混合精度训练（Mixed-Precision Training）</strong>：大部分矩阵计算使用低精度（FP16/BF16/FP8），关键累加保留高精度。其评测启示是：混合精度与全精度的单步速度不能直接硬比，因为低精度改变了显存占用、可行 Batch Size 及收敛动态；MLPerf 通过强制统一最终目标精度，使“达标时间”成为跨精度策略的公平通货。</span>共同驱动了全系统级性能爆发。</p>
+<p>因此，训练基准承担四大职能：对比加速器与框架栈、检验多卡可扩展性、核算训练成本与能耗（大型预训练动辄消耗兆瓦时级电力），以及通过标准化规则与审计确保公平可复现。</p>
+<h3 id="训练核心评测指标">训练核心评测指标</h3>
+<h4>时间与吞吐量</h4>
+<p>如果一个集群靠翻倍 Batch Size 或粗暴降精度让每秒处理图片数翻倍，却导致收敛所需 Epoch 翻倍——甚至永远达不到目标精度——那它丝毫没有加速训练。因此，训练基准的首要结果指标是<strong>达标训练时间（Time-to-Accuracy / Time-to-Quality）</strong>。设 $\text{Accuracy}_{\text{val}}(t)$ 为训练至时刻 $t$ 时的验证准确率，定义其为验证精度首次达到或超过目标阈值（如 ResNet-50 在 ImageNet 上 75.9% Top-1）的最早时刻（下确界）：</p>
+<p>\[
+T_{\text{train}} = \inf \big\{ t \ge 0 : \text{Accuracy}_{\text{val}}(t) \ge \text{target accuracy} \big\}
+\]</p>
+<p>若一次运行始终未能达到目标精度，其 $T_{\text{train}}$ 为无穷大（成绩无效），从而杜绝刷高原始步速却破坏收敛的捷径。相应地，有效训练吞吐量<button type="button" class="fn-ref" id="fnref-17" data-fn="17">[17]</button><span class="fn-inline" id="fn-inline-17" hidden><strong>[注 17]</strong> <strong>吞吐量（Throughput）词源</strong>：源自制造业的“单位时间产出量”，20 世纪 60 年代引入批处理计算。制造业直觉在 ML 服务中依然成立：吞吐量与延迟天然对立，凑批提高产出必以增加个体等待时间为代价。</span>定义为达标所处理的总样本数 $N_{\text{samples}}$ 除以达标耗时：</p>
+<p>\[
+\text{Throughput} = \frac{N_{\text{samples}}}{T_{\text{train}}}
+\]</p>
+<h4>可扩展性与并行效率</h4>
+<p>当单卡吞吐不足时，<strong>可扩展性（Scalability）</strong>衡量增加硬件资源能否转化为近似线性的提速。<strong>强扩展（Strong Scaling）</strong>保持总问题规模固定、增加处理器数量以压缩耗时；<strong>弱扩展（Weak Scaling）</strong>则让问题规模随卡数同比放大、保持单卡负载恒定，以检验系统在固定时间预算内训练更大模型或更多数据的能力。在单机 2–8 卡环境中，数据并行（Data Parallelism）最为常见，各卡在本地微批上算完梯度后，必须通过 <strong>AllReduce</strong> 集合通信完成全局梯度平均。</p>
+<div class="callout"><p><strong>工程演算：强扩展效率计算与损耗归因</strong></p>
+<ul>
+<li><strong>问题</strong>：固定数据集训练图像分类模型，单卡耗时 24 小时，8 卡耗时 4 小时。这一扩展表现是否良好？损失的效率去了哪里？</li>
+<li><strong>第一步（公式定义）</strong>：强扩展效率定义为：</li>
+</ul>
+<p>\[
+\text{Eff}_{\text{scaling}}(N_{\text{GPU}}) = \frac{T(1)}{N_{\text{GPU}} \times T(N_{\text{GPU}})} \times 100\%
+\]</p>
+<ul>
+<li><strong>第二步（数值代入）</strong>：$\text{Eff}_{\text{scaling}}(8) = \frac{24}{8 \times 4} \times 100\% = \frac{24}{32} = 75\%$。理想线性扩展应为 3 小时，实测 4 小时意味着损失了 25% 的效率。</li>
+<li><strong>第三步（损耗归因）</strong>：仅凭两个总耗时只能确认损失了 25%，无法断定原因，需借助剖析器定位四大典型损耗源：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">损耗来源</th>
+<th style="text-align:center">示例占比</th>
+<th style="text-align:left">诊断测量信号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>梯度同步（Gradient Synchronization）</strong></td>
+<td style="text-align:center">10%–15%</td>
+<td style="text-align:left">单步 AllReduce 暴露耗时</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>主机—设备内存拷贝（CPU $\leftrightarrow$ GPU）</strong></td>
+<td style="text-align:center">3%–5%</td>
+<td style="text-align:left">数据传输剖析轨迹</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>负载不均衡（Load Imbalance）</strong></td>
+<td style="text-align:center">2%–5%</td>
+<td style="text-align:left">各卡单步耗时方差（Straggler）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>大 Batch 收敛效应（Batch Size Effects）</strong></td>
+<td style="text-align:center">2%–5%</td>
+<td style="text-align:left">全局 Batch 变大导致的收敛步数增加</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：多卡扩展效率损失的典型分解与诊断信号（具体占比视模型、互联与实现而定）。</em></p>
+<ul>
+<li><strong>第四步（系统洞见）</strong>：总工作量固定时，单卡计算时间按 $1/N_{\text{GPU}}$ 缩减，而跨卡通信耗时缩减更慢甚至增长，导致暴露同步占比随卡数攀升。此外，在单卡价格相同的前提下，4 卡跑出 2× 加速（50% 效率）的单位提速成本高于 2 卡跑出 1.8× 加速（90% 效率）。</li>
+</ul>
+</div>
+<h4>资源利用率、能效成本与容错开销</h4>
+<ul>
+<li><strong>资源利用率</strong>：衡量算力利用率必须盯紧有效分子——<strong>MFU</strong> 对比的是有用模型算力与硬件峰值，而硬件活跃度计数器（Activity Counter）只能说明单元没闲着，却无法分辨它是否在做无用功。当数据集超过主机内存时，磁盘读取与 CPU 侧每秒数千张 JPEG 的解码增强会让计算卡沦为输入受限（Input-Bound），此时须靠预取、缓存与并行数据流水线解围；若显存带宽饱和，盲目堆算力同样无效。</li>
+<li><strong>能效与经济成本</strong>：GPT-3 单次完整训练据估算耗电高达 <strong>1,287 MWh</strong>。步数减少未必省电（若单步功耗激增），因此必须对到达同一质量目标的全程总能耗积分，并与硬件购置、云租用及运维成本联动评估。</li>
+<li><strong>容错与检查点开销</strong>：长周期训练必须定期保存检查点（Checkpoint）以防故障重头再来。权重与优化器状态写入存储会占用 I/O 带宽并在同步落盘时暂停训练；即便采用异步落盘重叠计算，暂存缓冲区与竞争存储流量仍是负载的一部分，持续性能基准必须将其计入。</li>
+</ul>
+<h3 id="训练性能综合评估">训练性能综合评估</h3>
+<p>单一的达标时间只能告知是否赶上截止日期，无法诊断 8 卡为何损失 25% 效率。下表将训练基准指标归纳为六大维度，支撑从采购选型到瓶颈优化的全流程决策。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">指标维度</th>
+<th style="text-align:left">核心指标</th>
+<th style="text-align:left">典型基准用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>训练时间与吞吐</strong></td>
+<td style="text-align:left">达标时间（秒/分/小时）；样本吞吐（samples/s）</td>
+<td style="text-align:left">对比不同 GPU 架构的端到端训练速度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>可扩展性与并行</strong></td>
+<td style="text-align:left">扩展效率（占理想加速比百分比）；通信开销（延迟、带宽）</td>
+<td style="text-align:left">分析大模型分布式训练的扩展瓶颈</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>资源利用率</strong></td>
+<td style="text-align:left">算力利用率（MFU/%）；显存带宽（GB/s）；I/O 加载效率</td>
+<td style="text-align:left">优化数据流水线，消除 GPU 空等</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>能效与成本</strong></td>
+<td style="text-align:left">单次运行总能耗（MWh / kWh）；每瓦训练吞吐（FLOP/s/W）</td>
+<td style="text-align:left">评估绿色节能训练方案与算力成本</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>容错与鲁棒性</strong></td>
+<td style="text-align:left">单次检查点保存开销；故障恢复成功率（%）</td>
+<td style="text-align:left">评估云上长训系统的可靠性代价</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>可复现与标准化</strong></td>
+<td style="text-align:left">跨次运行方差（精度与耗时波动 %）；跨框架一致性</td>
+<td style="text-align:left">确保基准结果在不同硬件与软件栈上可靠</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：机器学习训练基准评测的六大维度。</em></p>
+<p>比较不同配置时，必须确保 GPU 睿频（Boost Clock）<button type="button" class="fn-ref" id="fnref-18" data-fn="18">[18]</button><span class="fn-inline" id="fn-inline-18" hidden><strong>[注 18]</strong> <strong>GPU 睿频（Boost Clock）</strong>：在热与功耗余量允许时，硬件动态拉高频率。短时测试常捕获到瞬时睿频红利，而持续训练则会回落至稳态工作点，因此报告必须注明实测热状态与频率策略。</span>与热状态遵循相同协议，并明白训练高效并不自动意味着推理达标——模型上线前必须接受独立的推理基准检验。</p>
+<div class="callout"><p><strong>阶段核查：检验你的训练基准掌握度</strong></p>
+<ul>
+<li>[ ] 能否将“ResNet-50 的 INT8 更快”改写为完整基准规约（含输入边界、输出、质量底线与计时统计量）？</li>
+<li>[ ] 能否解释为何 50 ms 请求中 10 ms 模型阶段提速 3×，端到端仅提速约 1.15×–1.2×，并指出何种粒度才能暴露它？</li>
+<li>[ ] 能否根据 H100 Roofline 天花板（40,200 img/s）与 MLPerf 实测单卡吞吐（5,000 img/s）算出 MFU（12.4%），并列出两条候选损耗根源？</li>
+<li>[ ] 能否区分 MLPerf 封闭组锁定了什么、开放组比较的又是什么？</li>
+<li>[ ] 能否算出“单卡 24h vs 8 卡 4h”的强扩展效率（75%），并说明为何仅凭两个总耗时不足以归因？</li>
+</ul>
+</div>
+<h2 id="推理基准测试">推理基准测试</h2>
+<p>与训练容忍单步耗时波动（只要最终按时收敛即可）不同，推理基准检验的是<strong>每一个在线请求能否在刚性截止时间内完成交付</strong>。运行 MobileNetV2 的野生动物相机若要跟上 30 FPS 视频流，每帧预算仅为 <strong>33 ms</strong>；只要一次未曾测出的 GC 停顿或内核启动毛刺把 p99 推过 33 ms，就会丢帧并错失不到一秒内掠过镜头的珍稀动物——此时平均吞吐再高也毫无意义。自动驾驶感知环路面临的更是生死攸关的截止时间算术。</p>
+<p>推理也是前几章优化汇流之处，其核心被测量是<strong>端到端请求延迟 $L_{\text{lat,total}}$</strong>——涵盖排队、预处理、模型执行与后处理的全程耗时。请务必将其与系统铁律中的固定单次开销项 $L_{\text{lat}}$ 区分开：随负载增长的排队延迟属于 $L_{\text{lat,total}}$，却不包含在 $L_{\text{lat}}$ 之中。</p>
+<div class="callout"><p><strong>定义：机器学习推理基准测试（ML Inference Benchmarks）</strong></p>
+<p><strong>机器学习推理基准测试</strong>量化系统在给定吞吐水平下满足端到端延迟约束（$L_{\text{lat,total}}$）的能力，在代表性服务场景中联合测量延迟分布统计量、吞吐量（QPS）与能效。</p>
+<ol>
+<li><strong>核心意义</strong>：揭示无约束极限吞吐与满足 SLO（如 p99 目标）时的有效吞吐之间的巨大鸿沟——高负载下的排队延迟会把尾延迟推破红线。</li>
+<li><strong>与训练的区别</strong>：训练测固定数据集上的达标时间；推理测真实流量下的单查询响应，直接捕获排队效应、批处理权衡与冷启动开销。</li>
+<li><strong>常见陷阱</strong>：误以为平均延迟达标即可放心。极低的均值完全可能伴随恐怖的 p99 长尾；在百万级请求规模下，最慢的 1% 意味着成千上万名体验受损的用户。</li>
+</ol>
+</div>
+<h3 id="推理基准测试的动机与场景特征">推理基准测试的动机与场景特征</h3>
+<p>训练多集中于数据中心 GPU/TPU，推理则横跨云端高并发、自动驾驶、手机、IoT 与微控制器，硬件形态涵盖 NPU、FPGA 与 Google Edge TPU<button type="button" class="fn-ref" id="fnref-19" data-fn="19">[19]</button><span class="fn-inline" id="fn-inline-19" hidden><strong>[注 19]</strong> <strong>Edge TPU</strong>：Google 的固定功能边缘 AI 加速器。其标称吞吐同样附带 ASIC 算子覆盖率前提——仅适用于全部算子均获原生支持的量化模型。</span>。在软件层面，推理编译器执行算子融合、精度校准与内核自动调优（Auto-Tuning），但自动调优本身可能针对单个“模型—硬件对”耗费数小时搜索，因此评测结果既反映硬件能力也反映调优预算，报告必须予以披露。在扩展与成本层面，推理需要弹性应对突发流量并直面 Serverless 场景的冷启动加载耗时；更重要的是，训练成本集中于离散次数的运行，而推理成本与能耗则随线上海量请求<strong>持续不断累积</strong>，长期主宰全生命周期成本。</p>
+<h3 id="推理核心评测指标">推理核心评测指标</h3>
+<h4>延迟与尾延迟</h4>
+<p>若某服务均值延迟 10 ms，却因排队或 GC 导致最慢 1% 请求飙升至 1,000 ms，则每百万请求中就有 10,000 次超时。更严峻的是分布式系统中的<strong>扇出放大效应（Fan-out Amplification）</strong><button type="button" class="fn-ref" id="fnref-20" data-fn="20">[20]</button><span class="fn-inline" id="fn-inline-20" hidden><strong>[注 20]</strong> <strong>尾延迟扇出放大</strong>：Dean 与 Barroso（2013）指出，在推荐系统等常见扇出架构中，若一次请求需并发查询 100 个后端分片，哪怕单分片慢请求概率仅 1%，整体至少撞上一次慢分片的概率也高达 $1 - 0.99^{100} \approx 63.4\%$！只报均值延迟会完全掩盖这一级联崩塌。</span>。Google 搜索延迟实验表明，100–400 ms 的服务端延迟便会显著降低用户日均搜索量，因此交互服务常以 100 ms 内为实用红线。</p>
+<div class="callout"><p><strong>定义：SLO 与 SLA</strong></p>
+<ul>
+<li><strong>SLO（Service-Level Objective，服务级别目标）</strong>：对某项服务级别指标（SLI，如 p99 延迟）设定的内部目标值或区间，本身不附带合同罚则；</li>
+<li><strong>SLA（Service-Level Agreement，服务级别协议）</strong>：对外签署的商业契约，明确规定服务目标及违约后果（如赔付服务抵扣金）。工程团队通常把内部 SLO 设得比外部 SLA 更严苛以留出运维缓冲余量。</li>
+<li><strong>常见陷阱</strong>：若 SLO 明确绑定 p99 或 p99.9，亮眼的平均延迟完全不能证明合规；且任何可用目标都必须锁定请求群体、施加负载与统计窗口。</li>
+</ul>
+</div>
+<p>此外，尾延迟的罪魁祸首往往在<strong>系统架构而非模型算法</strong>。例如 Discord 的 Read States 服务在 Go 语言实现下每两分钟就会因周期性 GC 停顿引发 p99 尖峰，改用 Rust 重写后才彻底根除。特征存储或检索路径上的托管运行时同样会给 ML 服务强加尾延迟地板，因此完整服务栈必须纳入生产延迟基准。</p>
+<div class="callout"><p><strong>核查清单：敲定指标前的三项审查</strong></p>
+<ul>
+<li>[ ] <strong>吞吐 vs 延迟</strong>：明确首要优化目标，以及必须守住的质量、延迟与成本红线；</li>
+<li>[ ] <strong>尾延迟</strong>：明确 p99 暴露了哪些被平均延迟掩盖的长尾风险；</li>
+<li>[ ] <strong>端到端边界</strong>：逐一列明所报延迟中包含了哪些预处理、模型执行与后处理环节。</li>
+</ul>
+</div>
+<h4>Token 延迟：TTFT 与 TPOT</h4>
+<p>自回归生成式模型逐 Token 输出，其延迟必须拆分为两个物理本质截然不同的指标：</p>
+<ul>
+<li><strong>首字延迟（TTFT，Time to First Token）</strong>：从请求抵达到吐出首个输出 Token 的耗时，由并行处理整段提示词（Prompt）的 <strong>Prefill（预填充）阶段</strong>主导，通常为<strong>算力受限（Compute-Bound）</strong>；</li>
+<li><strong>单输出 Token 耗时（TPOT，Time Per Output Token）</strong>：后续各输出 Token 之间的平均间隔，由逐 Token 生成的 <strong>Decode（解码）阶段</strong>主导，低批大小下通常为<strong>显存带宽受限（Memory-Bandwidth-Bound）</strong>。相邻两个 Token 之间的实际间隔称为<strong>Token 间延迟（ITL，Inter-Token Latency）</strong>，TPOT 是单条请求所有 ITL 的均值，而 ITL 分布则能暴露被均值掩盖的单次卡顿。</li>
+</ul>
+<p>例如生成 750 个 Token 时，25 tokens/s 需等待 30 秒，100 tokens/s 仅需 7.5 秒。单一的聚合吞吐（tokens/s）既掩盖了首字干等，又掩盖了流式卡顿；因此所有生成式负载必须在同一施加负载下同步汇报 TTFT、TPOT（及 ITL 尾分布）与总吞吐。</p>
+<h4>吞吐量、精度与资源指标</h4>
+<p>吞吐量（QPS / FPS）只有在与同期测得的延迟百分位数及施加负载成对汇报时才有意义——凑大 Batch 必然以牺牲单请求延迟为代价，基准的职责就是实测这一权衡曲线。此外，推理基准必须同时记录四项关键资源与质量维度：</p>
+<ol>
+<li><strong>数值精度与压缩代价</strong>：FP32、FP16 与 INT8<button type="button" class="fn-ref" id="fnref-21" data-fn="21">[21]</button><span class="fn-inline" id="fn-inline-21" hidden><strong>[注 21]</strong> <strong>INT8 与量化校准</strong>：FP16 将原始权重存储减半，INT8 缩为四分之一。训练后量化（PTQ）通常需在代表性校准集上拟合动态范围（<strong>量化范围校准</strong>，区别于后文的<strong>置信度校准</strong>）。INT8 基准必须声明采用 PTQ 还是量化感知训练（QAT），并记录校准流程。</span>在加速的同时可能损及精度；模型压缩评测<button type="button" class="fn-ref" id="fnref-22" data-fn="22">[22]</button><span class="fn-inline" id="fn-inline-22" hidden><strong>[注 22]</strong> <strong>模型压缩四维评测</strong>：必须同步测量精度衰减、推理加速、内存缩减与能耗节省。例如非结构化剪枝虽可将参数量缩减 10 倍，但若无兼容稀疏格式与硬件核支持，稠密执行耗时丝毫不会减少。</span>必须四维并举。</li>
+<li><strong>内存足迹</strong>：决定模型与激活能否装入单设备内存（推理很少像训练那样跨多卡切分）。</li>
+<li><strong>冷启动延迟（Cold-Start Latency）</strong>：即模型加载时间加首次推理耗时<button type="button" class="fn-ref" id="fnref-23" data-fn="23">[23]</button><span class="fn-inline" id="fn-inline-23" hidden><strong>[注 23]</strong> <strong>冷启动延迟的物理下界</strong>：从空闲状态启动需经历存储读取、主机到加速卡传输及框架初始化。以 7B 参数 FP16 模型（约 14 GB）为例，即便权重已常驻主机内存，仅经 PCIe 4.0（有效带宽约 25 GB/s）拷贝至显存就至少耗时 ~560 ms，叠加外存读取与初始化耗时更高。在从零弹性扩容的 Serverless AI 场景中，温热实例延迟会严重低估用户真实等待。</span>。</li>
+<li><strong>负载扩展性与单次推理能耗</strong>：检验并发流增加时吞吐是平滑增长还是撞上显存带宽墙，并用 J/inf 或 QPS/W 核算续航与运营成本。</li>
+</ol>
+<h3 id="mlperf-推理基准测试家族">MLPerf 推理基准测试家族</h3>
+<p>由非营利联盟 MLCommons<button type="button" class="fn-ref" id="fnref-24" data-fn="24">[24]</button><span class="fn-inline" id="fn-inline-24" hidden><strong>[注 24]</strong> <strong>MLCommons</strong>：2020 年在 MLPerf 基础上成立的产学研联盟。强制公开系统规格极大提升了可比性，不过提交者仍可自主挑选参评系统与负载，因此解读榜单时仍须结合场景与规则。</span>维护的 MLPerf Inference 家族按部署层级的资源约束梯度展开：</p>
+<ul>
+<li><strong>MLPerf Inference（数据中心与边缘服务器）</strong>：涵盖图像分类、目标检测、NLP 与推荐系统（如容量与带宽受限的 <strong>DLRM</strong><button type="button" class="fn-ref" id="fnref-25" data-fn="25">[25]</button><span class="fn-inline" id="fn-inline-25" hidden><strong>[注 25]</strong> <strong>DLRM（深度学习推荐模型）</strong>：Facebook 2019 年提出，结合类别特征的超大嵌入表与连续特征的 MLP。其嵌入查找极度受限于内存容量与随机访存带宽，能暴露出纯计算视觉模型完全看不见的硬件瓶颈。</span>）。</li>
+<li><strong>MLPerf Mobile</strong>：评估智能手机严格功耗与内存预算下的端侧响应；</li>
+<li><strong>MLPerf Client</strong>：评估消费级 PC（CPU、独显 GPU、集成 NPU）上的本地生成式 AI 体验；</li>
+<li><strong>MLPerf Tiny</strong>：评估物联网、可穿戴设备与微控制器的极低功耗推理。</li>
+</ul>
+<div class="callout"><p><strong>视角：全面标准化基准的高昂参与成本</strong></p>
+<p>向 MLPerf 提交官方成绩往往需要投入专职工程团队、昂贵硬件集群、长时间调优、合规验证与详尽文档，因此官方榜单由大型科技巨头与芯片原厂主导；中小组织通常以公开成绩为参考，同时在内部构建轻量、贴合自身业务的基准测试体系来指导选型决策。</p>
+</div>
+<h3 id="移动端与边缘端基准测试">移动端与边缘端基准测试</h3>
+<p>与拥有千瓦级供电和主动液冷/风冷的数据中心不同，移动端与边缘端运行在毫瓦至数瓦级被动散热包络下，功耗、延迟与精度构成紧绷的“约束三角”：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">约束维度</th>
+<th style="text-align:left">云端部署影响</th>
+<th style="text-align:left">边缘端部署影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>功耗（Power）</strong></td>
+<td style="text-align:left">转化为电力运营成本（OPEX）</td>
+<td style="text-align:left">刚性设备能源预算与电池续航</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>延迟（Latency）</strong></td>
+<td style="text-align:left">服务级别目标（SLO）</td>
+<td style="text-align:left">本地硬/软实时响应截止时间</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>精度（Accuracy）</strong></td>
+<td style="text-align:left">任务质量核心目标</td>
+<td style="text-align:left">必须在功耗与延迟上限内折中权衡</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：云端与边缘端部署约束对比。</em></p>
+<p>在 3–5 W 热包络的智能手机上以 30 FPS 做目标检测时，MobileNet 是合理基准目标，而云端精度更高的 ResNet 会迅速触碰热红线。由于被动散热极慢，边缘芯片的<strong>峰值—持续性能鸿沟</strong>尤为惨烈：随着结温（Junction Temperature）飙升，动态热管理（DTM）控制器强制降压降频，持续吞吐急剧塌缩——因此散热结构本身就是边缘基准规约的组成部分。</p>
+<div class="callout"><p><strong>案例：边缘热节流的真实教训</strong></p>
+<ul>
+<li><strong>场景</strong>：团队为野生动物相机测试一款标称“1 W AI”的候选边缘芯片。</li>
+<li><strong>诊断</strong>：短时突发（Burst）测试完美吻合厂商宣传，但转入连续推理循环后，芯片结温迅速攀升触发热节流，稳态帧率断崖式下跌。</li>
+<li><strong>系统教训</strong>：短时突发测试会掩盖热节流；边缘基准必须执行长时间连续压测以揭示硬件真实稳态边界。</li>
+</ul>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol1-12-benchmarking/vol1_benchmarking_margin_003.svg" alt="突发测试帧率在热节流触发后迅速塌缩" loading="lazy" /><figcaption>突发测试帧率在热节流触发后迅速塌缩</figcaption></figure>
+<div class="callout"><p><strong>视角：边缘硬件宣传的四项现实核查</strong></p>
+<ol>
+<li><strong>峰值 vs 持续</strong>：标称 45 TOPS 峰值的芯片，持续热稳态往往只剩 ~20 TOPS；有效测试须持续运行超过 30 秒直至热平衡，并覆盖真实业务占空比；</li>
+<li><strong>空闲 vs 活跃功耗</strong>：若设备空闲 50 mW、活跃 2 W，业务仅 1% 时间做推理，则实际有效平均功耗约 <strong>69.5 mW</strong>，而非 2 W；</li>
+<li><strong>热设计包络（TDP）</strong>：不附带热状态与散热条件的边缘测试报告是不完整的；</li>
+<li><strong>端到端 vs 纯 NPU</strong>：对小模型而言，图像从摄像头搬到 NPU 再搬回来的总线传输时间可能比推理本身还长。</li>
+</ol>
+</div>
+<p>此外，现代移动 SoC 将 CPU、GPU、DSP 与 NPU 集成在同一裸片上，共享系统 DRAM 与总热预算。单引擎基准会遗漏三大跨引擎开销：将休眠加速器从深睡唤醒的耗时与能耗、多引擎并发争抢共享 DRAM 的带宽冲突，以及不同引擎间张量内存布局的格式转换开销。</p>
+<h3 id="构建边缘开发板基准测试mobilenetv2-实战">构建边缘开发板基准测试：MobileNetV2 实战</h3>
+<p>回到野生动物相机开发板（低功耗主控 CPU + 外挂 INT8 加速器）。严谨的工程师按正确顺序搭建对比实验：先在主控 CPU 上测 FP32 与 INT8（建立匹配精度的 INT8 软件基线，避免把软件量化红利误算到加速器芯片头上），再把外挂 INT8 加速器与同精度的主控 CPU 路径对标。以下组合数据为说明性工程推演。</p>
+<div class="callout"><p><strong>案例：边缘视觉模型的量化基线评估</strong></p>
+<ul>
+<li><strong>场景</strong>：团队在相机主控 CPU 上先后评测 FP32 与 INT8 版本的 MobileNetV2。</li>
+<li><strong>诊断</strong>：FP32 耗时 50 ms（20 FPS）、体积 14 MB；INT8 量化提速 3.3× 至 15 ms（66.7 FPS）、体积缩小 4× 至 3.5 MB，代价是 ImageNet Top-1 准确率下降 0.9 个百分点。</li>
+<li><strong>系统教训</strong>：边缘模型基准必须跨延迟、精度与内存多维评估，15 ms 的 INT8 CPU 路径才是后续外挂加速器真正要击败的公平基线。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>灯塔案例：外挂边缘加速器上的 MobileNetV2（SingleStream 场景）</strong></p>
+<p>假设外挂 INT8 加速器纯模型推理耗时约 2 ms，看似比同板 INT8 主控 CPU（~15 ms）快 <strong>7.5×</strong>。但将边界扩展至完整请求路径并核算活跃功耗时，对比比例发生剧烈收窄：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">评测指标</th>
+<th style="text-align:left">测量边界范围</th>
+<th style="text-align:center">主控 CPU（INT8）</th>
+<th style="text-align:center">外挂加速器（INT8）</th>
+<th style="text-align:center">对比倍率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>纯模型推理延迟</strong></td>
+<td style="text-align:left">孤立模型计算</td>
+<td style="text-align:center">~15 ms</td>
+<td style="text-align:center">~2 ms</td>
+<td style="text-align:center">加速器快 <strong>7.5×</strong>（纸面标称）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>端到端延迟</strong></td>
+<td style="text-align:left">预处理 + 链路传输 + 计算</td>
+<td style="text-align:center">~18 ms</td>
+<td style="text-align:center">~6 ms</td>
+<td style="text-align:center">加速器快 <strong>~3×</strong>（系统级实得）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>活跃组件功耗</strong></td>
+<td style="text-align:left">推理期间单组件功耗</td>
+<td style="text-align:center">~120 mW</td>
+<td style="text-align:center">~500 mW</td>
+<td style="text-align:center">加速器高 <strong>~4.2×</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单次推理活跃能耗</strong></td>
+<td style="text-align:left">$P_{\text{active}} \times L_{\text{lat,infer}}$</td>
+<td style="text-align:center">~1.8 mJ</td>
+<td style="text-align:center">~1.0 mJ</td>
+<td style="text-align:center">加速器省电 <strong>~1.8×</strong>（仅计活跃期）</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：边缘加速器 vs 主控 CPU 的多边界对比（说明性场景推演，功耗与能耗仅含活跃计算组件）。</em></p>
+<p><strong>深度剖析</strong>：</p>
+<ul>
+<li>7.5× 的纸面推理加速在端到端视角下大幅缩水至 <strong>~3×</strong>：因为两路都需在 CPU 侧耗时 ~3 ms 做图像预处理，而加速器还额外支付了约 1 ms 的主机—加速器总线往返拷贝开销（CPU 路径免付）。</li>
+<li>1.8× 的单次活跃能耗优势同样偏窄，因为它尚未计入 CPU 预处理能耗、总线传输功耗以及非推理时段的整板静态底噪。在间歇触发占空比下，休眠功耗、唤醒代价与待机漏电将决定最终续航；只有在连续视频流高占空比下，加速器更低的单次活跃能耗才能真正主导总耗电。</li>
+</ul>
+</div>
+<p>对照 33 ms 的 30 FPS 帧预算，主控 CPU（18 ms）与加速器（6 ms）单请求都名义达标，但真正的验收标准是<strong>热稳态下的持续 p99 延迟</strong>，且必须连同内存峰值、质量底线与冷启动一并验收。下两表分别汇总了推理基准的七大指标维度，以及不同部署场景下的优先级排序。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">指标类别</th>
+<th style="text-align:left">关键指标</th>
+<th style="text-align:left">典型基准用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>延迟与尾延迟</strong></td>
+<td style="text-align:left">平均延迟；尾延迟（p95、p99、p99.9）</td>
+<td style="text-align:left">评估交互式与软实时服务响应</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>吞吐与效率</strong></td>
+<td style="text-align:left">QPS、FPS、批处理吞吐</td>
+<td style="text-align:left">对比大规模云端推理引擎</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>数值精度影响</strong></td>
+<td style="text-align:left">FP32 vs INT8 精度损失；降精度加速比</td>
+<td style="text-align:left">权衡量化优化的精度与速度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>内存足迹</strong></td>
+<td style="text-align:left">模型体积（MB/GB）；峰值 RAM；带宽利用率</td>
+<td style="text-align:left">评估移动端与边缘端可行性</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>冷启动与加载</strong></td>
+<td style="text-align:left">模型加载时间（s）；首次推理延迟（s）</td>
+<td style="text-align:left">评估 Serverless 按需弹性响应</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>负载扩展性</strong></td>
+<td style="text-align:left">并发负载效率；多模型混部性能</td>
+<td style="text-align:left">评估动态高需求场景的稳健性</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>功耗与能效</strong></td>
+<td style="text-align:left">实时功耗（W）；每瓦性能（QPS/W）</td>
+<td style="text-align:left">优化移动续航与绿色数据中心成本</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：推理性能基准评测七大核心维度。</em></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">部署场景</th>
+<th style="text-align:left">第一优先级</th>
+<th style="text-align:left">第二优先级</th>
+<th style="text-align:left">第三优先级</th>
+<th style="text-align:left">核心设计约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>实时交互应用</strong></td>
+<td style="text-align:left">延迟</td>
+<td style="text-align:left">可靠性</td>
+<td style="text-align:left">内存足迹</td>
+<td style="text-align:left">用户体验与控制环路要求即时响应</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>大规模云服务</strong></td>
+<td style="text-align:left">吞吐量（QPS）</td>
+<td style="text-align:left">成本效率</td>
+<td style="text-align:left">平均延迟</td>
+<td style="text-align:left">商业可行性依赖规模摊薄成本</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>边缘 / 移动设备</strong></td>
+<td style="text-align:left">功耗与续航</td>
+<td style="text-align:left">内存足迹</td>
+<td style="text-align:left">延迟</td>
+<td style="text-align:left">电池寿命与受限片上资源占主导</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型训练负载</strong></td>
+<td style="text-align:left">训练达标时间</td>
+<td style="text-align:left">GPU 利用率</td>
+<td style="text-align:left">显存效率</td>
+<td style="text-align:left">研发迭代速度决定创新周期</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>科学 / 医疗场景</strong></td>
+<td style="text-align:left">精度</td>
+<td style="text-align:left">可靠性</td>
+<td style="text-align:left">可解释性</td>
+<td style="text-align:left">绝不能为换取速度而牺牲正确性</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：不同部署场景下的性能指标优先级（示例排序，实际阈值须由业务规约确定）。</em></p>
+<p>最后需警惕 <strong>TOPS（每秒万亿次运算）</strong> 的跨厂商可比性陷阱<button type="button" class="fn-ref" id="fnref-26" data-fn="26">[26]</button><span class="fn-inline" id="fn-inline-26" hidden><strong>[注 26]</strong> <strong>TOPS（Tera Operations Per Second）</strong>：例如 H100 标称 1,979 TOPS（INT8），Apple M2 Neural Engine 为 15.8 TOPS，Edge TPU 为 4 TOPS。不同厂商对“一次操作（OP）”的定义（乘加 MAC 算 1 次还是 2 次、是否含稀疏加速）各不相同，脱离相同算子定义、精度与稀疏前提的 TOPS 对比毫无意义。</span>：只有真正在目标开发板上跑通端到端模型、验证精度无损且所有算子无 CPU 回退，并在真实并发负载下测出满足延迟红线的最大承载量，选型才算尘埃落定。</p>
+<h2 id="功耗与能效测量">功耗与能效测量</h2>
+<p>仅凭厂商数据手册估算设备能耗极其不可靠，因为能耗是唯一无法从时钟周期读出、也无法由孤立峰值规格反推的基准物理量。某款芯片手册可能标榜“0.5 W 下提供 10 TOPS”（即 20 TOPS/W），但一旦进入持续推理负载，它实际可能仅交付 3 TOPS 却消耗 2 W（仅 1.5 TOPS/W）——芯片发热引发热节流拉低了算力，而标称的 0.5 W 则是芯片在轻载工作点测得的。<strong>手册与现实之间高达 13.3× 的能效鸿沟</strong>，除非在明确边界和持续负载窗口内直接积分测量，否则上线前根本无从察觉。</p>
+<p>由于 <strong>TOPS/W</strong> 是两个可分别摘取峰值的比值（分子取最大 Batch 与最低精度的极限算力，分母取近空闲低功耗），它极易遭到营销作弊。功耗基准通过强制锁定同一工作负载与同一时间窗口，迫使分子与分母在同一真实工作点上同步读数，从而堵死这一漏洞。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-12-benchmarking/benchmarking_power_ladder.svg" alt="数据手册标称的 TOPS/W 将持续实测能效夸大了 13.3 倍" loading="lazy" /><figcaption>数据手册标称的 TOPS/W 将持续实测能效夸大了 13.3 倍</figcaption></figure>
+<p>功耗测量之所以比计时困难得多，在于瞬时功率 $P(t) = V(t) \cdot I(t)$ 不仅在微秒级算子切换间剧烈震荡，还会随硅片升温导致的漏电流增长在数分钟内缓慢漂移。更棘手的是，ML 部署的功耗量级横跨约<strong>八个数量级</strong>（据 MLPerf Power 官方提交数据）：</p>
+<ul>
+<li><strong>TinyML 微控制器</strong>：5.6 mW – 167 mW；</li>
+<li><strong>边缘硬件</strong>：3.9 W – 1.1 kW；</li>
+<li><strong>数据中心推理节点</strong>：267 W – 6.3 kW；</li>
+<li><strong>大规模训练集群</strong>：5.5 kW – 498 kW。</li>
+</ul>
+<p>没有任何一台仪表或单一指标能通吃从毫瓦到半兆瓦的跨度。在核算逻辑上，训练能耗是摊销至模型全生命周期的一次性资本投入，推理能耗则随请求量持续滚雪球。对于单次孤立推理窗口，单次推理能耗满足：</p>
+<p>\[
+E_{\text{inf}} = P_{\text{active}} \times L_{\text{lat,infer}}
+\]</p>
+<p>其中 $P_{\text{active}}$ 为该窗口内实测平均功率（注意绝不能用仅代表散热上限的 TDP 替代）。例如 300 W 实测平均功耗下，一次 10 ms 推理耗能 $300\,\text{W} \times 0.01\,\text{s} = 3\,\text{J}$（约 0.0008 Wh）；100 ms 则为 30 J（约 0.0083 Wh）。当存在批处理或并发重叠请求时，严禁将整机功耗乘以每条请求的各自延迟（会导致重复记账），而必须在公共时间窗口内对总能耗积分后除以完成的请求总数。</p>
+<h3 id="功耗测量边界定义">功耗测量边界定义</h3>
+<p>物理测量边界画在哪里，直接决定谁显得“更高效”。MLPerf Power 为三大部署层级划定了清晰的实测边界与排除项：</p>
+<ul>
+<li><strong>TinyML 边界</strong>：完整超低功耗 SoC（计算核、基础交换、片上 SRAM 与电源管理单元），直接在直流供电轨测量；</li>
+<li><strong>边缘与数据中心推理节点边界</strong>：单板多芯片推理 SoC 连同片外 DRAM，或完整服务器节点（含主控 CPU、宿主 DRAM、加速卡与显存、本地存储、网卡及机箱内主动散热风扇），但<strong>排除远程存储网络</strong>；</li>
+<li><strong>多机柜训练集群边界</strong>：计入各计算节点及顶柜网络交换机、互联织物，但<strong>排除远程存储节点、数据中心大型冷水机组与机房级配电单元（PDU）</strong>。</li>
+</ul>
+<p>被边界排除的组件完全可能让总能耗翻倍以上。Google 对其 Gemini 文本助手中位提示词能耗的实测给出了震撼实证：若仅统计最高效数据中心内活跃加速器的功耗，单次提示耗能 <strong>0.10 Wh</strong>；若将服务交付该请求所需的全栈能耗悉数计入，则升至 <strong>0.24 Wh（相差约 2.4×）</strong>——其中活跃加速器仅占 <strong>58%</strong>，供养它的主控 CPU 与 DRAM 占 <strong>25%</strong>，为应对流量尖峰而待命的冗余空闲机器以及机房冷却/配电损耗占剩余 <strong>17%</strong>。因此，纯加速器能耗严重低估真实生产消耗，跨不同边界测得的数字绝不可直接比较；ML.ENERGY 等开放套件正是在真实服务利用率下测量端到端能耗。</p>
+<p>深入芯片内部，负载构成决定能耗流向：在运行 TensorFlow Mobile 的移动设备上，<strong>数据搬运高达总推理能耗的 57.3%</strong>，印证了片外 DRAM 访存耗能比片上 SRAM 与逻辑运算高出数个数量级。从 FP32 降至 INT8 既把片外权重流量砍至四分之一，也将 45 nm 工艺下单次乘加（MAC）参考能耗从 4.6 pJ 降至 0.3 pJ；但由于解析模型忽略了激活流量、缓存失效、主机开销与静态漏电，真实省电效果仍须在明确系统边界内实测验证。</p>
+<p>在数据中心设施层面，制冷与供配电通常吞噬机房总用电的 20%–30%，以<strong>电源使用效率（PUE，Power Usage Effectiveness）</strong>度量：</p>
+<p>\[
+\text{PUE} = \frac{\text{数据中心总设施能耗}}{\text{IT 设备能耗}}
+\]</p>
+<p>采用直接液冷的超大规模数据中心 PUE 可低至 ~1.1，老旧风冷机房则超 2.0。仅报服务器插头能耗会遗漏这一随负载动态变化的设施乘数。</p>
+<h3 id="电池续航与热管理基准测试">电池续航与热管理基准测试</h3>
+<p>对电池供电设备而言，续航取决于长期累积总能耗 $E_{\text{total}} = \int P_{\text{device}}(t)\,dt$，核心控制变量是<strong>工作负载占空比（Duty Cycle）$\alpha_{\text{duty}}$</strong>（加速器活跃推理时间占总时间的比例）。设活跃功耗为 $P_{\text{active}}$、待机空闲功耗为 $P_{\text{idle}}$，则全周期平均功耗为：</p>
+<p>\[
+P_{\text{avg}} = \alpha_{\text{duty}} P_{\text{active}} + (1 - \alpha_{\text{duty}}) P_{\text{idle}}
+\]</p>
+<ul>
+<li>在智能门铃等极低占空比（$\alpha_{\text{duty}} \ll 0.01$）间歇场景中，待机功耗与内存保持功耗主宰电池寿命，活跃推理能效退居次席；</li>
+<li>在连续视频分析等高占空比（$\alpha_{\text{duty}} \approx 1.0$）流水线中，活跃能耗 $E_{\text{inf}}$ 占主导；</li>
+<li>此外，长时间运行导致的结温升高会推高静态漏电流，因此电池基准须在数分钟级长跑中同步监测活跃/待机功耗与结温。</li>
+</ul>
+<p><strong>关键词唤醒（KWS）灯塔案例</strong>把这一规律展露无遗：MLPerf Tiny 的 DS-CNN（单次 20 MFLOP）在 ESP32-S3 级微控制器开发板上每秒对 1 秒音频窗口推理 1 次。按板卡峰值 INT8 速率，单次推理耗时约 8.3 ms（占空比 $\alpha_{\text{duty}} \approx 0.83\%$），在 0.4 W 活跃功耗下仅消耗约 <strong>3.3 mJ</strong>；而在其余 99.17% 的时间里，开发板以 <strong>50 mW</strong> 空闲待机。代入公式得平均功耗约 <strong>52.9 mW</strong>——其中高达 <strong>94% 的电量都花在了空闲等待上</strong>！只汇报“单次推理 3.3 mJ”的基准仅仅描述了总电池消耗的 6%。只有当占空比超过约 <strong>11%</strong> 时，活跃推理耗电才会反超空闲底噪。这解释了为什么全天候语音唤醒最终必须迁移至微瓦级待机功耗的专用低功耗芯片，也说明占空比设备的功耗基准绝不能脱离占空比孤立汇报。</p>
+<h3 id="计算效率与功耗的物理权衡">计算效率与功耗的物理权衡</h3>
+<p>即便负载与占空比固定，短时睿频与热稳态的能效也截然不同。依据 CMOS 物理定律，总功耗等于动态开关功耗与静态漏电功耗之和；在电压随频率同步上调的区间内，动态功耗近似与频率的三次方成正比（$P_{\text{dyn}} \propto f^3$）。这意味着频率小幅拉升几个百分点，功耗增幅就远超吞吐增幅，故实测能效严格绑定于其测试工作点。同时，静态漏电随温度上升，且遵循<strong>库梅定律（Koomey's Law）</strong>（单位千瓦时计算量历史上约每 1.5 年翻倍），跨代对比必须注明芯片代际。在 D·A·M 优化协同中，降低精度可减少 ALU 翻转电容与总线流量，而降低电压频率虽省电却可能违背延迟死线，因此必须在延迟、吞吐与能耗的约束交集内择优工作点。</p>
+<h3 id="标准化功耗测量协议">标准化功耗测量协议</h3>
+<p>传统服务器能效基准（如 SPECpower_ssj2008）采用 0%–100% 阶梯稳态负载，而 ML 负载在计算密集的矩阵乘与内存受限的访存停顿间剧烈震荡。处理器内置软件功耗计数器精度与更新率参差不齐，因此 MLPerf Power 要求对推理系统使用经校准的外部硬件功率分析仪（训练集群可用经核验的节点/PDU 遥测，Tiny 则用微安级专用仪表）。</p>
+<p>要准确获取总运行能耗，必须对整个测量窗口内的瞬时功率积分：</p>
+<p>\[
+E_{\text{total}} = \int_{t_{\text{start}}}^{t_{\text{end}}} P_{\text{device}}(t)\,dt
+\]</p>
+<p>经校准的硬件功率分析仪之所以即便日志导出速率较低依然精准，是因为它在内部以极高频率同步采样电压电流并在硬件中实时累加积分；反之，若以低频率软件轮询瞬时功率读数，极易因混叠（Aliasing）漏掉剧烈的相位波动。稳态能效测试必须遵循三阶段协议：</p>
+<ol>
+<li><strong>预热阶段</strong>：不计入能耗，运行直至缓存、缓冲区与芯片温度达到目标稳态；</li>
+<li><strong>持续测量窗口</strong>：跨数分钟连续执行推理，平滑微架构相位波动与热漂移；</li>
+<li><strong>软硬件时间同步</strong>：精确对齐功率计与负载日志的时间戳，确保积分能耗与完成请求数覆盖完全相同的窗口（冷启动与间歇负载须额外计入初始化、休眠与唤醒成本）。</li>
+</ol>
+<p>同时，不同负载结构（Transformer Prefill vs Decode、DLRM 稀疏嵌入查找）与批大小策略都会重塑功耗曲线。</p>
+<h3 id="mlperf-power-案例剖析">MLPerf Power 案例剖析</h3>
+<p>MLPerf Power 将底层电学测量转化为严格边界下的标准能效指标（样本/焦耳或每瓦吞吐）。下图追踪了从 v1.0 至 v4.1（2021–2024）共八轮提交中数据中心 Offline 场景的归一化能效演进趋势：</p>
+<figure class="book-figure"><img src="../assets/images/vol1-12-benchmarking/mlperf_power_datacenter.png" alt="MLPerf Inference v1.0 至 v4.1 数据中心离线能效归一化演进趋势" loading="lazy" /><figcaption>MLPerf Inference v1.0 至 v4.1 数据中心离线能效归一化演进趋势</figcaption></figure>
+<p>由于各负载均以自身首次登场轮次为 $1\times$ 基准，图表应作同负载纵向对比而非跨负载绝对值对比：历史更长的成熟视觉模型累计能效倍率最大——<strong>ResNet 达约 3.02×</strong>（在 v4.0 至 v4.1 间由 1.5× 跃升），<strong>RetinaNet 达 3×</strong>；全周期内 BERT-99.0 升至约 <strong>1.7×</strong>，RNN-T 至 v4.0 达 <strong>1.2×</strong>；较晚登场的生成式与推荐负载虽轮次较少但进步迅速，<strong>GPT-J 达 1.7×</strong>、<strong>DLRM-v2 达 1.5×</strong>（v3.1–v4.1），<strong>Llama 2 70B</strong> 在仅两轮迭代（v4.0–v4.1）内即提升 <strong>1.3×</strong>。规整静态形状的卷积受益于成熟的低精度核与算子融合，而自回归解码与稀疏嵌入查找则更多受制于显存带宽与容量。</p>
+<h2 id="基准测试最佳实践与局限剖析">基准测试最佳实践与局限剖析</h2>
+<p>实验室稳态跑通 MLPerf 的推理引擎，在生产突发流量下依然可能违约；榜单上领先 2 个百分点的模型，完全可能只是测试集抽样噪声的产物。将原始测量数据转化为可靠工程决策，必须系统防范四大类失效：<strong>统计与方法论噪声、不可复现的运行包络、系统设计与硬件彩票偏差，以及组织激励诱发的基准作弊</strong>。</p>
+<h3 id="统计显著性与方法论陷阱">统计显著性与方法论陷阱</h3>
+<p>在 1,000 张测试图上精度下降 1 个百分点，或两次单跑之间延迟快了 2%，都可能完全落在随机噪声区间内。要甄别真实改进与偶然波动，必须依赖严谨的统计控制：</p>
+<ul>
+<li><strong>受控重复试验与置信区间</strong>：按预设统计检验力（Statistical Power）确定重复次数，控制随机种子，汇报样本方差、标准差或 <strong>95% 置信区间</strong>，绝不挑拣“$k$ 次取最好（Best-of-$k$）”。若提速的 95% 置信区间不包含零，才初步说明超出系统抖动。强化学习与生成对抗网络（GAN）的经典复现研究均曾证明，许多论文宣称的“算法突破”在换用随机种子与标准化评测后便烟消云散。</li>
+<li><strong>测试集有限分辨率与验证鸿沟</strong>：测试集本身是一台分辨率有限的测量仪器。有限样本上的准确率服从二项分布，其抽样方差与样本量成反比——这是<strong>验证鸿沟（Verification Gap）</strong>的“分辨率”半壁。</li>
+</ul>
+<figure class="book-figure"><img src="../assets/images/vol1-12-benchmarking/benchmarking_confidence_detectability.svg" alt="多出 10 个错误时，未修正 McNemar 检验仅在两模型分歧样本不超过 26 张时检出显著退化" loading="lazy" /><figcaption>多出 10 个错误时，未修正 McNemar 检验仅在两模型分歧样本不超过 26 张时检出显著退化</figcaption></figure>
+<div class="callout"><p><strong>工程演算：统计置信度陷阱（1,000 张测试图上的 95% vs 94%）</strong></p>
+<ul>
+<li><strong>问题</strong>：基线分类器在 1,000 张图像上准确率 95%（50 错），压缩模型在同一批 1,000 张图上准确率 94%（60 错）。这 1 个百分点的下降能否断定为真实精度退化？</li>
+<li><strong>第一步（预期误差波动）</strong>：二项分布下基线错误数的标准差约为 $\sqrt{1000 \times 0.05 \times 0.95} \approx 7$ 个样本。</li>
+<li><strong>第二步（误用非配对区间）</strong>：若只看两个边际准确率 $\hat{p}_1, \hat{p}_2$，假设来自独立测试集，差值标准误为：</li>
+</ul>
+<p>\[
+\operatorname{SE}(\hat{p}_1 - \hat{p}_2) = \sqrt{\frac{\hat{p}_1(1-\hat{p}_1)}{N} + \frac{\hat{p}_2(1-\hat{p}_2)}{N}} \approx 1.0\%
+\]</p>
+<p>对应 95% 置信区间约为 $[-1\%, +3\%]$，跨过零点——在独立抽样视角下无法与噪声区分。但两模型测的是<strong>同一批图像</strong>，该假设并不成立。</p>
+<ul>
+<li><strong>第三步（正确的配对检验：McNemar 检验）</strong>：对同一批样本，两模型同时做对或同时做错的图像不携带优劣信息，决定胜负的是<strong>分歧样本</strong>。设 $n_{\text{base}}$ 为仅基线做对的图像数，$n_{\text{comp}}$ 为仅压缩模型做对的图像数。已知压缩模型总错多 10 张，故净差 $n_{\text{base}} - n_{\text{comp}} = 10$ 固定，但总分歧数 $n_{\text{base}} + n_{\text{comp}}$ 可变。未加连续性修正的 McNemar 检验统计量为：</li>
+</ul>
+<p>\[
+\chi^2 = \frac{(n_{\text{base}} - n_{\text{comp}})^2}{n_{\text{base}} + n_{\text{comp}}}
+\]</p>
+<p>在 95% 置信度（自由度为 1）下临界值为 <strong>3.84</strong>。代入净差 10 得 $100 / (n_{\text{base}} + n_{\text{comp}}) > 3.84 \implies n_{\text{base}} + n_{\text{comp}} \le 26$。也就是说，只有当两模型总分歧不超过 26 张（例如压缩模型完美复刻基线原有 50 错并纯新增 10 错，即 $n_{\text{base}}=10, n_{\text{comp}}=0$）时，才构成统计显著退化；若两模型在更多样本上互有胜负，同一 1% 差值则无法定论。注意：“不显著”绝不等于“证明两者等价”！因此基准报告必须保留<strong>逐样本预测记录</strong>。</p>
+<ul>
+<li><strong>系统洞见</strong>：小测试集天然限制可分辨精度。单就估计一个模型的 95% 精度达到 $\pm 1\%$ 误差界，就需要约 <strong>1,825 张</strong>图像，而双模型对比往往要求更大样本量。</li>
+</ul>
+</div>
+<p>同样的配对逻辑也适用于延迟测量：将完整的基线运行与候选运行配对，并在每对中随机化先后执行顺序（抵消机器升温等慢变漂移）。注意同一运行内的连续请求共享队列、缓存与热状态，不能盲目当成独立样本；且请求的 p99 是分布尾分位数，并非均值的置信区间。在上线决策中，还须区分<strong>统计显著性</strong>与<strong>工程实用门槛</strong>：假设采用新方案的工程切换成本要求延迟至少净降 <strong>0.5 ms</strong>：</p>
+<ul>
+<li>若均差置信区间为 $[-0.3, +1.1]\,\text{ms}$：含零点，无法确认是否变快；</li>
+<li>若区间为 $[+0.4, +1.2]\,\text{ms}$：全在零以上（统计显著变快），但下界低于 0.5 ms，不足以支撑上线收益；</li>
+<li>仅当区间全在门槛之上（如 $[+0.6, +1.2]\,\text{ms}$）且质量与资源检查全部过关时，才同时成立统计显著与工程划算。</li>
+</ul>
+<p>此外还须警惕<strong>问题覆盖不全</strong>（如 $32 \times 32$ 均质 CIFAR-10 无法暴露真实变分辨率图像触发的内核重编译）与<strong>评测介质自身噪声</strong>（如 LLM-as-a-Judge 或人工偏好打分受提示词措辞、裁判模型对齐度与选项顺序剧烈影响，需在数百条独立配对提示上做配对检验与 Bootstrap 置信区间）。</p>
+<h3 id="可复现性与完整运行包络">可复现性与完整运行包络</h3>
+<p>即便是相同的输入、相同的代码与相同的随机种子，并行硬件本身也会引入深层非确定性：例如 DLRM 稀疏嵌入表梯度累加使用的并行原子加（Atomic Add），跨线程到达顺序不可预测；由于<strong>浮点加法不满足结合律</strong>，不同的累加顺序会产生比特级差异的梯度，并在长训中持续放大。强制开启确定性归约路径往往会牺牲吞吐，形成“可复现性 vs 性能”的直接权衡。因此，训练基准的可复现性绝不止于一个随机种子，而必须存档<strong>完整运行包络（Full Run Envelope）</strong>：代码 Commit、数据集校验和、预处理流水线、种子计划、框架与编译器版本、精度策略、Batch 调度、硬件拓扑、热功耗限制、检查点策略，以及多次达标运行的完整分布（而非单次最好成绩）。</p>
+<h3 id="系统设计挑战与硬件彩票">系统设计挑战与硬件彩票</h3>
+<p>即使统计显著且比特级可复现，若测试的是错误工作模式（如用平滑泊松流量预测突发长上下文线上负载），基准依然会失灵。环境控制也须对症下药：锁频、绑核与独占内存适合做实现级横向对比，但部署容量评估必须保留真实的资源争用与热策略。</p>
+<p>更深层的结构性偏差来自 <strong>硬件彩票（Hardware Lottery）</strong><button type="button" class="fn-ref" id="fnref-27" data-fn="27">[27]</button><span class="fn-inline" id="fn-inline-27" hidden><strong>[注 27]</strong> <strong>硬件彩票（Hardware Lottery）</strong>：由 Sara Hooker（2021）提出，指一项算法创意的胜出往往取决于它是否恰好契合当前主流硬件与软件栈，而非其内在数学优越性。稠密 Transformer 完美贴合 Tensor Core / 脉动阵列，而图神经网络（GNN）与细粒度稀疏模型则因不规则访存和分支而在榜单上吃亏。</span>：现代加速器把绝大部分硅片面积押注在稠密矩阵乘法单元与宽向量单元上，这正是“苦涩的教训（Bitter Lesson）”在榜单上的投影——随算力扩展的通用方法之所以胜出，是因为不断暴涨的算力恰好是主流芯片供给的<strong>稠密矩阵算力</strong>。</p>
+<p>Google Pixel 4 手机在五种异构执行目标（CPU float、CPU uint8、Adreno 640 GPU、EdgeTPU、Snapdragon 855 DSP）上的实测延迟—精度前沿极具冲击力：</p>
+<ul>
+<li>约 75% Top-1 精度的 <strong>MobileNetV3 Large</strong>，在 CPU float 上耗时约 <strong>20.3 ms</strong>，切到 DSP 上骤降至 <strong>4.5 ms</strong>，而在 EdgeTPU 上则因算子不受支持根本<strong>无法运行</strong>；</li>
+<li>经多硬件感知架构搜索得到的 <strong>Multi-MAX</strong>，在约 75% 精度点上于 EdgeTPU 仅需 <strong>2.2 ms</strong>、DSP 上需 <strong>3.4 ms</strong>；</li>
+<li>在五个硬件面板间，各模型家族的帕累托最优排名剧烈洗牌。</li>
+</ul>
+<p>这证明：<strong>绝不能将某款处理器上的延迟排名直接沿用到另一款异构硬件上</strong>，选型必须在目标执行路径上实测。</p>
+<h3 id="组织激励与战略层面挑战">组织激励与战略层面挑战</h3>
+<p>当数百万美元采购合同或顶会录用系于榜单名次时，<strong>基准工程化作弊（Benchmark Engineering）</strong>便会滋生——它与无意形成的硬件彩票不同，是蓄意迎合特定测试框架怪癖以虚抬分数（如把张量步幅与填充写死以贴合基准定长形状，遇到变长真实请求立即回退暴跌）。这是古德哈特定律在组织激励层面的发作。</p>
+<p>标准化套件（如 MLPerf）通过封闭/开放组划分、参考等价性校验与同行代码审计，明令禁止三类不可泛化的作弊捷径：</p>
+<ol>
+<li><strong>隐秘精度截断</strong>：编译器暗中将中间激活由 BF16 降为 FP8/INT8 刷高吞吐，却隐瞒动态范围缩小与稳定性风险；</li>
+<li><strong>投机裁剪工作量与算子消除</strong>：利用静态基准测试集特性，跳过真实生产必需的动态去填充、越界 Token 掩码或输入边界校验；</li>
+<li><strong>基准指纹识别（Benchmark Fingerprinting）</strong>：运行时检测输入张量形状、数据集哈希或内存布局特征以认出正在跑基准，随即切换至普通用户负载无法享用的硬编码特调执行图。</li>
+</ol>
+<p>与之相对，公开完整编译选项与执行轨迹、对照受控基准与生产轨迹回放、跨多套独立维护的基准套件评测以及第三方审计，是区分正当系统创新与投机刷榜的有效防线。</p>
+<p>与此同时，基准本身必须随架构与领域演进——从早期 CNN 图像分类演进至大语言模型、推荐系统与生成式 AI，并拓展至极端约束的科学仪器领域（<strong>Fast ML for Science</strong>）：例如大型强子对撞机（LHC）传感器数据率高达 $10^{13}$–$10^{14}$ bytes/s、触发决策窗口仅微秒至纳秒级，等离子体控制与量子比特读出同样落在远远脱离常规手机与 IoT 的超低延迟、超高数据率象限。管理基准演进需要在<strong>纵向历史可比性</strong>（保持版本足够稳定）与<strong>技术前沿相关性</strong>（及时淘汰饱和旧负载、引入新工作负载）之间以固定发布周期取得平衡。</p>
+<h2 id="模型与数据维度的基准评测">模型与数据维度的基准评测</h2>
+<p>即便在 MLPerf 系统基准上刷出破纪录的吞吐与能效，也仅证明了“机器（Machine）”高效运转；它无法回答压缩后的“算法（Algorithm）”是否保住了关键品质，更无法判断“数据（Data）”是否覆盖了真实部署分布。完整的 D·A·M 验证必须补齐模型与数据两大维度。</p>
+<h3 id="模型基准测试">模型基准测试</h3>
+<p>剪枝后的模型可能守住 ImageNet Top-1 准确率，却丧失对对抗扰动的鲁棒性；量化模型可能稳住平均精度，却在罕见边缘样本上大跌眼镜；蒸馏学生模型可能追平教师准确率，却彻底丢失置信度校准。模型基准必须将压缩变体与未压缩参考基线（如 25.6M 参数、8.2 GFLOP 的 ResNet-50<button type="button" class="fn-ref" id="fnref-28" data-fn="28">[28]</button><span class="fn-inline" id="fn-inline-28" hidden><strong>[注 28]</strong> <strong>ResNet（残差网络）</strong>：He 等人（2016）借跳跃连接突破深度退化瓶颈，集成模型将 ImageNet Top-5 错误率压至 3.57%，超越当时竞赛语境下的估计人类水平。</span>）做多维度对标。</p>
+<h4>精度指标及其盲区</h4>
+<ul>
+<li><strong>Top-1 与 Top-5 差距</strong>：Top-1 严苛、Top-5 宽松，两者差值反映排序特性，但无法说明预测概率是否校准；</li>
+<li><strong>类别不均衡与非对称代价</strong>：相机陷阱中罕见物种仅占 1%，总体准确率 99% 的模型对罕见物种召回率可能只有 10%（十漏其九），在业务上彻底失败；</li>
+<li><strong>总体均值掩盖子群崩溃</strong>：总体准确率 95% 的模型在特定人口子群上可能跌至 60%。著名的 <strong>Gender Shades</strong> 研究揭露商用人脸性别分类器在深肤色女性群体上的错误率远高于浅肤色男性，而总体汇总指标对此视而不见——因此必须执行分切片（Disaggregated）评估。</li>
+</ul>
+<h4>置信度校准（Confidence Calibration）</h4>
+<p>在自动化决策管线中，模型<strong>有多确信</strong>往往与它<strong>预测了什么</strong>同等重要。一个校准良好<button type="button" class="fn-ref" id="fnref-29" data-fn="29">[29]</button><span class="fn-inline" id="fn-inline-29" hidden><strong>[注 29]</strong> <strong>校准（Calibration）词源</strong>：经由阿拉伯语 <em>qalib</em>（铸模）与拉丁语 <em>calibrare</em> 演变，原指对照标准校正测量仪器。Guo 等人（2017）指出深度神经网络普遍存在过度自信问题，而温度缩放是简洁有效的事后修正手段。</span>的模型，在 100 次给出 80% 置信度的预测中，期望应有约 80 次正确。过度自信（报 95% 置信度却错 30%）会导致本该转交人工复核的高危错误被系统自动放行；过度保守（报 60% 却对 98%）则会淹没人工审核队列。</p>
+<p>将预测按置信度划分为 $N_{\text{bins}}$ 个区间 $\text{bin}_1, \dots, \text{bin}_{N_{\text{bins}}}$（如按 0.1 宽度分 10 桶），分别计算桶内经验准确率 $\text{acc}(\text{bin}_m)$ 与平均置信度 $\text{conf}(\text{bin}_m)$，<strong>期望校准误差（ECE，Expected Calibration Error）</strong>定义为各桶差距的样本加权平均：</p>
+<p>\[
+\text{ECE} = \sum_{m=1}^{N_{\text{bins}}} \frac{|\text{bin}_m|}{N} \left| \text{acc}(\text{bin}_m) - \text{conf}(\text{bin}_m) \right|
+\]</p>
+<p>量化极易在总体 Top-1 几乎不变的情况下破坏校准：Top-1 只关心哪个 Logit 排第一，而 Softmax 概率取决于各 Logit 之间的数值间距；8-bit 舍入与范围截断常常保留第一名排序，却拉伸或扭曲了 Logit 间距，令模型变得盲目自信。</p>
+<h4>压缩基准与效率—质量帕累托前沿</h4>
+<p>压缩评测必须按硬件兑现路径精细区分：</p>
+<ul>
+<li><strong>结构化剪枝 vs 非结构化稀疏</strong>：结构化剪枝产出更小的稠密张量，常规内核即可加速；非结构化剪枝需专用稀疏格式与硬件支持才能兑现提速；</li>
+<li><strong>量化与混合精度</strong>：敏感层留 FP16、计算重层走 INT8/INT4，基准必须详述逐层格式与执行路径；</li>
+<li><strong>知识蒸馏</strong>：须检验学生模型是否真正泛化，而非机械背诵教师输出；</li>
+<li><strong>非线性剪枝曲线</strong>：彩票假设（Lottery Ticket Hypothesis）表明迭代剪枝在临界稀疏度内表现平缓，一旦越界精度便断崖式崩溃。</li>
+</ul>
+<p>在效率—质量平面上绘制各候选模型，便形成<strong>帕累托前沿（Pareto Frontier）</strong><button type="button" class="fn-ref" id="fnref-30" data-fn="30">[30]</button><span class="fn-inline" id="fn-inline-30" hidden><strong>[注 30]</strong> <strong>帕累托前沿</strong>：以经济学家 Vilfredo Pareto 命名。前沿上的解无法在不牺牲另一目标的前提下改进任一目标；若某模型在所有维度均不优于另一模型且至少一维严格更差，则称其“被支配（Dominated）”。但位于前沿并不自动代表满足部署硬门槛。</span>。基准测试不仅要剔除被支配方案，更要结合<strong>事前锁定的绝对质量底线</strong>与固定分桶协议的 ECE 门槛作出准入裁决。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-12-benchmarking/vol1_benchmarking_margin_004.svg" alt="被支配模型在精度与延迟两维上均被前沿模型追平或超越" loading="lazy" /><figcaption>被支配模型在精度与延迟两维上均被前沿模型追平或超越</figcaption></figure>
+<div class="callout"><p><strong>灯塔案例：MobileNetV2 INT8 压缩多维验收</strong></p>
+<p>设压缩前 FP32 基线为 71.8% Top-1（3.5M 参数，14 MB）。事前锁定验收红线：Top-1 与 Top-5 降幅均不得超过 1 个百分点，且 ECE 与极端边缘样本（遮挡 $>50\%$、照度 $<100\text{ lux}$ 或旋转 $>30^\circ$，约占真实输入 5%）准确率不得退化：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">评测指标</th>
+<th style="text-align:center">FP32 基线</th>
+<th style="text-align:center">INT8 量化版</th>
+<th style="text-align:left">是否通过验收？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Top-1 准确率</strong></td>
+<td style="text-align:center">71.8%</td>
+<td style="text-align:center">70.9%</td>
+<td style="text-align:left">通过（降 0.9 pp，低于 1 pp 门槛）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Top-5 准确率</strong></td>
+<td style="text-align:center">91.0%</td>
+<td style="text-align:center">90.4%</td>
+<td style="text-align:left">通过（降 0.6 pp，低于门槛）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>校准误差 ECE</strong></td>
+<td style="text-align:center">0.031</td>
+<td style="text-align:center">0.089</td>
+<td style="text-align:left"><strong>不通过（显著恶化）</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>边缘样本准确率</strong></td>
+<td style="text-align:center">68.2%</td>
+<td style="text-align:center">61.4%</td>
+<td style="text-align:left"><strong>不通过（暴跌 6.8 pp）</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：MobileNetV2 INT8 压缩后多维验证结果（说明性案例）。总体准确率掩盖了校准崩溃与边缘长尾退化。</em></p>
+<p><strong>修复路径</strong>：针对校准恶化，可在独立校准集上采用<strong>温度缩放（Temperature Scaling）</strong>拟合正标量 $T_{\text{cal}}$，在 Softmax 前缩放 Logits（$\text{softmax}(z_i / T_{\text{cal}})$）并在留出集验证——此举不改变 Top-1 排名即可修复概率校准；而边缘样本 6.8 pp 的分类暴跌则需独立诊断量化敏感层与暗光/遮挡数据覆盖不足，并在预留边缘样本上复测。</p>
+</div>
+<h4>大语言模型基准测试</h4>
+<p>与标签唯一的图像分类不同，LLM 评测必须从<strong>所要排除的部署失效模式</strong>出发，而非迷信单一榜单。下表以失效导向重构了 LLM 评测体系：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">待排除的部署失效</th>
+<th style="text-align:left">代表指标或基准家族</th>
+<th style="text-align:left">该分数揭示了什么</th>
+<th style="text-align:left">该分数无法证明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>模型事实知识匮乏</strong></td>
+<td style="text-align:left"><strong>MMLU</strong>（大规模多任务语言理解）<button type="button" class="fn-ref" id="fnref-31" data-fn="31">[31]</button><span class="fn-inline" id="fn-inline-31" hidden><strong>[注 31]</strong> <strong>MMLU</strong>：含 57 个学科共 15,908 道单选题。局限在于“单选辨认”不等于“开放式有据生成”。</span></td>
+<td style="text-align:left">跨 57 学科的广博知识面，可对照随机猜测基准解读</td>
+<td style="text-align:left">能否在开放问答中生成有事实依据的自由文本，而非四选一</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型能力强但不安全</strong></td>
+<td style="text-align:left"><strong>HELM</strong>（语言模型全景评估）<button type="button" class="fn-ref" id="fnref-32" data-fn="32">[32]</button><span class="fn-inline" id="fn-inline-32" hidden><strong>[注 32]</strong> <strong>HELM</strong>：斯坦福 2022 年框架，横跨准确率、校准、鲁棒性、公平性、偏见、毒性与效率七维，证明单指标榜单会系统隐匿高危失效。</span></td>
+<td style="text-align:left">准确率并列呈现校准、鲁棒、公平、偏见、毒性与效率</td>
+<td style="text-align:left">单一汇总分无法涵盖所有部署风险（高准确模型可能高毒性或提示词脆弱）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型语料拟合度不足</strong></td>
+<td style="text-align:left"><strong>困惑度（Perplexity）</strong><button type="button" class="fn-ref" id="fnref-33" data-fn="33">[33]</button><span class="fn-inline" id="fn-inline-33" hidden><strong>[注 33]</strong> <strong>困惑度</strong>：信息论中定义为 $2^{H(p)}$，困惑度为 10 意味着模型平均在 10 个等可能词间“困惑”。它只反映同分布下词预测，不反映推理显存压力或事实可靠性。</span></td>
+<td style="text-align:left">同分布留出集上的下词预测能力</td>
+<td style="text-align:left">跨出该语料后的回答是否有用、安全或无幻觉</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型交互体感卡顿</strong></td>
+<td style="text-align:left"><strong>TTFT、ITL 与 Token 吞吐</strong></td>
+<td style="text-align:left">提示词预填充等待与流式逐字输出速率</td>
+<td style="text-align:left">单一吞吐数字无法保证交互流畅（大 Batch 刷高吞吐却恶化首字延迟）</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：面向部署失效的 LLM 基准分类体系。</em></p>
+<p>LLM 评测还面临<strong>基准污染（Benchmark Contamination）</strong>威胁：互联网规模预训练语料可能无意吞入了公开试题，使高分沦为“死记硬背”而非泛化能力。对策包括使用训练截断日期之后的<strong>时间留出集（Temporal Holdouts）</strong>、持续生成新题的动态基准，以及检测模型是否原字背诵题干的污染审计测试。</p>
+<h3 id="数据基准测试">数据基准测试</h3>
+<p>即便压缩模型在留出测试集上通过了精度、校准与防污染的全部检验，若训练集与测试集都漏掉了部署传感器的真实工况（如红外夜视画面、新医院扫描仪或罕见子群），上线后依然会全面崩盘。在 D·A·M 框架中，再强的算力也只是在更高效地拟合错误的数据分布。<strong>数据基准测试</strong>必须始于严谨的操作协议：界定目标部署切片、构建<strong>防泄漏留出集</strong>（源记录、近重复样本以及同一说话人/同一家庭等关联组必须严格落于划分的同一侧）、设定稀有切片的最小样本覆盖数、审计标注质量并制定触发基准刷新的漂移阈值。</p>
+<h4>覆盖率指标（Coverage Metrics）</h4>
+<ul>
+<li><strong>类别平衡与子群平衡</strong>：相机陷阱中 99% 为空帧或常见物种、1% 为罕见目标物种，需靠损失重加权、定向过采样或阈值校准应对；更隐蔽的是类内子群失衡（总体正负均衡，但负例高度集中于特定人口或地域群体），必须跨年龄、地域与方言维度审计代表性。</li>
+<li><strong>特征空间覆盖</strong>：超越离散标签，联合领域专家划定连续物理工况边界（如夜间暗光传感器噪声、室内声学混响与环境底噪）。</li>
+</ul>
+<h4>质量指标（Quality Metrics）</h4>
+<p>研究发现，十大经典测试集平均存在约 <strong>3%</strong> 的标注错误，ImageNet 验证集更接近 <strong>6%</strong>。受损标注并非良性白噪声——它会在测试时惩罚真正学到规律的模型，反而奖励死记错标的模型。小规模数据集可做分层抽样人工审计；大规模则可借助<strong>置信学习（Confident Learning）</strong>自动筛出模型在非训练数据上高度确信却与标注冲突的嫌疑样本。在模型训练之前，则用 <strong>Cohen's Kappa</strong>（双标注员）与 <strong>Fleiss' Kappa</strong>（多标注员）度量扣除随机巧合后的一致性。尤为关键的是区分<strong>随机标注噪声</strong>（仅稀释梯度、增加样本需求）与<strong>系统性标注错误</strong>（如把雪地里的狼一贯标成狗，使模型把雪地学成伪特征——此时继续按同一协议扩充数据只会以更高置信度固化错误）。</p>
+<h4>分布对齐与验证鸿沟</h4>
+<p>传统评测依赖的独立同分布（i.i.d.）假设在生产中屡屡破产（时间漂移、传感器老化、地域扩张）。无论分布是否漂移，任何有限评测都受限于<strong>验证鸿沟（Verification Gap）</strong>的双重边界：</p>
+<ol>
+<li><strong>覆盖度边界</strong>：$224 \times 224$ 的 8-bit RGB 图像空间大到天文数字级别，任何测试集覆盖的比例几乎为零，因此测试分数仅代表“按同一方式采样出的总体”；</li>
+<li><strong>分辨率边界</strong>：样本量限定了二项比例置信区间的宽度。</li>
+</ol>
+<p>因此，<strong>评估永远只是统计证据，而非正确性证明</strong>。斯坦福 <strong>WILDS</strong> 基准<button type="button" class="fn-ref" id="fnref-34" data-fn="34">[34]</button><span class="fn-inline" id="fn-inline-34" hidden><strong>[注 34]</strong> <strong>WILDS</strong>：包含 10 个真实分布偏移数据集（如跨医院 Camelyon17、跨机位野生动物相机 iWildCam、卫星图时间漂移 PovertyMap）。其 Camelyon17-WILDS 基线在同分布上准确率达 93.2%，跨至未见医院后骤降至 70.3%。</span>定量展示了 i.i.d. 破产的代价——固定架构、超参与算力，Camelyon17 跨医院 OOD 准确率从 93.2% 暴跌至 70.3%；iWildCam 跨机位相机陷阱测试同样能瞬间击穿在板端跑满帧率的 MobileNetV2。</p>
+<p>在线监测可借 <strong>Kolmogorov–Smirnov（KS）检验</strong>（单特征）与<strong>最大均值差异（MMD）</strong>（多维嵌入）探测输入边缘分布 $p(x)$ 偏移，但需注意输入检验无法独自验证条件分布 $p(y \mid x)$ 是否稳定，且偏移样本仍可能触发高置信度误判，因此告警阈值必须用带标签的部署样本校准。一旦对齐失败，工程焦点便从锁定数据、迭代架构的<strong>以模型为中心（Model-Centric AI）</strong>转向锁定架构、系统提纯数据的<strong>以数据为中心（Data-Centric AI）</strong>（两者互补）。例如 <strong>DataPerf</strong> 与 <strong>DataComp</strong><button type="button" class="fn-ref" id="fnref-35" data-fn="35">[35]</button><span class="fn-inline" id="fn-inline-35" hidden><strong>[注 35]</strong> <strong>DataComp</strong>：2023 年推出，锁定模型、训练代码与算力预算，纯粹比拼数据筛选与策展策略。</span> 基准表明，在同等算力下，仅保留 CLIP 图文匹配度前 30% 的精选数据即可显著击败未过滤全量数据基线。</p>
+<h4>数据集饱和与动态基准</h4>
+<p>静态基准最终都会遭遇<strong>数据集饱和（Dataset Saturation）</strong>：随着模型逼近甚至跨过人类基准零线，榜单分差剧烈压缩，难以分辨真突破还是过拟合测试集怪癖。回顾近二十年轨迹：手写识别与语音识别耗时十余年才跨过人类基线，而 2016–2020 年间阅读理解与语言理解在不到两年内就迅速饱和。从早年 MNIST 到重新审视 ImageNet，过拟合静态测试集的风险促使社区发展出 <strong>Dynabench</strong><button type="button" class="fn-ref" id="fnref-36" data-fn="36">[36]</button><span class="fn-inline" id="fn-inline-36" hidden><strong>[注 36]</strong> <strong>Dynabench</strong>：FAIR 于 2021 年推出的动态对抗基准平台，由人类持续构造攻破当前最强模型的新样本以对抗饱和，但代价是评测集动态变化导致跨代纵向对比难以校准。</span> 等动态对抗评测框架。静态基准（保障跨代纵向可复现）与动态基准（持续探明新兴错误边界）由此形成互补。</p>
+<h3 id="系统模型数据三位一体全景评测">系统—模型—数据三位一体全景评测</h3>
+<p>孤立通过三大维度仍可能交付坏系统：试想相机开发板上的 INT8 MobileNetV2 跑满了帧率、白天测试集 Top-1 达标、训练集标注也干净，但在夜晚上线却彻底失灵——因为红外夜视图像的激活值落在了基于白天 ImageNet 拟合的量化范围校准窗之外，特征被严重截断。这一跨轴级联失效在单独的系统基准中完全不可见。</p>
+<p>下表将 D·A·M 三轴与计算、内存、I/O 三类物理约束交叉构成<strong>瓶颈诊断矩阵</strong>，帮助工程师在实测偏离峰值时系统化构建排查假设（最终仍须由剖析轨迹与对照实验确证）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">D·A·M 维度</th>
+<th style="text-align:left">计算约束（Compute）</th>
+<th style="text-align:left">内存约束（Memory）</th>
+<th style="text-align:left">I/O 约束（I/O）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>数据（Data）</strong></td>
+<td style="text-align:left">主机预处理（解码/增强）打满 CPU 算力</td>
+<td style="text-align:left">容量：工作集超过主机 RAM</td>
+<td style="text-align:left">存储读取速率喂不饱加速器</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>算法（Algorithm）</strong></td>
+<td style="text-align:left">所需运算量超出计算时间预算</td>
+<td style="text-align:left">容量：中间激活限制可行 Batch Size</td>
+<td style="text-align:left">暴露的梯度同步拉长单步耗时</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>机器（Machine）</strong></td>
+<td style="text-align:left">有效算力逼近硬件算力顶棚</td>
+<td style="text-align:left">带宽：访存流量逼近显存接口上限</td>
+<td style="text-align:left">暴露的数据传输逼近互联带宽上限</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：D·A·M 瓶颈诊断矩阵（容量决定装不装得下，带宽决定搬得有多快）。</em></p>
+<p>最后，在实验室模型放行至真实生产流量前，必须逐项对照下表的<strong>上线前基准核查清单</strong>，将每一条实验室简化假设转化为显式验证门禁：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">实验室基准简化假设</th>
+<th style="text-align:left">真实生产环境现实</th>
+<th style="text-align:left">闭环验证手段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>均匀请求到达</strong></td>
+<td style="text-align:left">强相关性突发流量</td>
+<td style="text-align:left">使用生产真实日志（Trace）回放压测</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>洁净、预处理的输入</strong></td>
+<td style="text-align:left">质量参差、畸变与噪声输入</td>
+<td style="text-align:left">在未筛选的真实生产采样数据上评测</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>温热稳态系统</strong></td>
+<td style="text-align:left">冷启动、缓存失效与按需扩容</td>
+<td style="text-align:left">单独专项测量冷启动与重载延迟</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>独占隔离执行</strong></td>
+<td style="text-align:left">多租户与后台任务资源争用</td>
+<td style="text-align:left">在真实混部与竞争负载下开展基准测试</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>固定单一模型版本</strong></td>
+<td style="text-align:left">A/B 测试、灰度放量与持续迭代</td>
+<td style="text-align:left">建立在线基线与影子评估对照机制</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：上线前基准核查清单——逐一闭合实验室假设与生产现实之间的缺口。</em></p>
+<h2 id="常见谬误与工程陷阱">常见谬误与工程陷阱</h2>
+<div class="callout"><p><strong>谬误 1：基准测试性能可直接等同于真实应用性能</strong></p>
+<p>孤立模型前向耗时（如 5–10 ms）极易让人误以为这就是用户感知的响应时间。但在生产微服务中，请求反序列化、分词、特征检索与网络传输会将总耗时拉升至 50–100 ms。在典型对比场景中，合成均匀输入下的纯模型均值延迟仅 15 ms，而生产突发流量与排队积压却把端到端 p99 推至 <strong>150–200 ms（相差 10–13.3 倍）</strong>；同一模型在标准测试集上 92% 的准确率，遭遇真实噪声文本或未策展传感器数据时也可能跌至 78%–82%。纯算子/纯模型基准永远无法替代完整端到端服务流水线评测。</p>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol1-12-benchmarking/benchmarking_tail_latency_gap.svg" alt="在该场景下，纯模型均值延迟将生产端到端尾延迟低估了一个数量级" loading="lazy" /><figcaption>在该场景下，纯模型均值延迟将生产端到端尾延迟低估了一个数量级</figcaption></figure>
+<div class="callout"><p><strong>陷阱 1：唯基准分数是从，忽视系统级全局约束</strong></p>
+<p>榜单竞争极易诱发古德哈特定律。例如某团队靠激进量化把推理延迟从 12 ms 压至 8 ms、在 MLPerf 上飙升 15 个名次，却彻底摧毁了置信度校准，导致下游置信阈值决策频频误判；另一团队靠暴力调参把 ImageNet 精度推高 2.1 个百分点，代价却是功耗暴涨 40% 且在真实相机域外图像上暴跌 25%。</p>
+</div>
+<div class="callout"><p><strong>谬误 2：单一指标足以刻画系统优劣</strong></p>
+<p>“94% 准确率”或“1,200 QPS”看似简洁，却掩盖了多目标博弈。一个 94% 准确率但 p99 高达 180 ms 的推荐模型会直接违背 100 ms SLO；一台跑 1,200 QPS 却耗电 4.2 W 的边缘设备，对电池产品而言远不如跑 1,000 QPS 仅耗电 1.8 W 的方案（仅牺牲 17% 吞吐即换来 <strong>2.3× 续航延长</strong>）。算法工程师盯精度、基础设施团队盯吞吐成本、产品经理盯尾延迟，必须多维并行评估。</p>
+</div>
+<div class="callout"><p><strong>陷阱 2：沿用已饱和或脱离目标场景的过时基准</strong></p>
+<p>ImageNet Top-5 错误率已从 2010 年的 28.2% 压缩至 2015 年的 3.57%，剩余区分空间极窄，微弱分差往往落在置信区间噪声内。更严重的是跨场景错配——面向服务器设计的基准，面对内存小 10×、功耗低 100× 的边缘设备完全失真。及时退役饱和基准、贴合目标部署构建评测势在必行。</p>
+</div>
+<div class="callout"><p><strong>谬误 3：短时测试结果代表持续稳态性能</strong></p>
+<p>跳过预热会把一次性 JIT 编译、驱动初始化与缺页中断混入稳态成绩；而仅跑 30 秒的短时突发压测则捕获了瞬时睿频红利。进入长时间持续高负载后，热量积聚触发 DVFS 降频，突发能跑 800 QPS 的系统在 90% 持续利用率下往往只剩 <strong>400–500 QPS（性能衰减 37.5%–50%）</strong>。</p>
+</div>
+<div class="callout"><p><strong>陷阱 3：把吞吐与精度达标当作运维可靠性的充分证明</strong></p>
+<p>常规基准默认节点永不宕机、缓存永远温热、服务环路永不中断，彻底忽略崩溃恢复、检查点重载与故障切换。即便按 99.9% 可用性设计的服务，每月也仅允许至多 <strong>43 分钟</strong>非计划停机——几次未曾压测的冷启动权重重载或级联重试风暴，一个下午就能把整月可用性预算烧光。上线前必须将冷启动恢复、超时与降级兜底纳入基准测试。</p>
+</div>
+<h2 id="本章总结">本章总结</h2>
+<p>基准测试为前几章的数据筛选、模型压缩与硬件加速优化流水线画上了实证句号。系统、模型与数据三面透镜分别剖析执行效率、模型品质与数据代表性，并在真实部署条件下检验它们的耦合是否稳固。开篇立下的每一条主张如今都拥有了可证伪的检验方案：ResNet-50 的 INT8 提速变成了同条件配对的 MLPerf Offline 实测，其 Roofline 理论上限与实测单卡速率之间 8.0× 的鸿沟得以量化定位；MobileNetV2 纸面 7.5× 的加速器提速在计入端到端预处理与总线拷贝后收窄至 ~3×；关键词唤醒则揭示了待机底噪占据了低占空比设备 94% 的平均功耗。</p>
+<p>一旦模型通过上线前门禁投入生产，基准测试便转化为持续滚动的在线比对（Continuous Benchmarking）：实时核验输入分布是否偏离基准、延迟吞吐是否留在包络内、模型质量是否发生静默退化，并与影子评估（Shadow Evaluation）、灰度放量及自动回滚紧密衔接。下表汇总了贯穿全章的十个核心测量公式，供工程实践随时查阅：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">物理量 / 统计量</th>
+<th style="text-align:left">核心测量公式</th>
+<th style="text-align:left">工程含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>达标训练时间</strong></td>
+<td style="text-align:left">$T_{\text{train}} = \inf \big\{ t \ge 0 : \text{Accuracy}_{\text{val}}(t) \ge \text{target accuracy} \big\}$</td>
+<td style="text-align:left">首次达到目标验证精度的墙钟时间</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>有效训练吞吐</strong></td>
+<td style="text-align:left">$\text{Throughput} = \frac{N_{\text{samples}}}{T_{\text{train}}}$</td>
+<td style="text-align:left">导向有效收敛的样本处理速率</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>强扩展效率</strong></td>
+<td style="text-align:left">$\text{Eff}_{\text{scaling}}(N_{\text{GPU}}) = \frac{T(1)}{N_{\text{GPU}} \times T(N_{\text{GPU}})} \times 100\%$</td>
+<td style="text-align:left">实测提速占理想线性提速的百分比</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>硬件利用率</strong></td>
+<td style="text-align:left">$\eta_{\text{hw}} = R_{\text{sustained}} / R_{\text{peak}}$</td>
+<td style="text-align:left">实测持续速率与标称峰值速率之比</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>阿姆达尔天花板</strong></td>
+<td style="text-align:left">$S_{\max} = \frac{1}{1 - f_{\text{parallel}}}$</td>
+<td style="text-align:left">加速占比为 $f_{\text{parallel}}$ 时的端到端提速上限</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单次推理能耗</strong></td>
+<td style="text-align:left">$E_{\text{inf}} = P_{\text{active}} \times L_{\text{lat,infer}}$</td>
+<td style="text-align:left">孤立活跃窗口内的单次推理焦耳耗能</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>占空比平均功耗</strong></td>
+<td style="text-align:left">$P_{\text{avg}} = \alpha_{\text{duty}} P_{\text{active}} + (1 - \alpha_{\text{duty}}) P_{\text{idle}}$</td>
+<td style="text-align:left">兼顾活跃期与空闲底噪的真实平均功耗</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>窗口积分总能耗</strong></td>
+<td style="text-align:left">$E_{\text{total}} = \int_{t_{\text{start}}}^{t_{\text{end}}} P_{\text{device}}(t)\,dt$</td>
+<td style="text-align:left">对齐时间窗内硬件积分的真实能耗</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>McNemar 配对检验量</strong></td>
+<td style="text-align:left">$\chi^2 = \frac{(n_{\text{base}} - n_{\text{comp}})^2}{n_{\text{base}} + n_{\text{comp}}}$</td>
+<td style="text-align:left">同测试集双模型分歧样本的显著性判据</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>期望校准误差</strong></td>
+<td style="text-align:left">$\text{ECE} = \sum_{m=1}^{N_{\text{bins}}} \frac{|\text{bin}_m|}{N} \left| \text{acc}(\text{bin}_m) - \text{conf}(\text{bin}_m) \right|$</td>
+<td style="text-align:left">分桶置信度与经验准确率的加权偏差</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：基准测试核心测量与统计公式一览表。</em></p>
+<div class="callout"><p><strong>本章核心要点：测量真正重要之物</strong></p>
+<ul>
+<li><strong>基准在固定条件下检验协同设计</strong>：唯有通过严谨的基准工程构建锁定任务、数据、模型、指标、框架、系统规格与运行规则，系统、模型与数据三类基准才能暴露出硬件未达预期、压缩质量退化与分布失配。</li>
+<li><strong>理论预测、实测与粒度协同定位瓶颈</strong>：ResNet-50 的卷积虽落于算力顶棚，但 MLPerf 训练单卡仅维持 12.4% MFU，须靠单步时间线与算子剖析解释 8.0× 落差。</li>
+<li><strong>尾延迟与生产边界决定成败</strong>：实验室受控负载只是代理，Batch Size、热状态、并发到达与百分位 SLO 窗口必须贴合部署，防止亮眼均值掩盖 p99 违约。</li>
+<li><strong>未加速阶段封顶组件提速</strong>：预处理占 44.4% 时，推理提速 5× 仅换来 1.8× 端到端提速，且理论上限被阿姆达尔定律封死在 2.25×。</li>
+<li><strong>能耗强依赖于边界与占空比</strong>：微控制器上的全天候关键词唤醒有 94% 平均功耗耗于待机，功耗基准必须声明物理边界、积分窗口与占空比。</li>
+<li><strong>统计分辨率界定一切结论</strong>：配对逐样本检验与重复实验置信区间分离真实收益与噪声，但有限评测永远只是采样总体上的统计证据而非绝对证明。</li>
+<li><strong>效率红利必须辅以全系统质量证明</strong>：INT8 虽缩减 4× 权重存储与电路级算子能耗，但能否上线仍取决于整板功耗、置信度校准、子群鲁棒性与域外泛化检验。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>承上启下：从受控实验室走向真实在线流量</strong></p>
+<p>本章的服务测试协议通过负载生成器人为调度请求到达；而真实生产环境会以无人能预先编排的突发节奏涌来动态流量，服务系统必须在声明的运行包络内稳健响应。下一部分将离开受控基准实验室，从<strong>模型服务（Model Serving）</strong>启程——在应对不可预测的在线到达时，系统优先级将彻底重排，单请求尾延迟与弹性余量将取代纯粹吞吐站上核心舞台。</p>
+</div>
+</article>
+      <section class="endnotes-section" id="footnotes"><h2>本节注释</h2><ol><li id="fn-1"><strong>古德哈特定律（Goodhart's Law）</strong>：最早源于 Charles Goodhart（1975/1984）对英国央行货币政策的观察，后由 Marilyn Strathern（1997）概括为“当一项衡量指标成为优化目标时，它就不再是一个好的衡量指标”。在 ML 领域这一失效模式反复重演：BLEU 奖励表面 n-gram 重合，ImageNet 奖励固定视觉分布上的过拟合，榜单竞赛则诱发针对测试集的定向调优。 <a class="fn-back" href="#fnref-1">↩ 返回正文</a></li><li id="fn-2"><strong>Benchmark（基准）词源</strong>：源自测绘学，原指刻在岩石上的水平基准标记，用于提供固定的海拔高程参照。20 世纪 70 年代该词引入计算机领域。这一隐喻蕴含深刻的系统启示：正如脱离校准基准点的高程读数毫无意义，脱离受控负载、热状态与精度设定的 ML 吞吐数字同样毫无价值。 <a class="fn-back" href="#fnref-2">↩ 返回正文</a></li><li id="fn-3"><strong>SQuAD（斯坦福问答数据集）</strong>：2016 年发布，包含超 10 万条维基百科问答对。2018 年 AI 在 SQuAD 1.1 上超越 91.2% F1 的人类基线，但这一“超人”表现暴露了评测陷阱：抽取式文本片段问答远比开放式问答容易，夸大了模型相对生产 NLP 系统的真实能力。 <a class="fn-back" href="#fnref-3">↩ 返回正文</a></li><li id="fn-4"><strong>GLUE（通用语言理解评估基准）</strong>：2018 年推出，但很快被 BERT 等模型刷至饱和。正如古德哈特定律预言，当 GLUE 成为打榜目标后，其区分度迅速丧失，迫使社区转向 SuperGLUE 与 BIG-bench。 <a class="fn-back" href="#fnref-4">↩ 返回正文</a></li><li id="fn-5"><strong>BERT-Large（3.4 亿参数）</strong>：MLPerf Inference 的经典 NLP 基准模型，其多头自注意力与稠密前馈块同时压测计算受限的矩阵乘法与带宽受限的归约算子。即便锁定模型与质量目标，其延迟仍强依赖于序列长度、批处理与具体实现。 <a class="fn-back" href="#fnref-5">↩ 返回正文</a></li><li id="fn-6"><strong>指标（Metric）的数学辨析</strong>：数学上的度量须满足三角不等式等严格公理；ML 领域借用该词泛指 BLEU、困惑度等打分规则。一旦评测协议、数据切片或权重改变，榜单排名就可能发生倒挂，因此选择指标本身就是塑造“谁胜出”的工程决策。 <a class="fn-back" href="#fnref-6">↩ 返回正文</a></li><li id="fn-7"><strong>BLEU（双语评估替补指标）</strong>：IBM 于 2002 年提出，通过带简洁惩罚的修正 n-gram 精确率衡量翻译质量，是 ML 中古德哈特定律的经典案例——过度优化表面词组重合会损害真实语义与流畅度。 <a class="fn-back" href="#fnref-7">↩ 返回正文</a></li><li id="fn-8"><strong>泊松分布（Poisson Distribution）</strong>：以恒定平均到达率 $\lambda_{\text{arr}}$ 刻画独立事件到达，是服务器负载建模的常见基线。但真实 ML 线上流量常呈现突发、相关与时变特性，仅靠泊松到达可能低估尾延迟，需辅以真实 Trace 回放或压力测试。 <a class="fn-back" href="#fnref-8">↩ 返回正文</a></li><li id="fn-9"><strong>ToyADMOS</strong>：NTT Communications 于 2019 年发布的微型机械（玩具车、微型传送带等）声学异常检测数据集。“Toy”前缀是有意为之：受控环境便于可复现基准测试，但迁移至嘈杂的真实工业现场（不同机台、传感器、振动与底噪）时会产生显著的域鸿沟（Domain Gap）。 <a class="fn-back" href="#fnref-9">↩ 返回正文</a></li><li id="fn-10"><strong>cuDNN（CUDA 深度神经网络库）</strong>：NVIDIA 于 2014 年发布，提供针对特定微架构手工优化的卷积、池化与归一化核函数。其基准测试启示在于：实测延迟高度依赖 cuDNN 版本与自动调优器（Autotuner）策略，因此 cuDNN 版本是可复现基准规约的必填项。 <a class="fn-back" href="#fnref-10">↩ 返回正文</a></li><li id="fn-11"><strong>Roofline 模型</strong>：由 Berkeley 学者 Williams 等人（2009）提出，因性能天花板形似屋顶而得名。其拐点（峰值 FLOP/s 除以峰值带宽）将工作负载划分为带宽受限区与算力受限区，用以指导优化假设并与实测对照。 <a class="fn-back" href="#fnref-11">↩ 返回正文</a></li><li id="fn-12"><strong>FLOP/s（每秒浮点运算次数）</strong>：标称峰值 FLOP/s 与实测 FLOP/s 之间的落差是硬件基准的核心张力。脱离算术强度、访存模式、精度与运行时开销孤立引用峰值 FLOP/s，是最常见的评测误导。 <a class="fn-back" href="#fnref-12">↩ 返回正文</a></li><li id="fn-13"><strong>MLPerf</strong>：2018 年由产学界联合发起，名称融合 ML 与 Perf，呼应 SPEC 传统。其“代表性负载 + 全系统测量 + 开放审计提交”设计直击 Whetstone/LINPACK 时代的作弊顽疾。 <a class="fn-back" href="#fnref-13">↩ 返回正文</a></li><li id="fn-14"><strong>TPU（张量处理单元）</strong>：Google 为神经网络定制的 ASIC。一个 TPU v4 Pod（4,096 芯片）拥有 1.1 exaFLOP/s 峰值 BF16 算力，但其脉动阵列架构高度偏爱规整稠密张量；在稀疏注意力或动态控制流等不规则负载上，峰值 FLOP/s 会严重高估实际表现。 <a class="fn-back" href="#fnref-14">↩ 返回正文</a></li><li id="fn-15"><strong>ASIC（专用集成电路）</strong>：标称峰值 TOPS 仅对芯片原生支持的算子生效。一旦遇到不支持的网络层，模型就必须回退至主控 CPU 执行，引入额外的数据搬运与同步开销。因此<strong>算子覆盖率（Operator Coverage）</strong>是所有 ASIC 基准的首要核查项。 <a class="fn-back" href="#fnref-15">↩ 返回正文</a></li><li id="fn-16"><strong>混合精度训练（Mixed-Precision Training）</strong>：大部分矩阵计算使用低精度（FP16/BF16/FP8），关键累加保留高精度。其评测启示是：混合精度与全精度的单步速度不能直接硬比，因为低精度改变了显存占用、可行 Batch Size 及收敛动态；MLPerf 通过强制统一最终目标精度，使“达标时间”成为跨精度策略的公平通货。 <a class="fn-back" href="#fnref-16">↩ 返回正文</a></li><li id="fn-17"><strong>吞吐量（Throughput）词源</strong>：源自制造业的“单位时间产出量”，20 世纪 60 年代引入批处理计算。制造业直觉在 ML 服务中依然成立：吞吐量与延迟天然对立，凑批提高产出必以增加个体等待时间为代价。 <a class="fn-back" href="#fnref-17">↩ 返回正文</a></li><li id="fn-18"><strong>GPU 睿频（Boost Clock）</strong>：在热与功耗余量允许时，硬件动态拉高频率。短时测试常捕获到瞬时睿频红利，而持续训练则会回落至稳态工作点，因此报告必须注明实测热状态与频率策略。 <a class="fn-back" href="#fnref-18">↩ 返回正文</a></li><li id="fn-19"><strong>Edge TPU</strong>：Google 的固定功能边缘 AI 加速器。其标称吞吐同样附带 ASIC 算子覆盖率前提——仅适用于全部算子均获原生支持的量化模型。 <a class="fn-back" href="#fnref-19">↩ 返回正文</a></li><li id="fn-20"><strong>尾延迟扇出放大</strong>：Dean 与 Barroso（2013）指出，在推荐系统等常见扇出架构中，若一次请求需并发查询 100 个后端分片，哪怕单分片慢请求概率仅 1%，整体至少撞上一次慢分片的概率也高达 $1 - 0.99^{100} \approx 63.4\%$！只报均值延迟会完全掩盖这一级联崩塌。 <a class="fn-back" href="#fnref-20">↩ 返回正文</a></li><li id="fn-21"><strong>INT8 与量化校准</strong>：FP16 将原始权重存储减半，INT8 缩为四分之一。训练后量化（PTQ）通常需在代表性校准集上拟合动态范围（<strong>量化范围校准</strong>，区别于后文的<strong>置信度校准</strong>）。INT8 基准必须声明采用 PTQ 还是量化感知训练（QAT），并记录校准流程。 <a class="fn-back" href="#fnref-21">↩ 返回正文</a></li><li id="fn-22"><strong>模型压缩四维评测</strong>：必须同步测量精度衰减、推理加速、内存缩减与能耗节省。例如非结构化剪枝虽可将参数量缩减 10 倍，但若无兼容稀疏格式与硬件核支持，稠密执行耗时丝毫不会减少。 <a class="fn-back" href="#fnref-22">↩ 返回正文</a></li><li id="fn-23"><strong>冷启动延迟的物理下界</strong>：从空闲状态启动需经历存储读取、主机到加速卡传输及框架初始化。以 7B 参数 FP16 模型（约 14 GB）为例，即便权重已常驻主机内存，仅经 PCIe 4.0（有效带宽约 25 GB/s）拷贝至显存就至少耗时 ~560 ms，叠加外存读取与初始化耗时更高。在从零弹性扩容的 Serverless AI 场景中，温热实例延迟会严重低估用户真实等待。 <a class="fn-back" href="#fnref-23">↩ 返回正文</a></li><li id="fn-24"><strong>MLCommons</strong>：2020 年在 MLPerf 基础上成立的产学研联盟。强制公开系统规格极大提升了可比性，不过提交者仍可自主挑选参评系统与负载，因此解读榜单时仍须结合场景与规则。 <a class="fn-back" href="#fnref-24">↩ 返回正文</a></li><li id="fn-25"><strong>DLRM（深度学习推荐模型）</strong>：Facebook 2019 年提出，结合类别特征的超大嵌入表与连续特征的 MLP。其嵌入查找极度受限于内存容量与随机访存带宽，能暴露出纯计算视觉模型完全看不见的硬件瓶颈。 <a class="fn-back" href="#fnref-25">↩ 返回正文</a></li><li id="fn-26"><strong>TOPS（Tera Operations Per Second）</strong>：例如 H100 标称 1,979 TOPS（INT8），Apple M2 Neural Engine 为 15.8 TOPS，Edge TPU 为 4 TOPS。不同厂商对“一次操作（OP）”的定义（乘加 MAC 算 1 次还是 2 次、是否含稀疏加速）各不相同，脱离相同算子定义、精度与稀疏前提的 TOPS 对比毫无意义。 <a class="fn-back" href="#fnref-26">↩ 返回正文</a></li><li id="fn-27"><strong>硬件彩票（Hardware Lottery）</strong>：由 Sara Hooker（2021）提出，指一项算法创意的胜出往往取决于它是否恰好契合当前主流硬件与软件栈，而非其内在数学优越性。稠密 Transformer 完美贴合 Tensor Core / 脉动阵列，而图神经网络（GNN）与细粒度稀疏模型则因不规则访存和分支而在榜单上吃亏。 <a class="fn-back" href="#fnref-27">↩ 返回正文</a></li><li id="fn-28"><strong>ResNet（残差网络）</strong>：He 等人（2016）借跳跃连接突破深度退化瓶颈，集成模型将 ImageNet Top-5 错误率压至 3.57%，超越当时竞赛语境下的估计人类水平。 <a class="fn-back" href="#fnref-28">↩ 返回正文</a></li><li id="fn-29"><strong>校准（Calibration）词源</strong>：经由阿拉伯语 <em>qalib</em>（铸模）与拉丁语 <em>calibrare</em> 演变，原指对照标准校正测量仪器。Guo 等人（2017）指出深度神经网络普遍存在过度自信问题，而温度缩放是简洁有效的事后修正手段。 <a class="fn-back" href="#fnref-29">↩ 返回正文</a></li><li id="fn-30"><strong>帕累托前沿</strong>：以经济学家 Vilfredo Pareto 命名。前沿上的解无法在不牺牲另一目标的前提下改进任一目标；若某模型在所有维度均不优于另一模型且至少一维严格更差，则称其“被支配（Dominated）”。但位于前沿并不自动代表满足部署硬门槛。 <a class="fn-back" href="#fnref-30">↩ 返回正文</a></li><li id="fn-31"><strong>MMLU</strong>：含 57 个学科共 15,908 道单选题。局限在于“单选辨认”不等于“开放式有据生成”。 <a class="fn-back" href="#fnref-31">↩ 返回正文</a></li><li id="fn-32"><strong>HELM</strong>：斯坦福 2022 年框架，横跨准确率、校准、鲁棒性、公平性、偏见、毒性与效率七维，证明单指标榜单会系统隐匿高危失效。 <a class="fn-back" href="#fnref-32">↩ 返回正文</a></li><li id="fn-33"><strong>困惑度</strong>：信息论中定义为 $2^{H(p)}$，困惑度为 10 意味着模型平均在 10 个等可能词间“困惑”。它只反映同分布下词预测，不反映推理显存压力或事实可靠性。 <a class="fn-back" href="#fnref-33">↩ 返回正文</a></li><li id="fn-34"><strong>WILDS</strong>：包含 10 个真实分布偏移数据集（如跨医院 Camelyon17、跨机位野生动物相机 iWildCam、卫星图时间漂移 PovertyMap）。其 Camelyon17-WILDS 基线在同分布上准确率达 93.2%，跨至未见医院后骤降至 70.3%。 <a class="fn-back" href="#fnref-34">↩ 返回正文</a></li><li id="fn-35"><strong>DataComp</strong>：2023 年推出，锁定模型、训练代码与算力预算，纯粹比拼数据筛选与策展策略。 <a class="fn-back" href="#fnref-35">↩ 返回正文</a></li><li id="fn-36"><strong>Dynabench</strong>：FAIR 于 2021 年推出的动态对抗基准平台，由人类持续构造攻破当前最强模型的新样本以对抗饱和，但代价是评测集动态变化导致跨代纵向对比难以校准。 <a class="fn-back" href="#fnref-36">↩ 返回正文</a></li></ol></section>
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol1-11-hw-acceleration/"><span class="pager-dir">← 上一章 (V1·C11)</span><span class="pager-title">硬件加速微架构</span></a>
+        <a class="pager-card next" href="../vol1-13-model-serving/"><span class="pager-dir">下一章 (V1·C13) →</span><span class="pager-title">模型推理服务系统</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章导言与学习目标">本章导言与学习目标</a></li><li class="toc-h2"><a href="#基准测试与生产环境之间的鸿沟">基准测试与生产环境之间的鸿沟</a></li><li class="toc-h2"><a href="#基准测试工程构建benchmark-carpentry">基准测试工程构建（Benchmark Carpentry）</a></li><li class="toc-h3"><a href="#将性能主张转化为可执行测试">将性能主张转化为可执行测试</a></li><li class="toc-h3"><a href="#任务与标准化数据集">任务与标准化数据集</a></li><li class="toc-h3"><a href="#模型与评测指标体系">模型与评测指标体系</a></li><li class="toc-h3"><a href="#基准测试框架benchmark-harness">基准测试框架（Benchmark Harness）</a></li><li class="toc-h3"><a href="#系统规格声明与运行规则">系统规格声明与运行规则</a></li><li class="toc-h3"><a href="#测试结果解读与声明拆解">测试结果解读与声明拆解</a></li><li class="toc-h3"><a href="#完整参考基准案例mlperf-tiny-异常检测">完整参考基准案例：MLPerf Tiny 异常检测</a></li><li class="toc-h2"><a href="#基准测试粒度granularity">基准测试粒度（Granularity）</a></li><li class="toc-h3"><a href="#微基准测试micro-benchmarks">微基准测试（Micro-benchmarks）</a></li><li class="toc-h3"><a href="#宏基准测试macro-benchmarks">宏基准测试（Macro-benchmarks）</a></li><li class="toc-h3"><a href="#端到端基准测试end-to-end-benchmarks">端到端基准测试（End-to-End Benchmarks）</a></li><li class="toc-h3"><a href="#端到端延迟与组件延迟对比">端到端延迟与组件延迟对比</a></li><li class="toc-h3"><a href="#粒度权衡与选型准则">粒度权衡与选型准则</a></li><li class="toc-h2"><a href="#标准化基准测试套件">标准化基准测试套件</a></li><li class="toc-h3"><a href="#从-whetstone-到-mlperf-的演进历程">从 Whetstone 到 MLPerf 的演进历程</a></li><li class="toc-h3"><a href="#机器学习测量的独特挑战">机器学习测量的独特挑战</a></li><li class="toc-h3"><a href="#系统基准测试system-benchmarks">系统基准测试（System Benchmarks）</a></li><li class="toc-h3"><a href="#社区驱动的标准化机制">社区驱动的标准化机制</a></li><li class="toc-h2"><a href="#训练基准测试">训练基准测试</a></li><li class="toc-h3"><a href="#训练基准测试的动机与演进">训练基准测试的动机与演进</a></li><li class="toc-h3"><a href="#训练核心评测指标">训练核心评测指标</a></li><li class="toc-h3"><a href="#训练性能综合评估">训练性能综合评估</a></li><li class="toc-h2"><a href="#推理基准测试">推理基准测试</a></li><li class="toc-h3"><a href="#推理基准测试的动机与场景特征">推理基准测试的动机与场景特征</a></li><li class="toc-h3"><a href="#推理核心评测指标">推理核心评测指标</a></li><li class="toc-h3"><a href="#mlperf-推理基准测试家族">MLPerf 推理基准测试家族</a></li><li class="toc-h3"><a href="#移动端与边缘端基准测试">移动端与边缘端基准测试</a></li><li class="toc-h3"><a href="#构建边缘开发板基准测试mobilenetv2-实战">构建边缘开发板基准测试：MobileNetV2 实战</a></li><li class="toc-h2"><a href="#功耗与能效测量">功耗与能效测量</a></li><li class="toc-h3"><a href="#功耗测量边界定义">功耗测量边界定义</a></li><li class="toc-h3"><a href="#电池续航与热管理基准测试">电池续航与热管理基准测试</a></li><li class="toc-h3"><a href="#计算效率与功耗的物理权衡">计算效率与功耗的物理权衡</a></li><li class="toc-h3"><a href="#标准化功耗测量协议">标准化功耗测量协议</a></li><li class="toc-h3"><a href="#mlperf-power-案例剖析">MLPerf Power 案例剖析</a></li><li class="toc-h2"><a href="#基准测试最佳实践与局限剖析">基准测试最佳实践与局限剖析</a></li><li class="toc-h3"><a href="#统计显著性与方法论陷阱">统计显著性与方法论陷阱</a></li><li class="toc-h3"><a href="#可复现性与完整运行包络">可复现性与完整运行包络</a></li><li class="toc-h3"><a href="#系统设计挑战与硬件彩票">系统设计挑战与硬件彩票</a></li><li class="toc-h3"><a href="#组织激励与战略层面挑战">组织激励与战略层面挑战</a></li><li class="toc-h2"><a href="#模型与数据维度的基准评测">模型与数据维度的基准评测</a></li><li class="toc-h3"><a href="#模型基准测试">模型基准测试</a></li><li class="toc-h3"><a href="#数据基准测试">数据基准测试</a></li><li class="toc-h3"><a href="#系统模型数据三位一体全景评测">系统—模型—数据三位一体全景评测</a></li><li class="toc-h2"><a href="#常见谬误与工程陷阱">常见谬误与工程陷阱</a></li><li class="toc-h2"><a href="#本章总结">本章总结</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>

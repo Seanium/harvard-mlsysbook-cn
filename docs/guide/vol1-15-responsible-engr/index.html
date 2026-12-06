@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol I · 第 15 章：负责任的机器学习系统工程 · 交互精学版 · Harvard MLSysBook</title>
+  <meta name="description" content="隐私保护、公平性度量、可解释性、安全威胁建模与合规审计工程化" />
+  <link rel="stylesheet" href="../../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>交互精学版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="./" class="active">交互精学版</a>
+        <a href="../../vol1-15-responsible-engr/" class="">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link active" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V1·C15 · 交互精学版</div>
+        <h1 class="chapter-title">Vol I · 第 15 章：负责任的机器学习系统工程</h1>
+        <p class="chapter-subtitle">隐私保护、公平性度量、可解释性、安全威胁建模与合规审计工程化</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../../vol1-15-responsible-engr/">切换至完整译文版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../../assets/images/vol1-15-responsible-engr/cover_responsible_engr_blueprint_labeled.webp" alt="负责任机器学习系统工程全景架构蓝图" loading="lazy" /><figcaption>负责任机器学习系统工程全景架构蓝图</figcaption></figure>
+<h2 id="本章系统导读当优化器完美执行一份残缺规约">本章系统导读：当优化器完美执行一份残缺规约</h2>
+<p>在单机与分布式机器学习系统的前十四章中，我们建立了一套以<strong>性能与可靠性</strong>为核心的定量工程体系：从数据流水线吞吐、Roofline 算术强度、模型压缩与硬件加速，到在线推理 SLA 与 MLOps 闭环。但系统工程存在一条更底层的铁律——<strong>通过验证（Verification）并不意味着通过确认（Validation）</strong>。</p>
+<ul>
+<li><strong>MLOps 是可靠性（Reliability）控制回路</strong>：确保线上系统持续忠实于既定的损失函数、延迟 SLA 与可用性目标。</li>
+<li><strong>负责任工程（Responsible Engineering）是安全性（Safety）控制回路</strong>：确保优化目标本身、目标遗漏的人群边界、物理能源账单以及事后合规举证能力不会在“仪表盘全绿”的掩护下系统性失控。</li>
+</ul>
+<p>在传统软件中，模块边界允许局部故障隔离与确定性断言；而在机器学习系统中，<strong>数据依赖耦合（data-dependent coupling）</strong>使训练样本中的历史偏见与错位代理目标经由梯度下降直接熔铸进稠密权重矩阵，并在每一次推理中被静默放大。因此，负责任工程不是上线前的法务审查或伦理口号，而是将公平性、可解释性、能效/碳排与数据治理转化为 <strong>D·A·M（Data-Algorithm-Machine）三轴上的硬性可测约束</strong>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">D·A·M 轴线</th>
+<th style="text-align:left">传统性能视角约束</th>
+<th style="text-align:left">负责任工程扩展约束</th>
+<th style="text-align:left">典型静默失效机制</th>
+<th style="text-align:left">贯穿案例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>数据轴（Data）</strong></td>
+<td style="text-align:left">吞吐、I/O 带宽、特征新鲜度</td>
+<td style="text-align:left">人口学代表性、代理变量审查、合法授权、最小化与擦除血缘</td>
+<td style="text-align:left">历史偏见编码、少数切片率先漂移、审查删失反馈</td>
+<td style="text-align:left">亚马逊招聘、信贷服务、KWS</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>算法轴（Algorithm）</strong></td>
+<td style="text-align:left">收敛速度、总体验证损失、FLOPs</td>
+<td style="text-align:left">目标-真实意图对齐、分群体公平边界、可解释性与 DP 隐私预算</td>
+<td style="text-align:left">代理目标脱钩（Goodhart 定律）、捷径学习、组间误差失衡</td>
+<td style="text-align:left">Optum 医疗、DLRM、信贷服务</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>机器轴（Machine）</strong></td>
+<td style="text-align:left">延迟（p99）、吞吐、硬件利用率 $\eta_{\text{hw}}$</td>
+<td style="text-align:left">分群体遥测、解释路径算力、TCO/碳排边界、RBAC/TEE/审计日志</td>
+<td style="text-align:left">聚合看板遮蔽子群体回退、推理主导碳排爆炸、日志写放大</td>
+<td style="text-align:left">DLRM、MobileNetV2、KWS</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>核心架构心智模型：时间窗口与不可逆代价</strong></p>
+<p>每一类责任失效在 ML 生命周期中都存在“廉价预防窗口”：规约期未定义子群体，评估期就拿不出分层样本；训练期选错了黑盒架构或代理目标，上线前两周的合规评审除了“否决上线”或“推倒重来”别无选择；存储架构未建血缘图与元数据审计，收到 GDPR 擦除请求时就无法定位受污染的检查点。因此，<strong>负责任工程必须沿 <code>Specify → Measure → Explain &amp; Document → Operate</code> 四段主链 + <code>Resource / Govern</code> 双贯穿层前置内建</strong>。</p>
+</div>
+<hr>
+<h2 id="一工程责任鸿沟dam-根因定位与静默失效动力学">一、工程责任鸿沟：D·A·M 根因定位与静默失效动力学</h2>
+<h3 id="11-为什么优化成功与系统失效并存">1.1 为什么“优化成功”与“系统失效”并存</h3>
+<p>经验风险最小化（ERM）忠实地最小化训练分布上的平均损失。当系统发生责任失效时，首先必须用 D·A·M 分类法隔离根因，避免南辕北辙的修复：</p>
+<figure class="book-figure"><img src="../../assets/images/vol1-15-responsible-engr/responsible_engr_dam_locator_data.svg" alt="亚马逊招聘系统失效的 D·A·M 定位：病灶位于数据轴而非算法轴" loading="lazy" /><figcaption>亚马逊招聘系统失效的 D·A·M 定位：病灶位于数据轴而非算法轴</figcaption></figure>
+<ol>
+<li><strong>数据轴失效（历史偏见 + 高维代理重构）</strong>：亚马逊简历筛选器忠实拟合了十年历史招聘分布。即便剔除显式性别字段，高维特征空间中的<strong>代理变量（proxy variables）</strong>（如特定院校、社团词项、邮政编码）仍与受保护属性高度共线性，使线性或深度编码器无损重构性别信号。<strong>推论</strong>：特征删除（Fairness through unawareness）在统计上无效。</li>
+<li><strong>算法轴失效（代理目标错位）</strong>：2019 年 Optum 商用医疗护理模型用“未来医疗费用”替代“未来健康需求”。由于医疗系统在同等病情下对黑人患者支出更低，算法在同等风险分下要求黑人患者携带更多慢性病。仅清洗数据无法修复该缺陷——数据完美记录了错误的预测靶点。将预测目标改为直接健康需求后，同等阈值下黑人患者获选专项护理的比例从 <strong>17.7%</strong> 跃升至 <strong>46.5%</strong>。</li>
+<li><strong>机器轴失效（观测盲区与爆炸半径）</strong>：当信贷申请表单修改自由职业者收入录入格式时，单次上游 Schema/分布变更会沿系统的<strong>爆炸半径</strong>波及海量下游决策。由于推理延迟、吞吐与模型置信度全部正常，仅监控服务可用性的基础设施会全程亮绿灯。</li>
+</ol>
+<figure class="book-figure"><img src="../../assets/images/vol1-15-responsible-engr/responsible_engr_blast_radius.svg" alt="爆炸半径：单次上游分布或表单变更静默传导至海量下游个体决策" loading="lazy" /><figcaption>爆炸半径：单次上游分布或表单变更静默传导至海量下游个体决策</figcaption></figure>
+<h3 id="12-对齐鸿沟alignment-gap与-goodhart-定律的定量刻画">1.2 对齐鸿沟（Alignment Gap）与 Goodhart 定律的定量刻画</h3>
+<p>即使输入分布完全平稳，<strong>指标错位（metric misalignment）</strong>也会在梯度下降的强力搜索下爆发。在推荐系统（如 DLRM）中，真实目标（用户长期满意度 $T$）不可直接观测，系统只能最大化可观测代理（点击量 $P$）。越过临界优化强度后，代理指标与真实目标解耦：</p>
+<figure class="book-figure"><img src="../../assets/images/vol1-15-responsible-engr/responsible_engr_scale_anchor_goodhart.svg" alt="Goodhart 定律规模锚点：超过拐点后梯度优化以牺牲真实目标换取代理指标虚高" loading="lazy" /><figcaption>Goodhart 定律规模锚点：超过拐点后梯度优化以牺牲真实目标换取代理指标虚高</figcaption></figure>
+<p>将两项指标归一化至同一基准尺度 $v$ 后，<strong>对齐鸿沟</strong>定义为：</p>
+<p>\[\text{Gap} = \mathbb{E}[\text{Proxy}] - \mathbb{E}[\text{True}]\]</p>
+<p>以 DLRM 排序改版为例：初始状态下 $\text{Corr}(\text{Clicks}, \text{Satisfaction}) = 0.8$ 且两者均位于归一化基线 $v$（$\text{Gap} = 0$）。若优化器发掘出标题党策略，使点击量 $+20\%$（$1.20v$）而满意度 $-5\%$（$0.95v$），相关性跌至 $0.2$，此时：</p>
+<p>\[\text{Gap} = 1.20v - 0.95v = 0.25v\]</p>
+<p>线上指标看板呈现 $+20\%$ 的“显著正向收益”，真实业务价值却在倒退。工程上为对齐鸿沟定界的标准机制是<strong>长期随机留出组（randomized holdout）</strong>：将一小部分随机流量持续保留在基线策略上，直接估计新策略在长期留存、投诉率或人工抽检满意度等高保真代理指标上的<strong>因果处理效应（ATE）</strong>，而非依赖离线相关性。</p>
+<h3 id="13-从单轴失效到跨轴闭环反馈循环">1.3 从单轴失效到跨轴闭环：反馈循环</h3>
+<p>当模型输出改变用户行为并成为下一轮训练数据时（如 YouTube 推荐激进化路径，或信贷放贷删失），<strong>算法轴与数据轴在时间维度上强耦合</strong>。此时传统确定性软件断言全部失效，唯一可验证的是针对<strong>每一个命名子群体</strong>分别建立的统计容差边界与闭环稳定性检验。</p>
+<hr>
+<h2 id="二生命周期阶段-1specify规约抽样代价与人机边界">二、生命周期阶段 1（Specify）：规约、抽样代价与人机边界</h2>
+<p>规约阶段决定系统“要做什么、服务谁、谁兜底”。其中两项最容易被低估的硬性工程代价分别是<strong>少数群体评估数据预算</strong>与<strong>人工复核带宽瓶颈</strong>。</p>
+<h3 id="21-表征的统计学代价为什么自然随机抽样贵-100-倍">2.1 表征的统计学代价：为什么自然随机抽样贵 100 倍</h3>
+<figure class="book-figure"><img src="../../assets/images/vol1-15-responsible-engr/vol1_responsible_engr_margin_001.svg" alt="自然随机抽样与定向分层抽样成本对比：评估 1% 少数群体时自然抽样需要 100 倍样本量" loading="lazy" /><figcaption>自然随机抽样与定向分层抽样成本对比：评估 1% 少数群体时自然抽样需要 100 倍样本量</figcaption></figure>
+<p>假设需在 95% 置信水平（$z_{0.975} = 1.96$）下，将某占总人群比例 $p_g$ 的子群体错误率 $\hat{r}$ 的误差边界控制在 $\pm e$ 以内。二项分布标准误为 $\text{SE} = \sqrt{r(1-r)/n}$，在最坏方差情形 $r = 0.5$ 时取得上界 $\sqrt{0.25/n}$：</p>
+<p>\[1.96\sqrt{\frac{0.25}{n}} \le e \implies n \ge \frac{1.96^2 \times 0.25}{e^2} \approx \frac{0.9604}{e^2}\]</p>
+<p>代入 $e = 0.01$（1 个百分点），单子群体所需评估样本量 $n \approx 9{,}604 \approx 10{,}000$：</p>
+<ul>
+<li><strong>自然随机抽样</strong>：若目标群体占比 $p_g = 1\%$，在期望上获取 $10{,}000$ 条该群体样本所需的总采集与标注量为：
+\[D_{\text{eval,total}} = \frac{n}{p_g} = \frac{10{,}000}{0.01} = 1{,}000{,}000\text{ 条}\]</li>
+<li><strong>定向分层抽样（Stratified sampling）</strong>：直接面向该子群体独立代表性招募，仅需 $10{,}000$ 条标注样本，数据预算直接压缩 <strong>$100\times$</strong>（注意：定向招募须保持子群体内部无偏代表性，不可把主动学习挑出的困难边界样本直接当成无偏评估集）。</li>
+</ul>
+<h3 id="22-人在回路hitl的队列稳定性与自动化悖论">2.2 人在回路（HITL）的队列稳定性与自动化悖论</h3>
+<figure class="book-figure"><img src="../../assets/images/vol1-15-responsible-engr/vol1_responsible_engr_margin_002.svg" alt="人工复核容量边界：复核工时恒定时，告警量增长必然把单件审查时间压穿有效审阅下限" loading="lazy" /><figcaption>人工复核容量边界：复核工时恒定时，告警量增长必然把单件审查时间压穿有效审阅下限</figcaption></figure>
+<p>2018 年 Uber ATG 亚利桑那致命事故揭示了<strong>自动化悖论（Automation Paradox）</strong>：高度可靠的自动化会诱导人类安全员注意力涣散，当系统因目标重分类丢弃轨迹历史且禁用了自动紧急制动（AEB）时，人类兜底彻底失效。从排队论与人因工程视角，HITL 必须满足四项显式规约：</p>
+<ol>
+<li><strong>复核带宽约束</strong>：设团队日可用复核工时为 $H$，单件实质性审查所需最低时长为 $t_{\min}$，每日触发升级的决策量为 $N_{\text{esc}} = Q_{\text{daily}} \cdot r_{\text{esc}}$，则必须保证 $H / N_{\text{esc}} \ge t_{\min}$，否则审查必然退化为“橡皮图章”。</li>
+<li><strong>明确升级阈值</strong>：将置信度区间与风险等级映射为确定性路由规则。</li>
+<li><strong>赋能与防盲从</strong>：审查员须能看到解释证据与原始上下文，且拥有无责推翻模型输出的实权。</li>
+<li><strong>审查质量闭环审计</strong>：监控审查员的“模型同意率（agreement rate）”——接近 100% 的同意率通常是自动化自满的危险信号。</li>
+</ol>
+<hr>
+<h2 id="三生命周期阶段-2measure混淆矩阵不可能性定理与帕累托权衡">三、生命周期阶段 2（Measure）：混淆矩阵、不可能性定理与帕累托权衡</h2>
+<h3 id="31-分群体评估与三态发布关卡">3.1 分群体评估与三态发布关卡</h3>
+<p>Gender Shades 审计（Face++：浅色皮肤男性错误率 <strong>0.8%</strong> vs 深色皮肤女性 <strong>34.5%</strong>，差距 <strong>$43.1\times$</strong>）彻底击碎了“看总体准确率发布”的幻觉。生产级公平性测试套件必须整合三类检验 + 四项基础设施能力：</p>
+<ul>
+<li><strong>三类检验</strong>：切片评估（Slice-based）+ 不变性测试（Invariance，如 CheckList 姓名替换）+ 边界/压力测试与利益相关方红队测试。</li>
+<li><strong>四项基础设施</strong>：自动化分层评估 + 交叉维度切片（如肤色×性别）+ 生产时序追踪 + <strong>二项置信区间</strong>。</li>
+<li><strong>三态发布门禁</strong>：<code>PASS</code> / <code>FAIL</code> / <code>INSUFFICIENT_EVIDENCE</code>——样本不足绝不可静默放行，必须阻断上线或缩窄部署适用域。</li>
+</ul>
+<h3 id="32-信贷服务混淆矩阵与公平性指标精确计算">3.2 信贷服务混淆矩阵与公平性指标精确计算</h3>
+<p>在信贷复合案例中（群体 A 共 10,000 人，群体 B 共 2,000 人，基准还款率均为 $b_A = b_B = 50\%$），尽管总体准确率达 82.5%（群体 A 85%，群体 B 70%），从混淆矩阵直接提取的三项核心公平性指标呈现严重失衡：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">指标</th>
+<th style="text-align:left">定义公式</th>
+<th style="text-align:center">群体 A（TP=4500, FN=500, FP=1000, TN=4000）</th>
+<th style="text-align:center">群体 B（TP=600, FN=400, FP=200, TN=800）</th>
+<th style="text-align:center">绝对差异</th>
+<th style="text-align:left">业务伤害语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>获批率（人口统计学均等）</strong></td>
+<td style="text-align:left">$\text{SR}_g = \frac{\text{TP}+\text{FP}}{N_g}$</td>
+<td style="text-align:center">$55.0\%$</td>
+<td style="text-align:center">$40.0\%$</td>
+<td style="text-align:center"><strong>15 pp</strong></td>
+<td style="text-align:left">群体整体获贷机会不均</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>真阳性率（机会均等）</strong></td>
+<td style="text-align:left">$\text{TPR}_g = \frac{\text{TP}}{\text{TP}+\text{FN}}$</td>
+<td style="text-align:center">$90.0\%$</td>
+<td style="text-align:center">$60.0\%$</td>
+<td style="text-align:center"><strong>30 pp</strong></td>
+<td style="text-align:left">合资格少数群体被误拒率（FNR 40%）是多数群体（10%）的 $4\times$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>假阳性率（与 TPR 构成均等赔率）</strong></td>
+<td style="text-align:left">$\text{FPR}_g = \frac{\text{FP}}{\text{FP}+\text{TN}}$</td>
+<td style="text-align:center">$20.0\%$</td>
+<td style="text-align:center">$20.0\%$</td>
+<td style="text-align:center"><strong>0 pp</strong></td>
+<td style="text-align:left">违约者误批率持平，但均等赔率仍因 TPR 缺口失败</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>阳性预测值（预测均等）</strong></td>
+<td style="text-align:left">$\text{PPV}_g = \frac{\text{TP}}{\text{TP}+\text{FP}}$</td>
+<td style="text-align:center">$81.8\%$</td>
+<td style="text-align:center">$75.0\%$</td>
+<td style="text-align:center"><strong>6.8 pp</strong></td>
+<td style="text-align:left">获批贷款中的实际履约率差异</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="33-核心数学推导公平性不可能性定理chouldechova-恒等式">3.3 核心数学推导：公平性不可能性定理（Chouldechova 恒等式）</h3>
+<p>为什么工程师在 COMPAS 等现实系统中无法同时满足“预测均等（组间校准/PPV 相等）”与“均等赔率（TPR 与 FPR 均相等）”？只需一行贝叶斯恒等式即可严格证明。</p>
+<p>对任意群体 $g$，记基准正类率（base rate）为 $b_g = \Pr(Y=1 \mid G=g)$，预测均等指标 $\text{PPV}_g = \Pr(Y=1 \mid \hat{Y}=1, G=g)$，按贝叶斯定理展开：</p>
+<p>\[\text{PPV}_g = \frac{b_g \cdot \text{TPR}_g}{b_g \cdot \text{TPR}_g + (1 - b_g) \cdot \text{FPR}_g}\]</p>
+<p>整理移项即可得到联系 $\text{FPR}_g$、$\text{TPR}_g$、$\text{PPV}_g$ 与 $b_g$ 的精确代数恒等式：</p>
+<p>\[\text{FPR}_g = \frac{b_g}{1 - b_g} \cdot \frac{1 - \text{PPV}_g}{\text{PPV}_g} \cdot \text{TPR}_g\]</p>
+<p><strong>定理结论（一目了然）</strong>：</p>
+<ol>
+<li><strong>PPV 与均等赔率的冲突</strong>：假设模型不完美（$\text{PPV}_g < 1, \text{TPR}_g > 0, \text{FPR}_g > 0$）且两个群体基准率不等（$b_A \neq b_B$）。若强制要求 $\text{TPR}_A = \text{TPR}_B$ 且 $\text{FPR}_A = \text{FPR}_B$（均等赔率），则上式左端与右端 $\text{TPR}$ 均相等，必然迫使 $\frac{b_A}{1-b_A}\frac{1-\text{PPV}_A}{\text{PPV}_A} = \frac{b_B}{1-b_B}\frac{1-\text{PPV}_B}{\text{PPV}_B}$，由于 $b_A \neq b_B$，<strong>必有 $\text{PPV}_A \neq \text{PPV}_B$</strong>——基准率更高的群体其 PPV 必然更高！</li>
+<li><strong>人口统计学均等与均等赔率的冲突</strong>：总获批率满足 $\text{SR}_g = b_g \cdot \text{TPR}_g + (1 - b_g) \cdot \text{FPR}_g = \text{FPR}_g + b_g(\text{TPR}_g - \text{FPR}_g)$。只要分类器有区分能力（$\text{TPR} \neq \text{FPR}$）且 $b_A \neq b_B$，相等的 $(\text{TPR}, \text{FPR})$ 必然导出不等的总获批率 $\text{SR}_A \neq \text{SR}_B$。</li>
+</ol>
+<div class="callout"><p><strong>工程启示：不可能性定理要求“先定政策，再写损失函数”</strong></p>
+<p>数学上不存在同时满足人口统计学均等、均等赔率与预测均等的通用分类器（除非预测完美或各群体基准率恰好相等）。COMPAS 争议的本质并非算法写错了梯度，而是系统在基准率差异下隐式选择了“组间近似校准”，从而把高出近一倍的假阳性率（44.9% vs 23.5%）强加给了黑人未再犯被告。工程团队必须在规约期就与法务、领域专家锁死<strong>唯一主导的公平性约束</strong>。</p>
+</div>
+<h3 id="34-三阶段偏见缓解的系统成本与公平性代价核算">3.4 三阶段偏见缓解的系统成本与公平性代价核算</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">干预阶段</th>
+<th style="text-align:left">代表方法</th>
+<th style="text-align:left">核心机制</th>
+<th style="text-align:left">系统与算力代价</th>
+<th style="text-align:left">法律与工程约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>前处理（Pre-processing）</strong></td>
+<td style="text-align:left">样本重加权（Reweighting）</td>
+<td style="text-align:left">按群体×标签的逆倾向或目标权重缩放损失项</td>
+<td style="text-align:left">极低（几乎零额外推理开销）</td>
+<td style="text-align:left">可能轻微拉低多数群体准确率</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>中处理（In-processing）</strong></td>
+<td style="text-align:left">对抗去偏（Adversarial Debiasing）</td>
+<td style="text-align:left">共享编码器最小化 $\mathcal{L}_{\text{task}} - \lambda_{\text{adv}}\mathcal{L}_{\text{adv}}$，对抗头最小化 $\mathcal{L}_{\text{adv}}$</td>
+<td style="text-align:left">高（双头训练、梯度反转致收敛震荡、超参搜索空间成倍扩大）</td>
+<td style="text-align:left">压制而非绝对消除分布偏移下的泄露</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>后处理（Post-processing）</strong></td>
+<td style="text-align:left">群体差异化阈值调整</td>
+<td style="text-align:left">冻结权重，下调弱势群体截断阈值 $\gamma_{\text{cls}, g=\text{B}}$</td>
+<td style="text-align:left">推理期近零算力开销</td>
+<td style="text-align:left"><strong>高法律风险</strong>：美国雇佣法禁止、信贷法严限使用受保护属性设独立阈值</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>公平性代价（Price of Fairness）定量核算</strong>：若在信贷案例中通过下调阈值将群体 B 的 TPR 从 60% 拉升至 90%（$\Delta\text{TPR} = +0.30$），且假定阈值响应引发 $\Delta\text{FPR} = +0.20$（从 20% 升至 40%）。在基准还款率 $b = 0.50$、履约利差 $M = \$1{,}500$、违约损失 $L = \$3{,}000$ 下：</p>
+<ul>
+<li>基线人均效用：$U_{\text{base}} = 0.60 \times 0.50 \times \$1{,}500 - 0.20 \times 0.50 \times \$3{,}000 = \$150$</li>
+<li>边际效用变动：$\Delta U = \Delta\text{TPR}\cdot b\cdot M - \Delta\text{FPR}\cdot (1-b)\cdot L = \$225 - \$300 = -\$75$（组内效用下降 <strong>50%</strong>；按群体 B 占比 $2{,}000/12{,}000 \approx 16.7\%$ 折算，全人群人均效用损失 <strong>12.50 美元</strong>）。</li>
+</ul>
+<details class="problem-details"><summary>自测推导 1：不可能性定理与阈值效用边界</summary><div class="details-body"><p><strong>思考题</strong>：</p>
+<ol>
+<li>设两群体在某风险评分模型下具有完全相同的 $\text{TPR} = 0.80$ 与 $\text{FPR} = 0.20$，但群体 A 的真实违约基准率（或再犯率）为 $b_A = 0.50$，群体 B 的基准率为 $b_B = 0.20$。请精确计算两个群体的阳性预测值 $\text{PPV}_A$ 与 $\text{PPV}_B$，并说明两者的差距。</li>
+<li>在信贷服务案例中，如果群体 B 的违约损失从 3,000 美元降至 2,000 美元（其余条件不变），将 TPR 提升 30 pp 伴随 FPR 提升 20 pp 时，组内净效用是上升还是下降？</li>
+</ol>
+<p><strong>参考推导</strong>：</p>
+<ol>
+<li>由贝叶斯公式 $\text{PPV}_g = \frac{b_g \cdot \text{TPR}}{b_g \cdot \text{TPR} + (1 - b_g) \cdot \text{FPR}}$：
+<ul>
+<li>群体 A：$\text{PPV}_A = \frac{0.50 \times 0.80}{0.50 \times 0.80 + 0.50 \times 0.20} = \frac{0.40}{0.50} = \mathbf{80.0\%}$</li>
+<li>群体 B：$\text{PPV}_B = \frac{0.20 \times 0.80}{0.20 \times 0.80 + 0.80 \times 0.20} = \frac{0.16}{0.32} = \mathbf{50.0\%}$
+即使完全满足均等赔率，两群体的阳性预测值仍相差整整 <strong>30 个百分点</strong>。</li>
+</ul>
+</li>
+<li>代入边际效用公式：
+<ul>
+<li>新增真阳性收益：$\Delta\text{TPR} \times b \times M = 0.30 \times 0.50 \times \$1{,}500 = +\$225$</li>
+<li>新增假阳性损失：$\Delta\text{FPR} \times (1-b) \times L' = 0.20 \times 0.50 \times \$2{,}000 = -\$200$</li>
+<li>净效用变化：$\Delta U = +\$225 - \$200 = \mathbf{+\$25\text{ / 申请人}}$（正收益！）。这印证了文中洞见：“公平性代价”并非必然为负，当原阈值偏离经济最优点或盈亏比变化时，消除公平性差距甚至可能同时提升经济效用。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+<hr>
+<h2 id="四生命周期阶段-3explain-amp-document解释路径算力成本与模型边界卡">四、生命周期阶段 3（Explain &amp; Document）：解释路径算力成本与模型边界卡</h2>
+<h3 id="41-解释路径为何能击穿在线服务的延迟与算力预算">4.1 解释路径为何能击穿在线服务的延迟与算力预算</h3>
+<p>可解释性不仅是法律透明义务（如 ECOA 不利行动理由、GDPR 第 15 条），更是检测<strong>捷径学习</strong>（如西奈山医院肺炎 CNN 学到 X 光机扫描仪文字标签而非肺部病理）的调试武器。但在系统架构上，事后解释直接改写推理路径的算力公式：</p>
+<ul>
+<li><strong>精确 Shapley 值复杂度</strong>：对含 $n_{\text{feat}}$ 个特征的输入，计算每个特征在全部特征子集上的边际贡献需评估所有 $2^{n_{\text{feat}}}$ 个子集，时间复杂度为 $\mathcal{O}(2^{n_{\text{feat}}})$。对于仅含 <strong>20 个特征</strong>的信贷模型，解释单次推理就需要执行 <strong>$2^{20} = 1{,}048{,}576$ 次前向推理</strong>！</li>
+<li><strong>工程折中方案</strong>：
+<ul>
+<li><strong>结构专用算法</strong>：树集成采用多项式复杂度的 TreeSHAP；</li>
+<li><strong>采样近似（KernelSHAP / LIME）</strong>：将单次解释固定在如 $M = 1{,}000$ 次扰动评估，但依然将带解释请求的计算量放大 $1{,}000\times$，且必须离线/在线检验<strong>保真度（局部代理对原模型的预测误差）</strong>与<strong>跨随机种子稳定性</strong>；</li>
+<li><strong>架构左移（内在可解释）</strong>：在紧凑表格特征场景下，直接采用浅层决策树、稀疏逻辑回归或广义加性模型（GAM），将解释路径延迟压至接近零。</li>
+</ul>
+</li>
+</ul>
+<h3 id="42-模型卡model-cards与数据集说明书datasheets">4.2 模型卡（Model Cards）与数据集说明书（Datasheets）</h3>
+<p>如果说单次解释服务于“毫秒级决策申诉”，那么<strong>模型卡 + 数据集说明书</strong>服务于“跨团队全生命周期防范围蔓延（scope creep）”。在 D·A·M 框架下：</p>
+<ul>
+<li><strong>数据集说明书</strong>锁定 <strong>Data 轴</strong>：来源、采集流程、清洗过滤与人口学构成；</li>
+<li><strong>模型卡</strong>锁定 <strong>Algorithm 与 Machine 轴</strong>：模型架构、量化精度（如 MobileNetV2 INT8 70.9% vs FP32 71.8%）、延迟包络（$<50\text{ ms}$）、分切片表现（常见物体 85% vs 细粒度 45%）以及<strong>显式超范围禁用声明</strong>（禁止医疗诊断与安防筛查）。</li>
+</ul>
+<hr>
+<h2 id="五生命周期阶段-4operate闭环反馈动力学与探索代价">五、生命周期阶段 4（Operate）：闭环反馈动力学与探索代价</h2>
+<h3 id="51-选择删失censoring与偏见反馈递推方程">5.1 选择删失（Censoring）与偏见反馈递推方程</h3>
+<p>在信贷审批与 DLRM 推荐中，当前策略 $\pi_k$ 决定了哪些样本能产生真实标签（未获批贷款无还款记录，未曝光创作者无点击记录）。这种<strong>选择删失</strong>使群体差异随季度重训练周期 $k$ 呈几何级数演化：</p>
+<p>\[\Delta_g(k) \approx \Delta_g(0) \cdot \alpha_{\text{fb}}^{k}\]</p>
+<p>闭环系统稳定性的充要判据极为简洁：</p>
+<ul>
+<li><strong>不稳定发散区（$\alpha_{\text{fb}} > 1$）</strong>：即使上线时满足发布门槛 $\Delta_g(0) < \tau$，系统仍会在有限重训练周期 $k^*$ 后必然击穿阈值：
+\[k^* = \left\lceil \frac{\ln(\tau / \Delta_g(0))}{\ln \alpha_{\text{fb}}} \right\rceil\]
+代入信贷案例（$\Delta_g(0) = 3\text{ pp}, \tau = 5\text{ pp}, \Delta_g(1) = 3.3\text{ pp} \implies \alpha_{\text{fb}} = 1.10$）：
+\[k^* = \left\lceil \frac{\ln(5/3)}{\ln 1.10} \right\rceil = \lceil 5.36 \rceil = 6\text{ 个季度} \quad (\Delta_g(6) \approx 5.3\text{ pp})\]
+而未经缓解的 $30\text{ pp}$ 缺口在同样 $\alpha_{\text{fb}} = 1.10$ 下仅需 4 个季度即恶化至 $43.9\text{ pp}$。</li>
+<li><strong>渐近稳定区（$\alpha_{\text{fb}} < 1$）</strong>：通过<strong>带倾向分记录的随机探索干预</strong>打破删失——例如信贷中对边缘申请人做受控随机放贷随访，或 DLRM 中预留 <strong>1%</strong> 曝光槽位做随机探索（在 1,000 万 DAU × 20 曝光 = 2 亿日曝光下，每天产出 200 万条无偏样本，对抗单用户仅触达 100 万目录中 0.002% 的极端曝光删失）。若干预将反馈因子拉低至 $\alpha_{\text{fb}} = 0.90$，第 6 季度差异反而收敛至 $3.0 \times 0.90^6 \approx 1.6\text{ pp}$。</li>
+</ul>
+<div class="callout"><p><strong>系统工程权衡：探索税（Exploration Tax）换取闭环稳定性</strong></p>
+<p>随机探索槽位在短期内必然承受较低的预期点击率或较高的边际违约风险；但这笔可精确度量的“探索税”正是让重训练环路满足 $|\alpha_{\text{fb}}| < 1$、避免系统在半年后静默崩溃的必要控制开销。同时，必须将 $\alpha_{\text{fb}}$ 的滚动重拟合直接挂钩自动化熔断：一旦测得 $\alpha_{\text{fb}} \ge 1$，自动暂停重训练或提高探索比例。</p>
+</div>
+<hr>
+<h2 id="六贯穿层-aresource铁律tco-推理主导与全生命周期碳账">六、贯穿层 A（Resource）：铁律、TCO 推理主导与全生命周期碳账</h2>
+<h3 id="61-铁律与容量规划下的真实节能边界">6.1 铁律与容量规划下的真实节能边界</h3>
+<p>回忆机器学习系统铁律：</p>
+<p>\[T = \frac{D_{\text{vol}}}{\text{BW}} + \frac{O}{R_{\text{peak}} \cdot \eta_{\text{hw}}} + L_{\text{lat}}\]</p>
+<p>前序章节的量化、剪枝、蒸馏、数据选择与算子融合分别压缩 $D_{\text{vol}}$、$O$ 并提升 $\eta_{\text{hw}}$。但从能源物理视角必须警惕两条陷阱：</p>
+<ol>
+<li><strong>片外搬移主导功耗</strong>：在 45 nm 工艺基准下，单次 DRAM 访问能耗高出 FP32 运算 $2\text{--}3$ 个数量级，只有真正减少 DRAM 访存流量（而不只是压缩理论 FLOPs）才能在硅片层面省电。</li>
+<li><strong>静态空载功耗陷阱</strong>：加快单次推理延迟后，<strong>只有同步缩减预置集群规模（减少在网机器数）</strong>，才能省下整机与机房的基线空载能耗；若集群不缩容，省下的仅是微小动态功耗。</li>
+</ol>
+<p>边缘场景则体现为硬功耗包络：在 <strong>500 mW</strong> 预算的可穿戴设备上，KWS DS-CNN（200K 参数，50 mW）拥有 <strong>$10\times$</strong> 裕度，而 MobileNetV2（3.5M 参数，1.2 W）超支 <strong>$2.4\times$</strong> 直接出局。</p>
+<h3 id="62-dlrm-三年-tco-拆解401-成本比与-631-碳排比">6.2 DLRM 三年 TCO 拆解：40:1 成本比与 63:1 碳排比</h3>
+<figure class="book-figure"><img src="../../assets/images/vol1-15-responsible-engr/responsible_engr_tco_bar.svg" alt="DLRM 总拥有成本结构：持续在线推理在生产规模下占据压倒性份额" loading="lazy" /><figcaption>DLRM 总拥有成本结构：持续在线推理在生产规模下占据压倒性份额</figcaption></figure>
+<p>以 DLRM 排序服务（1,000 万 DAU，日均 2 亿次推理，单次未批处理需求 10 ms，每季度重训练一次）为例，将 3 年生命周期拆解至每一笔算力、人力与纯 GPU 碳排（按 400 W/GPU、$0.4\text{ kg CO}_2\text{eq/kWh} \implies 0.16\text{ kg CO}_2\text{eq/GPU-h}$）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">维度</th>
+<th style="text-align:left">计算明细</th>
+<th style="text-align:center">3 年资金成本</th>
+<th style="text-align:center">占比</th>
+<th style="text-align:center">3 年纯 GPU 碳排</th>
+<th style="text-align:left">核心工程杠杆</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>训练（12 周期）</strong></td>
+<td style="text-align:left">$(100\text{h 数据} + 500\text{h HPO} + 200\text{h 训练}) \times 12 = 9{,}600\text{ GPU-h} \times 4\text{ 美元}$</td>
+<td style="text-align:center">3.84 万美元</td>
+<td style="text-align:center">1.9%</td>
+<td style="text-align:center">$1.54\text{ t}$</td>
+<td style="text-align:left">数据筛选、减少冗余 HPO</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>推理（常驻）</strong></td>
+<td style="text-align:left">$\frac{2\times 10^8 \times 0.01\text{s}}{3600} \approx 555.6\text{ GPU-h/天}$（$\approx 23.1$ 卡）$\times 1095\text{ 天} \times 2.50\text{ 美元}$</td>
+<td style="text-align:center">152 万美元</td>
+<td style="text-align:center"><strong>73.5%</strong></td>
+<td style="text-align:center"><strong>$97.3\text{ t}$</strong></td>
+<td style="text-align:left"><strong>单查询延迟优化（量化/批处理/融合）：降 20% 省 30.4 万美元 + 19 t $\text{CO}_2$</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>运维（Operations）</strong></td>
+<td style="text-align:left">监控 + 0.5 FTE 值班 + 应急响应（17 万美元/年 $\times 3$）</td>
+<td style="text-align:center">51 万美元</td>
+<td style="text-align:center">24.6%</td>
+<td style="text-align:center">未计入</td>
+<td style="text-align:left">降低架构复杂度、自动化漂移治理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>合计</strong></td>
+<td style="text-align:left">推理/训练成本比 <strong>40:1</strong>；推理/训练碳排比 <strong>63:1</strong></td>
+<td style="text-align:center"><strong>207 万美元</strong></td>
+<td style="text-align:center"><strong>100%</strong></td>
+<td style="text-align:center"><strong>~98.9 t</strong></td>
+<td style="text-align:left">推理侧优化 ROI 远高于训练侧</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="63-完整碳核算边界运营碳-vs-隐含碳与前沿训练规模">6.3 完整碳核算边界：运营碳 vs 隐含碳与前沿训练规模</h3>
+<p>完整的环境核算必须跨越“纯 GPU 插头功耗”，纳入整机 IT 边界、机房 PUE 与硬件制造隐含碳：</p>
+<p>\[E_{\text{total,CO}_2} = \underbrace{E_{\text{IT}} \times \text{PUE} \times \text{CI}_{\text{grid}}}_{\text{运营碳（含活跃与空载）}} + \underbrace{C_{\text{embodied}} \cdot \frac{T_{\text{use}}}{T_{\text{life}}}}_{\text{摊销隐含碳（制造/封装/建厂）}}\]</p>
+<ul>
+<li><strong>过早换代悖论</strong>：在清洁低碳电网（$\text{CI}_{\text{grid}}$ 极低）下，运营碳占比萎缩而<strong>隐含碳占主导</strong>；若为节省 10% 运营电费就提前淘汰仍在服役的服务器，新增制造隐含碳将直接拉高全生命周期净排放。</li>
+<li><strong>前沿训练的绝对量级</strong>：虽然在线服务由推理主导，前沿基础模型单次训练依然构成巨量碳脉冲（且 Epoch AI 显示前沿训练算力成本正以每年 $2.4\times\text{--}2.9\times$ 攀升，2025 年 Grok 4 达约 3.88 亿美元）。</li>
+</ul>
+<figure class="book-figure"><img src="../../assets/images/vol1-15-responsible-engr/vol1_responsible_engr_margin_003.svg" alt="GPT-3 规模训练碳排放对照：1,287 MWh 设施耗电折合 552 吨 CO2，超 100 辆乘用车年排放" loading="lazy" /><figcaption>GPT-3 规模训练碳排放对照：1,287 MWh 设施耗电折合 552 吨 CO2，超 100 辆乘用车年排放</figcaption></figure>
+<p>在 GPT-3 规模基准下：$1{,}287\text{ MWh} \times 0.429\text{ kg/kWh} = 552\text{ t CO}_2 \approx 120$ 辆乘用车年排放量（4.6 t/车·年），因此每压缩 1% 训练能耗即可减少约 1.2 辆车一年的碳排。结合<strong>碳感知调度（Carbon-aware scheduling）</strong>，可将非紧急批训练迁移至水电/风光富余时段或低碳云区域，零硬件改造成本削减 $\text{CI}_{\text{grid}}$。</p>
+<details class="problem-details"><summary>自测推导 2：碳排放盈亏平衡与服务器换代悖论</summary><div class="details-body"><p><strong>架构思考题</strong>：
+假设一台在役推理服务器年均整机耗电 $3{,}500\text{ kWh}$，数据中心 $\text{PUE} = 1.2$，一台新服务器能将同等吞吐下的能耗降低 $20\%$（年省电 $700\text{ kWh}$），但制造新服务器会产生 $C_{\text{embodied}} = 1{,}200\text{ kg CO}_2\text{eq}$ 的一次性隐含碳。请分别计算在以下两种电网上，提前更换新服务器需要运行多少年才能在碳排放上“回本”？</p>
+<ol>
+<li>煤电为主的电网：$\text{CI}_{\text{coal}} = 0.70\text{ kg CO}_2\text{eq/kWh}$</li>
+<li>水电/核电为主的低碳电网：$\text{CI}_{\text{clean}} = 0.05\text{ kg CO}_2\text{eq/kWh}$</li>
+</ol>
+<p><strong>参考推导</strong>：
+每年节省的设施侧运营碳排为 $\Delta C_{\text{op}} = \Delta E_{\text{IT}} \times \text{PUE} \times \text{CI} = 700 \times 1.2 \times \text{CI} = 840 \times \text{CI}\text{ (kg/年)}$。
+碳回本年限 $T_{\text{payback}} = C_{\text{embodied}} / \Delta C_{\text{op}}$：</p>
+<ol>
+<li><strong>高碳煤电网</strong>：$\Delta C_{\text{op}} = 840 \times 0.70 = 588\text{ kg/年} \implies T_{\text{payback}} = 1{,}200 / 588 \approx \mathbf{2.04\text{ 年}}$（在 4–5 年服役期内可实现净减排）。</li>
+<li><strong>低碳清洁电网</strong>：$\Delta C_{\text{op}} = 840 \times 0.05 = 42\text{ kg/年} \implies T_{\text{payback}} = 1{,}200 / 42 \approx \mathbf{28.6\text{ 年}}$（远超服务器 4–5 年物理寿命！）。</li>
+</ol>
+<p><strong>架构结论</strong>：在低碳电网上，为了 20% 的能效提升提前淘汰正常服务器会制造巨额净碳赤字；延长在役硬件服役年限比追逐新一代硅片能效减碳效果高出一个数量级。</p>
+</div></details>
+<hr>
+<h2 id="七贯穿层-bgovern安全dp-sgd-显存墙法规架构与分级审计">七、贯穿层 B（Govern）：安全、DP-SGD 显存墙、法规架构与分级审计</h2>
+<p>数据治理是使前六个阶段可向外自证的强制执行层，在 KWS 始终监听家居语音助手上呈现为四层紧耦合技术防线。</p>
+<h3 id="71-分层安全架构与-ml-专属攻击面">7.1 分层安全架构与 ML 专属攻击面</h3>
+<ul>
+<li><strong>存储与访问隔离</strong>：对象存储桶策略 + 数仓列级脱敏 + 特征存储读写路径隔离（数据科学家读聚合特征、不碰原始录音；在线服务只读线上 KV、不可写训练库）+ KMS 托管加解密 + 端侧硬件密钥库与 mTLS 传输加密 + OTA 固件/权重签名校验。</li>
+<li><strong>计算中保护与安全反序列化</strong>：在第三方算力上训练/推理时引入硬件安全飞地（TEE / 机密计算）；禁用含任意代码执行风险的序列化格式，改用纯张量格式 + 签名验证；同时持续防御<strong>数据投毒/后门、推理逃逸、模型窃取与成员推断</strong>四类 ML 专属威胁。</li>
+</ul>
+<h3 id="72-差分隐私与-dp-sgd-的底层硬件显存墙">7.2 差分隐私与 DP-SGD 的底层硬件显存墙</h3>
+<p>$(\epsilon, \delta)$-差分隐私对所有仅差一条记录的相邻数据集 $X, X'$ 及输出集合 $\mathcal{S}$ 保证：</p>
+<p>\[\Pr(\mathcal{M}(X) \in \mathcal{S}) \le e^{\epsilon}\cdot \Pr(\mathcal{M}(X') \in \mathcal{S}) + \delta\]</p>
+<p>DP-SGD 的三步机制为：<strong>逐样本梯度裁剪</strong>（对每个样本 $i$ 计算 $\bar{g}_i = g_i / \max(1, \|g_i\|_2 / C)$）$\to$ <strong>批求和并注入高斯噪声</strong> $\mathcal{N}(0, \sigma^2 C^2 \mathbf{I})$ $\to$ <strong>隐私会计师累计追踪 $\epsilon$</strong>。</p>
+<p><strong>为什么 DP-SGD 会撞上 GPU 显存墙？</strong> 常规反向传播算子原地沿批维度累加梯度，显存开销为 $O(P)$；而朴素逐样本裁剪必须同时物化批内全部 $B$ 个样本的独立梯度张量，显存瞬间膨胀 $B$ 倍：</p>
+<p>\[M_{\text{per-sample grad}} = B \times P \times b_{\text{elem}}\]</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">模型工作负载</th>
+<th style="text-align:center">参数量 $P$</th>
+<th style="text-align:center">单份 FP32 梯度</th>
+<th style="text-align:center">批大小 $B = 256$ 时逐样本梯度显存</th>
+<th style="text-align:left">80 GB H100 可行性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>KWS DS-CNN</strong></td>
+<td style="text-align:center">$2\times 10^5$</td>
+<td style="text-align:center">$800\text{ KB}$</td>
+<td style="text-align:center"><strong>$204.8\text{ MB}$</strong></td>
+<td style="text-align:left">轻松装入</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2（1.5B）</strong></td>
+<td style="text-align:center">$1.5\times 10^9$</td>
+<td style="text-align:center">$6.0\text{ GB}$</td>
+<td style="text-align:center"><strong>$1.536\text{ TB}$</strong></td>
+<td style="text-align:left"><strong>超出单卡 $19.2\times$（直接 OOM）</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>系统破局手段</strong>：</p>
+<ol>
+<li><strong>双遍幽灵裁剪（Two-pass / Ghost Clipping）</strong>：第一遍反向传播利用线性层输入激活与输出梯度外积公式直接算出各样本梯度范数 $\|g_i\|_2$（不物化完整梯度矩阵），第二遍按缩放系数加权累加——用<strong>额外计算时间</strong>换回 <strong>$O(B)$ 显存暴涨</strong>；</li>
+<li><strong>小微批次顺序累积</strong>：缩小物理微批，用<strong>牺牲 GPU SM 并行度</strong>换回显存。</li>
+</ol>
+<p>在边缘端与跨设备协作中，隐私架构则沿<strong>端侧数据最小化（KWS 片上易失 SRAM 环形缓冲，仅唤醒后放行）→ 联邦学习（FedAvg，换来无线带宽/掉线/Non-IID/梯度重构攻击挑战）→ 安全聚合（防好奇协调器）+ 差分隐私（防发布模型反演）→ 加密擦除与副本盘点</strong>逐层构建纵深防御。</p>
+<h3 id="73-法规即架构从条文到硬性资源账单">7.3 法规即架构：从条文到硬性资源账单</h3>
+<p>法规要求（欧盟 AI 法案附录 III 高风险系统、GDPR 第 15/22/30 条及擦除权、美国 ECOA/Reg B、HIPAA）直接映射为六大必须立项预留资源的系统能力：</p>
+<ol>
+<li><strong>版本化血缘 DAG（Apache Atlas / DataHub）</strong>：支持<strong>血缘驱动删除</strong>（沿图定位所有衍生语谱图、嵌入、快照与检查点）与<strong>终端设备召回</strong>（追踪各端侧设备下载的模型版本）；</li>
+<li><strong>实质性人工复核队列</strong>：若日决策 100 万次且 0.1% 申诉，系统必须配置消化 <strong>1,000 件/天</strong> 的审查人力及毫秒级调取解释与血缘的工单台；</li>
+<li><strong>权重擦除边界</strong>：数据库访问日志只能证明读过什么，无法证明梯度更新弥散在权重中的信息已被清除——触及模型制品的删除请求迫使团队在<strong>高成本重训练</strong>与<strong>机器遗忘（Machine Unlearning）</strong>之间权衡；</li>
+<li><strong>结构化数据卡（如 Open Images Extended MIAP）</strong>：显式编码禁用边界（禁止用于性别/年龄分类器），作为训练流水线摄取阶段的程序化门禁。</li>
+</ol>
+<h3 id="74-分级审计拓扑与写放大write-amplification控制">7.4 分级审计拓扑与写放大（Write Amplification）控制</h3>
+<figure class="book-figure"><img src="../../assets/images/vol1-15-responsible-engr/vol1_responsible_engr_margin_004.svg" alt="审计日志写放大：数据集规模不变时，高频访问日志若携带原始载荷将迅速撑爆存储预算" loading="lazy" /><figcaption>审计日志写放大：数据集规模不变时，高频访问日志若携带原始载荷将迅速撑爆存储预算</figcaption></figure>
+<p>固定模式下，审计日志总存储量满足：</p>
+<p>\[V_{\text{audit}} = \lambda_{\text{evt}} \times S_{\text{evt}} \times T_{\text{ret}}\]</p>
+<p>如果特征存储在每次读请求中都记录完整高维特征向量，单次读操作会触发远超自身的日志写放大。KWS 生产体系采用<strong>四层分级审计拓扑</strong>将元数据与原始载荷解耦：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">审计层级</th>
+<th style="text-align:left">物理约束</th>
+<th style="text-align:left">记录内容（最小充分证据）</th>
+<th style="text-align:left">关键工程权衡</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1. 边缘端层</strong></td>
+<td style="text-align:left">严苛 SRAM、电池与窄上行带宽</td>
+<td style="text-align:left">状态迁移、唤醒时间戳、功耗状态写入易失环缓冲并批量上传</td>
+<td style="text-align:left">须抗断电的事件需落盘非易失存储，增加写功耗与闪存磨损</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>2. 特征存储层</strong></td>
+<td style="text-align:left">高并发在线/离线读写吞吐</td>
+<td style="text-align:left">仅追加纯元数据：请求服务 ID、主体假名、特征组哈希、时间戳</td>
+<td style="text-align:left">绝不拷贝特征向量载荷，体积仅随事务数线性增长</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3. 训练集群层</strong></td>
+<td style="text-align:left">大规模集群作业调度</td>
+<td style="text-align:left">确定性训练清单：不可变数据分区哈希、Git SHA、超参配置</td>
+<td style="text-align:left">能证输入来源与可复现，<strong>不能证明权重已清除被删用户贡献</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>4. 在线推理层</strong></td>
+<td style="text-align:left">极高 QPS 与写带宽限制</td>
+<td style="text-align:left">紧凑决策清单：模型版本哈希、生效阈值、置信度/理由码、输入特征哈希</td>
+<td style="text-align:left">哈希仅能标识而无法反推输入；需重放时须另行合法留存可恢复源</td>
+</tr>
+</tbody>
+</table></div>
+<details class="problem-details"><summary>自测推导 3：审计日志写放大与特征存储元数据解耦估算</summary><div class="details-body"><p><strong>架构计算题</strong>：
+某在线特征存储每秒处理 $\lambda_{\text{evt}} = 50{,}000$ 次特征读取请求，合规要求审计日志保留 $T_{\text{ret}} = 3\text{ 年}$（按 $1\text{ 年} \approx 3.15 \times 10^7\text{ 秒}$ 计）。比较两种审计日志方案的总存储需求：</p>
+<ul>
+<li><strong>方案 A（全载荷记录）</strong>：每次读事件记录完整 1,024 维 FP32 特征向量（$4{,}096\text{ B}$）+ $256\text{ B}$ 元数据，单条事件 $S_{\text{A}} = 4{,}352\text{ B}$；</li>
+<li><strong>方案 B（纯元数据 + 特征哈希解耦）</strong>：仅记录服务 ID、主体假名、SHA-256 特征组哈希与时间戳，单条事件 $S_{\text{B}} = 128\text{ B}$。</li>
+</ul>
+<p><strong>参考推导</strong>：
+3 年总事件数：
+\[N_{\text{evt}} = 50{,}000\text{ /s} \times 3 \times 3.15 \times 10^7\text{ s} = 4.725 \times 10^{12}\text{ 条事件}\]</p>
+<ul>
+<li><strong>方案 A 存储总量</strong>：
+\[V_{\text{A}} = 4.725 \times 10^{12} \times 4{,}352\text{ B} \approx 2.056 \times 10^{16}\text{ B} \approx \mathbf{20.6\text{ PB}}\]</li>
+<li><strong>方案 B 存储总量</strong>：
+\[V_{\text{B}} = 4.725 \times 10^{12} \times 128\text{ B} \approx 6.048 \times 10^{14}\text{ B} \approx \mathbf{605\text{ TB}}\]</li>
+</ul>
+<p><strong>架构结论</strong>：将审计元数据与原始特征载荷剥离，在不损失访问可验证性的前提下直接把 3 年审计存储与写带宽压力削减了 <strong>$34\times$</strong>（从 20.6 PB 降至 605 TB）。若再配合列式压缩与分级冷存储，可将合规基础设施成本控制在可承受预算内。</p>
+</div></details>
+<hr>
+<h2 id="八六大高频架构反模式fallacies-amp-pitfalls速查">八、六大高频架构反模式（Fallacies &amp; Pitfalls）速查</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">反模式类型</th>
+<th style="text-align:left">错误直觉</th>
+<th style="text-align:left">物理/系统层面为何崩溃</th>
+<th style="text-align:left">正确工程防线</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>谬误 1</strong></td>
+<td style="text-align:left">责任是达标后再过的合规关卡</td>
+<td style="text-align:left">架构与流水线在早期已锁死可解释性与切片可测性</td>
+<td style="text-align:left">立项规约期同步定义责任 SLO 与人工监督边界</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>陷阱 2</strong></td>
+<td style="text-align:left">看总体准确率即可代表全人群</td>
+<td style="text-align:left">均值谬误：小众切片 $43.1\times$ 错误率或 $30\text{ pp}$ TPR 缺口被完全稀释</td>
+<td style="text-align:left">分层+交叉切片评估，配二项置信区间与三态发布门禁</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>谬误 3</strong></td>
+<td style="text-align:left">删除敏感字段就能消除偏见</td>
+<td style="text-align:left">高维代理变量重构人口学信号；错位目标直接编码偏见</td>
+<td style="text-align:left">审计目标代理对齐度 + 切片度量 + 对抗/重加权缓解</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>陷阱 4</strong></td>
+<td style="text-align:left">写完模型卡就等于完成问责</td>
+<td style="text-align:left">静态文档没有强制力，无法阻挡跨团队超范围复用</td>
+<td style="text-align:left">文档 + 线上分群体告警 + 回滚预案 + 技术调用鉴权</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>谬误 5</strong></td>
+<td style="text-align:left">权重不受删除请求与治理管辖</td>
+<td style="text-align:left">梯度更新将样本信息弥散至参数，易受成员推断攻击</td>
+<td style="text-align:left">维护数据-模型血缘 DAG，预置重训练/机器遗忘评估流程</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>陷阱 6</strong></td>
+<td style="text-align:left">只算训练碳排不算推理碳排</td>
+<td style="text-align:left">高流量服务推理主导 TCO（40:1）与碳排（63:1）</td>
+<td style="text-align:left">全生命周期 TCO + 运营碳（含 PUE）+ 隐含碳联合核算</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="九全章核心定量公式速查表">九、全章核心定量公式速查表</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">工程问题</th>
+<th style="text-align:left">核心定量表达式</th>
+<th style="text-align:left">关键控制参数 / 稳定性判据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>代理目标对齐鸿沟</strong></td>
+<td style="text-align:left">$\text{Gap} = \mathbb{E}[\text{Proxy}] - \mathbb{E}[\text{True}]$</td>
+<td style="text-align:left">随机留出组（Randomized Holdout）估计因果 ATE</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>少数切片评估样本量</strong></td>
+<td style="text-align:left">$n \ge \frac{1.96^2 \cdot 0.25}{e^2},\quad D_{\text{rand}} = \frac{n}{p_g}$</td>
+<td style="text-align:left">定向分层抽样消除 $1/p_g$ 采集放大</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>公平性不可能性恒等式</strong></td>
+<td style="text-align:left">$\text{FPR}_g = \frac{b_g}{1-b_g}\frac{1-\text{PPV}_g}{\text{PPV}_g}\text{TPR}_g$</td>
+<td style="text-align:left">$b_A \neq b_B$ 且非完美预测时，PPV 与均等赔率互斥</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>对抗去偏训练目标</strong></td>
+<td style="text-align:left">$\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{task}} - \lambda_{\text{adv}}\mathcal{L}_{\text{adv}}$</td>
+<td style="text-align:left">平衡任务精度与隐层受保护属性泄露的 $\lambda_{\text{adv}}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>精确 Shapley 解释算力</strong></td>
+<td style="text-align:left">$\mathcal{O}(2^{n_{\text{feat}}})$ 次前向评估 / 决策</td>
+<td style="text-align:left">超过十余维特征须切 TreeSHAP、采样近似或 GAM</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>闭环偏见反馈动力学</strong></td>
+<td style="text-align:left">$\Delta_g(k) \approx \Delta_g(0)\cdot \alpha_{\text{fb}}^{k}$</td>
+<td style="text-align:left">稳定判据 $\alpha_{\text{fb}} < 1$；越界周期 $k^* = \lceil\frac{\ln(\tau/\Delta_0)}{\ln\alpha_{\text{fb}}}\rceil$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>运营碳排放核算</strong></td>
+<td style="text-align:left">$C_{\text{op}} = E_{\text{IT}} \times \text{PUE} \times \text{CI}_{\text{grid}}$</td>
+<td style="text-align:left">同步评估隐含碳摊销，避免低碳电网过早换代</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DP-SGD 逐样本梯度显存</strong></td>
+<td style="text-align:left">$M = B \cdot P \cdot b_{\text{elem}}$</td>
+<td style="text-align:left">大模型必须采用 Ghost Clipping 或微批累积</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>审计日志存储体量</strong></td>
+<td style="text-align:left">$V_{\text{audit}} = \lambda_{\text{evt}} \cdot S_{\text{evt}} \cdot T_{\text{ret}}$</td>
+<td style="text-align:left">元数据与原始特征载荷剥离，消除写放大</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>全章收束：写回规约遗漏的约束</strong></p>
+<p>每一个交给优化器的损失函数都是一份存在缝隙的规约，而梯度下降天生会沿每一道缝隙极致套利。负责任工程把人类社会对公平、透明、可持续与隐私的诉求，翻译成与延迟、吞吐、显存平起平坐的数学不变量与基础设施门禁——使系统不再只是“跑得快且在线”，而是真正做到<strong>可验证地、可持续地、可问责地服务于其应当服务的每一个群体</strong>。</p>
+</div>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol1-14-ml-ops/"><span class="pager-dir">← 上一章 (V1·C14)</span><span class="pager-title">MLOps 自动化运维</span></a>
+        <a class="pager-card next" href="../vol1-16-conclusion/"><span class="pager-dir">下一章 (V1·C16) →</span><span class="pager-title">Vol I 总结与衔接</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章系统导读当优化器完美执行一份残缺规约">本章系统导读：当优化器完美执行一份残缺规约</a></li><li class="toc-h2"><a href="#一工程责任鸿沟dam-根因定位与静默失效动力学">一、工程责任鸿沟：D·A·M 根因定位与静默失效动力学</a></li><li class="toc-h3"><a href="#11-为什么优化成功与系统失效并存">1.1 为什么“优化成功”与“系统失效”并存</a></li><li class="toc-h3"><a href="#12-对齐鸿沟alignment-gap与-goodhart-定律的定量刻画">1.2 对齐鸿沟（Alignment Gap）与 Goodhart 定律的定量刻画</a></li><li class="toc-h3"><a href="#13-从单轴失效到跨轴闭环反馈循环">1.3 从单轴失效到跨轴闭环：反馈循环</a></li><li class="toc-h2"><a href="#二生命周期阶段-1specify规约抽样代价与人机边界">二、生命周期阶段 1（Specify）：规约、抽样代价与人机边界</a></li><li class="toc-h3"><a href="#21-表征的统计学代价为什么自然随机抽样贵-100-倍">2.1 表征的统计学代价：为什么自然随机抽样贵 100 倍</a></li><li class="toc-h3"><a href="#22-人在回路hitl的队列稳定性与自动化悖论">2.2 人在回路（HITL）的队列稳定性与自动化悖论</a></li><li class="toc-h2"><a href="#三生命周期阶段-2measure混淆矩阵不可能性定理与帕累托权衡">三、生命周期阶段 2（Measure）：混淆矩阵、不可能性定理与帕累托权衡</a></li><li class="toc-h3"><a href="#31-分群体评估与三态发布关卡">3.1 分群体评估与三态发布关卡</a></li><li class="toc-h3"><a href="#32-信贷服务混淆矩阵与公平性指标精确计算">3.2 信贷服务混淆矩阵与公平性指标精确计算</a></li><li class="toc-h3"><a href="#33-核心数学推导公平性不可能性定理chouldechova-恒等式">3.3 核心数学推导：公平性不可能性定理（Chouldechova 恒等式）</a></li><li class="toc-h3"><a href="#34-三阶段偏见缓解的系统成本与公平性代价核算">3.4 三阶段偏见缓解的系统成本与公平性代价核算</a></li><li class="toc-h2"><a href="#四生命周期阶段-3explain-amp-document解释路径算力成本与模型边界卡">四、生命周期阶段 3（Explain &amp;amp; Document）：解释路径算力成本与模型边界卡</a></li><li class="toc-h3"><a href="#41-解释路径为何能击穿在线服务的延迟与算力预算">4.1 解释路径为何能击穿在线服务的延迟与算力预算</a></li><li class="toc-h3"><a href="#42-模型卡model-cards与数据集说明书datasheets">4.2 模型卡（Model Cards）与数据集说明书（Datasheets）</a></li><li class="toc-h2"><a href="#五生命周期阶段-4operate闭环反馈动力学与探索代价">五、生命周期阶段 4（Operate）：闭环反馈动力学与探索代价</a></li><li class="toc-h3"><a href="#51-选择删失censoring与偏见反馈递推方程">5.1 选择删失（Censoring）与偏见反馈递推方程</a></li><li class="toc-h2"><a href="#六贯穿层-aresource铁律tco-推理主导与全生命周期碳账">六、贯穿层 A（Resource）：铁律、TCO 推理主导与全生命周期碳账</a></li><li class="toc-h3"><a href="#61-铁律与容量规划下的真实节能边界">6.1 铁律与容量规划下的真实节能边界</a></li><li class="toc-h3"><a href="#62-dlrm-三年-tco-拆解401-成本比与-631-碳排比">6.2 DLRM 三年 TCO 拆解：40:1 成本比与 63:1 碳排比</a></li><li class="toc-h3"><a href="#63-完整碳核算边界运营碳-vs-隐含碳与前沿训练规模">6.3 完整碳核算边界：运营碳 vs 隐含碳与前沿训练规模</a></li><li class="toc-h2"><a href="#七贯穿层-bgovern安全dp-sgd-显存墙法规架构与分级审计">七、贯穿层 B（Govern）：安全、DP-SGD 显存墙、法规架构与分级审计</a></li><li class="toc-h3"><a href="#71-分层安全架构与-ml-专属攻击面">7.1 分层安全架构与 ML 专属攻击面</a></li><li class="toc-h3"><a href="#72-差分隐私与-dp-sgd-的底层硬件显存墙">7.2 差分隐私与 DP-SGD 的底层硬件显存墙</a></li><li class="toc-h3"><a href="#73-法规即架构从条文到硬性资源账单">7.3 法规即架构：从条文到硬性资源账单</a></li><li class="toc-h3"><a href="#74-分级审计拓扑与写放大write-amplification控制">7.4 分级审计拓扑与写放大（Write Amplification）控制</a></li><li class="toc-h2"><a href="#八六大高频架构反模式fallacies-amp-pitfalls速查">八、六大高频架构反模式（Fallacies &amp;amp; Pitfalls）速查</a></li><li class="toc-h2"><a href="#九全章核心定量公式速查表">九、全章核心定量公式速查表</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../../assets/app.js"></script>
+  <script src="../../assets/widgets.js"></script>
+</body>
+</html>

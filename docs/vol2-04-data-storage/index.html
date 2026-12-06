@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol II · 第 4 章：集群数据存储、并行文件系统与 Checkpoint I/O · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="Lustre/对象存储分层、训练数据吞吐喂料与万卡突发 Checkpoint 写放大应对" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="../guide/vol2-04-data-storage/" class="">交互精学版</a>
+        <a href="./" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link active" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V2·C4 · 完整译文版</div>
+        <h1 class="chapter-title">Vol II · 第 4 章：集群数据存储、并行文件系统与 Checkpoint I/O</h1>
+        <p class="chapter-subtitle">Lustre/对象存储分层、训练数据吞吐喂料与万卡突发 Checkpoint 写放大应对</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../guide/vol2-04-data-storage/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/cover_data_storage_blueprint_labeled.webp" alt="数据存储架构蓝图：从 GPU HBM 到归档冷存储的集群数据通路" loading="lazy" /><figcaption>数据存储架构蓝图：从 GPU HBM 到归档冷存储的集群数据通路</figcaption></figure>
+<h2 id="章节主旨">章节主旨</h2>
+<p><em>为什么存储会成为阻碍加速器发挥潜力的隐形瓶颈？</em></p>
+<p>即便模型能够完整放入显存、网络也拥有充裕带宽，训练作业依然可能让昂贵的加速器陷入空闲——因为下一批数据必须在计算需要它之前抵达，而保存下来的检查点（Checkpoint）必须在工作节点故障时依然可用。每当加速器基准测试默认“数据已在本地就位”时，存储就会沦为隐形瓶颈，因为这类基准把“投递输入数据”和“持久化计算结果”的工作排除在了考量之外。一条能够喂饱单机的输入流水线，一旦面临众多工作节点争抢同一数据源，就可能立即停顿。某个作业突发的一轮 Checkpoint 写入，可能会拖慢其他作业的输入读取，从而将局部暂停演变为整个机群的进度损失。单纯增加计算资源只会推高访问需求，而不会自动扩展共享存储系统的服务能力。这种争用的严重程度取决于工作负载特征：紧凑的训练输入即便在模型状态保存主导存储流量时也可能易于投递，而体积更大的样本则会使持续的数据输入成为制约吞吐的瓶颈。将数据搬移到更靠近加速器的位置可以缩短投递延迟，但同时也会增加预暂存流量、容量成本以及维护完整版本的责任——如果唯一一份副本随着故障节点一同丢失，再快的本地写入也无法提供任何容错保护。因此，存储架构决策同时决定了机群推进的速度，以及在面对故障扰动时究竟有多少进度能够幸存下来。从 $C^3$（计算、通信、协同）视角来看，存储设计负责协调数据移动与持久化状态，使可用的算力转化为可恢复的有效进展。</p>
+<div class="callout"><p><strong>学习目标（Learning Objectives）</strong></p>
+<ul>
+<li>对比全语料训练、Checkpoint 写入与模型推理服务在本地与共享存储层级上的存储需求差异</li>
+<li>根据工作负载需求与各存储层级特性，计算所需输入带宽与平均缓存服务时间</li>
+<li>设计分片（Shard）封装、预取（Prefetching）、局部性调度与直连存储通路，防止小文件或慢速层级在机群规模下“饿死”加速器</li>
+<li>权衡暂停时间、恢复风险与存储成本，选择合适的 Checkpoint 暂存与副本复制策略</li>
+<li>制定存储提交（Commit）与重放（Replay）契约，在分布式流水线阶段发生故障时保障正确性，并保留生成式训练数据所需的完整血缘（Provenance）</li>
+<li>分析推理服务阶段的存储工作负载，涵盖批量模型加载、集群发布突发流量以及受随机读速率限制的向量检索索引</li>
+<li>以总投递成本（包含跨区传输费与加速器空闲机会成本）为准则，评估数据暂存与分层放置决策</li>
+</ul>
+</div>
+<h2 id="燃料管线">燃料管线</h2>
+<p>前两章所构建的高密度计算节点将 8 颗 GPU 封装在一起，提供每秒千万亿次浮点运算（PetaFLOP/s）级别的聚合算力；而 InfiniBand 等高速网络织物则以数百 Gbps 的速率将数千个此类节点连接起来。在多层机群技术栈中，数据存储补齐了这块物理底座，它负责将训练数据、模型权重、优化器状态和中间检查点放置在距离加速器恰当的层级上。没有燃料的引擎只是昂贵的雕塑。核心工程问题在于：如何以足够快的速度输送燃料，让整个训练集群的加速器永远不会“挨饿”。</p>
+<p>本章围绕一个持续贯穿的集群配置展开定量分析：由 256 个 8-GPU 节点组成的集群，共计 2,048 颗加速器。这一规模刻意设定为全书其他章节所采用的 1,024-GPU（128 节点）参考集群的两倍，以便让共享存储承受的压力更加清晰可见。凡是涉及 175B 参数主线作业的演算数值，均基于这一 2,048 卡运行集群；凡涉及其他工作负载或不同集群规模的补充场景，均会在出现处显式声明。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/data_storage_c3_locator.svg" alt="存储作为跨越计算（C1）、通信（C2）与协同（C3）的物理底座" loading="lazy" /><figcaption>存储作为跨越计算（C1）、通信（C2）与协同（C3）的物理底座</figcaption></figure>
+<p><em>图：数据存储是跨越计算（$C_1$）、通信（$C_2$）与协同（$C_3$）三个维度的物理底座。</em></p>
+<p>考虑本章贯穿始终的存储分析主线案例——原型 A（GPT-4/Llama-3 级大语言模型）。一个 1,750 亿（175B）参数的语言模型在 1.5 万亿（1.5T）Token 文本语料上进行训练：压缩源格式约为 3 TB，序列化为 4 字节 Token ID 后约为 6 TB。这一 Token 预算由上游缩放定律（Scaling Laws）决定：在计算最优缩放法则下，训练 Token 数量与模型参数量成正比增长，因此沿模型规模曲线每向上迈出一步，都会同步扩大机群必须存储的语料规模以及每个 Epoch 必须读取的总字节数。实际上，1.5T Token 对于 175B 参数模型而言已经低于计算最优配比，若按计算最优标准训练，语料容量与读取量还将进一步上升。</p>
+<p>该训练作业对语料执行单遍扫描（1 个 Epoch），按洗牌种子（Shuffle Seed）确定的顺序将每个选定 Token 读取一次，因此不存在某个“热点”子集主导访问。每个训练步（Step）消耗一个包含 1,536 条序列（共 3,145,728 个 Token）的全局批次，然后等待下一批次到来。在 256 节点运行集群上，性能模型估算单步耗时约为 4.64 秒（模型估算值而非实测值），因此完整单 Epoch 耗时约 25.6 天。如果存储系统无法在当前计算步结束前将下一批次送达，加速器就会陷入空转，组织花大价钱采购的芯片便只会产生热量而非梯度。</p>
+<p>这一问题极具迷惑性，因为存储硬件本身已取得长足进步。NVMe 固态硬盘的单盘顺序吞吐可达 7 GB/s，这在十年前几乎难以想象。然而，单颗 H100 通过高带宽内存（HBM）进行内部数据搬运的速率高达 3.35 TB/s，大约是单块 NVMe 顺序带宽的 479 倍。需要明确的是，该比值对比的是两个硬件层级的峰值速率，并不代表存储系统必须以同样速率向加速器输送训练输入——因为 HBM 带宽同时承载了计算过程中权重、激活与张量的反复读写。存储系统的实际喂料需求，取决于每颗加速器在单次迭代中所需的输入批次字节数。将该字节数除以计算窗口时长，即得单个工作节点的必要投递速率；在所有独立消费者上求和，即得整个机群的总输入带宽需求。而且，该速率必须在每个存储层级上依据该层级实际存放的数据表示形式分别评估，因为压缩样本与解码后的张量所占字节数迥异。当持久化数据源无法满足这一速率，或者其延迟波动足以打断计算时，构建多级存储层级就成为必然选择：更高速的层级负责暂存即将消费的批次，而持久化层级负责提供海量容量并可靠保存源数据。</p>
+<p>存储问题将物理学与经济学交织在一起。物理学偏向最贴近加速器的内存——它以最小的容量提供最高的带宽；经济学偏向共享存储——它以更低的单位字节成本汇聚出庞大得多的容量，但代价是增加了接口跳数与服务排队。器件物理特性、互联总线与多租户争用共同决定了具体消费者最终能获得的实测带宽。存储架构师的工程任务，就是在恰当的位置放置并搬运数据，确保加速器在需要数据之前就已收到每个批次。这是一个严格的定量设计问题：每一层需要多快？流水线需要多深？哪些字节值得留在离加速器更近的地方？仅仅提升算术吞吐量并不能加快输入投递或 Checkpoint 持久化，这些数据通路必须拥有各自独立的带宽与延迟预算。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/data_storage_checkpoint_dominance.svg" alt="整个训练周期内，Checkpoint 写入总量超过单 Epoch 训练数据读取量的 1,000 倍以上" loading="lazy" /><figcaption>整个训练周期内，Checkpoint 写入总量超过单 Epoch 训练数据读取量的 1,000 倍以上</figcaption></figure>
+<p><em>图：在整个 30 天训练窗口内，Checkpoint 写入总量超过单 Epoch 训练数据读取量的 1,000 倍以上。</em></p>
+<p>在本主线案例中，涵盖压缩源语料与 Token 化分片的标准训练数据总占用约为 9 TB（额外的洗牌或打包副本可能增大暂存占用），而单 Epoch 按 4 字节 Token ID 计的训练读取量为 6 TB。</p>
+<p>相比之下，Checkpoint 写入量远远压倒了输入读取量。每个可恢复的混合精度 Adam 检查点包含：FP16 模型权重（2 字节/参数）、FP32 主权重（Master Weights，4 字节/参数）以及两份 FP32 Adam 一阶/二阶矩状态（各 4 字节/参数），合计 <strong>14 字节/参数</strong>。这正是计算节点内存分析中的 16 字节训练状态去掉 2 字节 FP16 梯度后的结果（因为恢复训练后梯度会重新计算），而学习率调度器、随机数生成器（RNG）与数据加载器游标等元数据在这一规模下可以忽略不计。由此算出，每 10 分钟保存一次的单个检查点大小高达 <strong>2,450 GB</strong>。存储规划按 30 天训练窗口预算（前述模型估算的 25.6 天单 Epoch 恰好落在其中）。在这 30 天内，256 节点集群的存储系统必须完成 6 TB Token 化训练数据的单 Epoch 投递、吸收高达 <strong>10.6 PB</strong> 的 Checkpoint 写入流量，并配合评估作业暂存模型权重。本章后续所有关于检查点大小、持续时长、保留总量与盘片寿命写入量的计算，均严格沿用这一契约。</p>
+<p>上述数字直接决定了后续的存储架构路径：首先，ML 访问模式反转了传统存储系统的核心假设；这种反转迫使系统构建从 HBM 到冷归档的多级层级体系；层级体系进而需要数据流水线方程来定量标定投递速率，并引入直连数据通路消除主机内存拷贝；紧接着，系统必须为占据主导地位的写入流量设计 Checkpoint 协议、建立确保所有版本化产物（含合成训练数据）均可复现的提交边界，并用存储经济学决定哪些字节应驻留在哪一层级；随后，推理服务阶段的模型加载与向量检索成为同一燃料管线问题的变体，而新兴内存与存储器件则不断重塑层级之间的边界。归根结底，在每一种工作负载下，存储系统的核心使命都是在加速器索要数据之前，将正确的数据表示形式送达恰当的距离。</p>
+<h2 id="ml-工作负载如何反转存储假设">ML 工作负载如何反转存储假设</h2>
+<p>一名从传统数据库团队转岗到 ML 基础设施团队的存储工程师，很快会发现自己熟悉的许多存储设计原则在 175B 主线案例的数 TB 顺序扫描与突发 Checkpoint 写入面前被彻底反转了。传统事务型数据库强调小粒度随机访问与强一致性，每秒发出成千上万次 4 KB 随机读来响应用户查询。面向该体制的存储架构结合了以下机制：假设近期访问记录很快会再次被请求的缓存算法、在修改生效前先落盘以支持时间点恢复的预写日志（WAL），以及以容量和性能换取容错能力的独立磁盘冗余阵列（RAID，例如无冗余条带化的 RAID 0 适合背后有持久化源的临时本地缓存，而未复制的检查点与唯一数据源则需完全不同的持久性契约）。全语料预训练打破了这一技术栈背后的局部性与访问粒度假设，但依然保留了对持久化状态的保护需求；而微调、课程学习、难例挖掘、推荐系统特征与向量检索又各自引入了倾斜的工作集，因此下文总结的五项反转是特定工作负载的属性，而非整个 ML 领域的铁律。</p>
+<p>当训练样本被打包成顺序分片（Shard，即每个大文件封装大量样本）后，全语料预训练得以在横跨数百 TB 的数据集上持续流式读取。由于模型以图像或文本序列的批次为单位消费数据，单次 I/O 请求的粒度达到兆字节（MB）级别而非千字节（KB）级别。不可变的版本化训练分片也在运行期间消除了读写冲突，但 Checkpoint 发布与实时特征更新仍需要显式的一致性保障。图像与视频工作负载可能需要持续数天乃至数周的数百 GB/s 输入带宽，而紧凑的 Token 化文本即便在 Checkpoint 写入主导总流量的情况下，对输入带宽的要求也可能低得多。</p>
+<p>传统存储优化目标与 ML 实际需求之间的错配，催生了 <strong>I/O 墙（I/O Wall）</strong>：当存储吞吐量无法以加速器消耗数据的速度投递训练数据时，无论 GPU 算力多强都会陷入空转。对于带宽密集型的图像与视频输入，一旦加速器数量的增长快于已配给的存储吞吐能力，就会撞上这堵墙——只要固定的输入服务时间跟不上更快的计算速度，真正限制端到端性能的就不再是<em>模型</em>，而是<em>数据流水线</em>。</p>
+<div class="callout"><p><strong>架构视角：移动中的 I/O 瓶颈（The moving I/O bottleneck）</strong></p>
+<p>在保持批次表示形式与存储路径不变的前提下提升计算吞吐量，每个批次的计算就会更早结束，留给存储投递下一批次的时间窗口随之缩短。预取技术可以将数据投递与计算重叠，但它无法弥补持续存在的服务速率赤字。这种计算与存储之间的失衡并不意味着更大的模型就必然受限于输入——如果更大的模型在同等批次上执行了多得多的计算，反而会给存储留出更宽裕的时间窗口。架构设计必须基于实际工作负载的服务时间，而非纸面上的硬件峰值吞吐趋势。</p>
+</div>
+<p>一个归一化算例可以清晰孤立这一效应。假设输入投递耗时为原始计算耗时的 $1/4$，且与计算完全重叠，因此单步耗时取两者中的较大值。当计算速度翻倍时，单步时间减半；计算速度提升至 4 倍时，单步时间再次减半，此时计算耗时与投递耗时恰好相等。越过这一临界点后，流水线彻底转为投递受限（Delivery Bound）：即便换上速度提升 16 倍的加速器，批次吞吐量也只能停留在 4 倍的上限，其余算力全部闲置在输入通路之后。这个平台期就是该工作负载与资源配置下的 I/O 墙。唯有更快的存储、更紧凑的数据表示或额外的独立输入通路才能推高这堵墙，单纯加深预取队列无济于事。</p>
+<p><strong>第一项反转：访问模式（随机访问 vs. 顺序流式扫描）。</strong> 数据库工作负载以<em>随机访问模式</em>为主，极度依赖寻道时间优化；而全语料预训练执行的是大块<em>顺序扫描</em>。主线案例中，每个 Epoch 按分片与缓冲区洗牌生成的顺序读取每个选定样本一次，其访问形态更接近视频流媒体而非数据库查询。为每秒随机输入/输出操作数（IOPS）优化的存储系统在此类负载下既浪费投资又表现平平，而针对持续顺序吞吐（GB/s）优化的系统则如鱼得水。选错模式的代价极为高昂：一块 PCIe Gen4/Gen5 NVMe SSD 的顺序读带宽约为 7–14 GB/s，而 4 KB 小块随机读往往跌至 0.5 GB/s 左右，性能暴跌 10 到 30 倍；机械硬盘（HDD）因受限于物理磁头寻道时间，随机访问吞吐更是骤降 100 倍。</p>
+<p>数据洗牌（Shuffling）令顺序扫描变得复杂。若相邻样本来自同一篇文档或同一类别，连续的 Mini-batch 会产生高度相关的梯度，拖慢随机梯度下降（SGD）的收敛。对全语料做全局随机置换可以打破相关性，但如果数据加载器面对磁盘上的固定布局逐样本按随机置换读取，连续两次读请求就会在物理地址上相距甚远。以一个 1 万亿 4 字节 Token（约 4 TB）的示意数据集为例，若以单样本形式存放在 NVMe 上并按随机 IOPS 逐个读取，完成一遍扫描需要数百至上千小时，而顺序流式读取仅需约 10 分钟。一种做法是在预处理阶段按选定顺序将样本重写为新的顺序分片，使训练期恢复顺序读，代价是额外扫描一遍语料并为洗牌副本付出存储空间（下一 Epoch 若需新置换则要再次重写）。另一种避免全量重写的办法是<strong>两级洗牌（Two-Level Shuffle）</strong>：加载器先随机打乱大型分片的读取顺序，再在读取每个分片时通过本地洗牌缓冲区混合样本。两级洗牌保留了底层顺序 I/O，但其混合充分性取决于分片内部构成与缓冲区大小，必须在上线前加以验证。</p>
+<p><strong>第二项反转：工作集规模与时间局部性失效。</strong> 传统应用高度依赖时间局部性——Web 服务器反复访问热门页面，仅能容纳 10% 内容的缓存往往就能命中 90% 的请求。而在全语料预训练中，6 TB 序列化语料不存在“热门”Token 区间，每个选定 Token 在单 Epoch 内仅消费一次。任何实际可行的缓存都只能装下语料的一小部分，绝大多数样本在被访问时都是“冷”的。这一模式令传统的最近最少使用（LRU）缓存策略基本失效：面对大于缓存容量的循环扫描，LRU 命中率趋近于 0%，因为每个样本在下次被用到前早已被驱逐出缓存；即便在各 Epoch 独立重洗牌的场景下，跨 Epoch 命中率也极低，仅取决于缓存占比与抽样顺序。当然，多任务学习、课程学习（Curriculum Learning）、难例挖掘（Hard-Example Mining）及过滤采样等策略会在特定阶段高频访问某些子集，从而创造出可被 NVMe 层利用的临时局部性；因此，采用非均匀采样策略的系统应在确定缓存设计前实测其复用分布。</p>
+<p><strong>第三项反转：写入模式（持续小写入 vs. 突发 Checkpoint 风暴）。</strong> 事务系统产生持续不断的细粒度写入，且每笔写入立即要求持久化；ML 训练则表现为长时间静默与间歇性的巨量突发写入。175B 模型的完整检查点（含优化器状态）约为 2,450 GB，每 10 分钟触发一次集中写入，瞬间打满存储带宽数秒，随后进入漫长空闲期。这种由全集群所有节点在同一时刻同步写入各自检查点分片引发的流量洪峰称为 <strong>Checkpoint 风暴（Checkpoint Storm）</strong>。256 个节点若同时各向并行文件系统写入约 9.6 GB，就会瞬间砸下 2.45 TB 写入流量；若是同步直写共享文件系统，整个训练集群都会被阻塞。采用本地暂存叠加异步复制可以大幅缩短这一暂停窗口；此外，当 Checkpoint 流量与梯度集合通信共用同一网络织物时，必须通过流量隔离与服务质量（QoS）机制避免突发写拖慢集合通信。</p>
+<p><strong>第四项反转：读写比例随生命周期阶段剧烈摆动。</strong> 在两次 Checkpoint 之间，输入流水线持续处于只读状态；但纵观整个训练周期，总体读写比取决于数据集大小、Epoch 数、Checkpoint 体积与保存频率。在 175B 语言模型主线案例中，尽管绝大部分时间都在读取样本，但最终产生的 Checkpoint 写入字节数却远超训练输入读取字节数。而在数据预处理阶段，读写都很繁重，访问模式更像 MapReduce 作业：分词、去重与洗牌以大块顺序读扫描原始语料，并以大块顺序写输出中间产物，下一阶段再扫描这些产物——3 TB 压缩文本通常在首轮训练开始前就膨胀为 6 TB Token 分片。没有任何单一存储配置能同时最优地服务所有生命周期阶段，这正是 ML 系统必须构建多级存储层级的根本原因。</p>
+<p><strong>第五项反转：训练与推理截然不同的存储访问特征。</strong> <em>训练</em>阶段按顺序流式读取数据集并突发写入检查点；相比之下，权重常驻显存（Weight-Resident）的<em>推理</em>基线在启动时执行一次大块模型权重读取，随后直接从 HBM 响应请求。其核心存储约束从“持续数据集吞吐”翻转为“冷启动延迟”——即扩容或故障恢复时将模型从存储载入 HBM 所需的时间。此外，外部知识检索、KV Cache 卸载（将长上下文请求的注意力状态移出 HBM）以及超出单机总 HBM 容量的超大模型，又会引入额外的服务期 I/O。在机群规模下，模型灰度/全量发布（Model Rollout）还会形成<strong>扇出读风暴（Fan-Out Read Burst）</strong>：一个运行 100 个 175B 模型副本的推理集群共持有 35 TB FP16 权重，当需要在数分钟内向所有副本推送新版本而旧版本仍在提供服务时，无数节点同时<em>读取</em>同一份共享权重，构成了“反向 Checkpoint 风暴”。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">工作负载模式</th>
+<th style="text-align:center">传统存储假设（数据库范式）</th>
+<th style="text-align:center">ML 系统的真实特征</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>访问模式</strong></td>
+<td style="text-align:center">小粒度随机访问（优化 IOPS / 寻道）</td>
+<td style="text-align:center">大块顺序流式读取（优化持续 GB/s 吞吐）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>工作集规模</strong></td>
+<td style="text-align:center">可装入缓存，具备强时间局部性</td>
+<td style="text-align:center">远超各级缓存容量；全语料扫描局部性极低</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>写入模式</strong></td>
+<td style="text-align:center">持续不断的细粒度小写入</td>
+<td style="text-align:center">周期性、全集群同步的巨量突发写入</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>读写比例</strong></td>
+<td style="text-align:center">相对均衡</td>
+<td style="text-align:center">高度依赖生命周期阶段（从纯读到写主导）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>训练 vs. 推理</strong></td>
+<td style="text-align:center">全阶段采用统一访问模式</td>
+<td style="text-align:center">训练期语料流式读与突发写；推理期批量冷加载与扇出读</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：ML 工作负载反转传统存储假设的五大核心维度。</em></p>
+<p>这五项反转凝练出一条明确的采购与架构准则：面向 ML 的存储基础设施必须针对<strong>顺序流式读</strong>与<strong>突发大块写</strong>进行优化，而非沿用数据库时代的随机 IOPS 启发式规则。若按数据库指标为 ML 集群采购存储，往往会在训练分片根本用不上的随机 IOPS 上过度开销，却在真正关键的持续带宽和突发 Checkpoint 吸收能力上严重不足。</p>
+<div class="callout"><p><strong>检查点自测：存储工作负载分析</strong></p>
+<p>假设为一座 512 GPU 的新型 ML 训练集群设计存储子系统，主要任务是在 10 TB 文本数据集上训练大语言模型。</p>
+<ol>
+<li><strong>数据库启发式陷阱</strong>：结合上述五项存储反转，指出至少三种对该负载适得其反的传统数据库优化策略（如按高随机 4 KB IOPS 采购、配置大容量 LRU 读缓存、同步逐条写 WAL 日志等）。</li>
+<li><strong>Epoch 读取总量</strong>：若每轮训练完整读取 10 TB 数据集一次、共训练 100 个 Epoch，计算总读取数据量（1,000 TB = 1 PB），并与典型事务数据库对比。</li>
+<li><strong>Checkpoint 写入带宽</strong>：若模型每 15 分钟保存一次 500 GB 检查点，且每次保存必须在 30 秒内完成，计算所需的最低聚合写入带宽（$500\text{ GB} / 30\text{ s} \approx 16.67\text{ GB/s}$）。</li>
+<li><strong>写入占空比</strong>：在每 15 分钟（900 秒）突发写入 30 秒的模式下，计算存储系统处于“写模式”与“读模式”的时间占比（写模式 $30/900 \approx 3.33\%$，读模式约 $96.67\%$）。</li>
+</ol>
+</div>
+<p>将这五项反转落地为具体架构，需要把“数据集如何封装”与“每层存储必须提供多快服务”解耦开来。所需投递速率并非单由参数量决定，而是等于投递窗口内消耗的总输入字节数除以窗口时长。在主线案例中，1.5T Token 的训练数据对应 3 TB 压缩源与每 Epoch 6 TB 顺序 Token ID 读取。若将每条样本存为独立文件，存储预算将被海量的文件打开（<code>open</code>）元数据开销消耗殆尽；将语料预处理封装为大型顺序分片，可将打开、寻道和关闭成本均摊到海量 Token 之上，同时保持有效载荷字节率不变。至于这些分片应当驻留在何处、距离加速器多近，则需要通过多级存储层级体系来回答。</p>
+<h2 id="ml-存储层级体系">ML 存储层级体系</h2>
+<p>没有任何单一存储器件能同时做到：装下 PB 级训练语料、吸收数 TB 突发检查点、并以每秒数 TB 的速率喂饱加速器。HBM 在极小容量内提供超高本地带宽，而对象存储则在更慢的服务与客户端路径背后汇聚出海量持久化容量。多级存储层级体系将这些异构资源组合起来，每一层在带宽、延迟、容量与成本之间做出不同权衡。这一体系把经典的单处理器内存层级向外延伸到了跨节点机群；机群级的新核心决策在于：如何利用本地暂存削减对共享存储的访问压力，同时维持一份持久化且版本一致的权威数据源。公平对比各层级时，必须明确标注每项指标的作用域——是单加速器级、单节点级，还是多节点共享的聚合服务级。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">存储层级</th>
+<th style="text-align:center">典型容量</th>
+<th style="text-align:center">带宽（注意作用域）</th>
+<th style="text-align:center">典型延迟</th>
+<th style="text-align:center">参考成本基准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Tier 0：GPU HBM</strong></td>
+<td style="text-align:center">80 GB</td>
+<td style="text-align:center">3.35 TB/s（单卡）</td>
+<td style="text-align:center">~273 ns</td>
+<td style="text-align:center">~15 美元/GB（一次性采购）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Tier 1：主机 DRAM</strong></td>
+<td style="text-align:center">512 GB–2 TB</td>
+<td style="text-align:center">200 GB/s（单节点）</td>
+<td style="text-align:center">~100 ns</td>
+<td style="text-align:center">~3 美元/GB（一次性采购）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Tier 2：本地 NVMe SSD</strong></td>
+<td style="text-align:center">4–30 TB</td>
+<td style="text-align:center">7–25 GB/s（单节点）</td>
+<td style="text-align:center">~100 μs</td>
+<td style="text-align:center">~0.10 美元/GB/月（配置折算）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Tier 3：并行文件系统（PFS）</strong></td>
+<td style="text-align:center">100+ PB</td>
+<td style="text-align:center">1+ TB/s（集群聚合）</td>
+<td style="text-align:center">~1 ms</td>
+<td style="text-align:center">~0.03 美元/GB/月（服务/配置）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Tier 4：对象存储</strong></td>
+<td style="text-align:center">极大容量池</td>
+<td style="text-align:center">100 GB/s（服务聚合）</td>
+<td style="text-align:center">~50 ms</td>
+<td style="text-align:center">~0.02 美元/GB/月（云服务）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Tier 5：归档/冷存储</strong></td>
+<td style="text-align:center">极大容量池</td>
+<td style="text-align:center">1 GB/s</td>
+<td style="text-align:center">分钟至小时级</td>
+<td style="text-align:center">~0.004 美元/GB/月（云服务）</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：面向 ML 系统的扩展存储层级体系。注意带宽作用域差异（HBM 为单加速器，DRAM/NVMe 为单节点，PFS/对象存储为聚合共享服务），直接比较必须除以活跃客户端数并计入客户端通路限制；内存成本为一次性购置价，存储成本为按月经常性费用，跨类对比需显式设定折旧周期与利用率。</em></p>
+<p>值得注意的是，HBM 相对主机 DRAM 的优势在于<em>带宽</em>而非<em>延迟</em>——它依靠硅中介层上的宽位宽 3D 堆叠接口实现 3.35 TB/s，而非更快的存储单元。相邻层级的显著“延迟悬崖”是从 NVMe 及以下才开始出现的：每向下一层，都要叠加闪存介质时间、存储协议栈开销，以及跨节点后的网络跳数与排队延迟。正因单客户端实得带宽取决于分配份额与争用而非固定的层级倍率，数据格式选择、缓存策略、预取深度规划与分层策略本质上都是为了把数据平稳向上输送，确保加速器永不挨饿。</p>
+<p>本章按距离加速器的远近将六个层级依次编号为 <strong>Tier 0（HBM）</strong>、<strong>Tier 1（主机 DRAM）</strong>、<strong>Tier 2（本地 NVMe）</strong>、<strong>Tier 3（并行文件系统 PFS）</strong>、<strong>Tier 4（对象存储）</strong>与 <strong>Tier 5（归档冷存储）</strong>。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/storage-hierarchy.svg" alt="ML 存储层级金字塔：六层介质的作用域括号、容量演进、数据通路与经济属性" loading="lazy" /><figcaption>ML 存储层级金字塔：六层介质的作用域括号、容量演进、数据通路与经济属性</figcaption></figure>
+<p><em>图：ML 存储层级体系。六个层级按距离加速器的远近排列；左侧标示带宽指标的作用域（单卡、单节点、跨节点聚合共享），右侧标示字节抵达加速器的物理通路；蓝色内存层按 GB 一次性购置，绿色存储层按 GB·月计费，灰色归档层为离线冷介质。</em></p>
+<p>这种访问距离、容量与成本之间的权衡并非人为设定，而是数据物理距离的直接体现：HBM 与计算芯片同处硅中介层，由数千条毫米级并行走线直连；主机 DRAM 挂在 CPU 内存控制器上，需经主机-设备互联总线抵达 GPU；本地 NVMe 经主板 PCIe 通道接入；跨出节点后，并行文件系统跨越数米乃至数十米线缆与交换机，而对象存储甚至可能跨越数据中心之间数公里光纤。在 175B 主线案例的参考架构中，权威语料（3 TB 压缩源 + 6 TB Token 分片）持久化存放在对象存储（Tier 4）；作业启动时，每个节点将分配给自己的 Token 分片复制到本地 NVMe（Tier 2），单 Epoch 训练直接从本地 NVMe 读取、在主机 DRAM（Tier 1）拼装批次并传输到 HBM（Tier 0），从而把对象存储的慢响应彻底隔离在训练步之外；并行文件系统（Tier 3）则专门承接 Checkpoint 而非训练输入。需要注意的是，存储层级描述的是放置选项，并不要求每个字节都机械地走完每一层。</p>
+<h3 id="层级间的带宽悬崖">层级间的带宽悬崖</h3>
+<p>上述放置路径能否喂饱加速器，取决于每跨越一道层级边界时带宽跌落的陡峭程度。从单颗加速器的 HBM（3.35 TB/s）向下退一步到整台主机的 DRAM（~200 GB/s），带宽便骤降约 16.8 倍；在 8-GPU 节点上这一落差甚至更剧烈，因为全部 8 颗 GPU 必须共享同一主机内存带宽。再从主机 DRAM 跌至本地 NVMe（4 盘 RAID-0 约 28 GB/s），降幅约 7.1 倍。从本地 NVMe 跌至并行文件系统则取决于单节点配额：若一个 1 TB/s 聚合带宽的 PFS 服务于 256 个节点，每节点仅分得约 4 GB/s，相对本地 RAID-0 再跌 7 倍。对象存储的单客户端速率同样取决于客户端通路与配额，并不存在相对 PFS 的固定比例。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/data_storage_bandwidth_cliff.svg" alt="从 HBM 到并行文件系统单节点份额，每下降一层带宽跌落约 7 至 17 倍" loading="lazy" /><figcaption>从 HBM 到并行文件系统单节点份额，每下降一层带宽跌落约 7 至 17 倍</figcaption></figure>
+<p><em>图：从 HBM 到节点分得的并行文件系统份额，单客户端可用带宽每下降一个层级便骤降约 7 倍至 17 倍。</em></p>
+<p>带宽悬崖并不直接决定喂料速率，但它决定了<strong>缓冲必须安放在何处</strong>：主机 DRAM 缓冲已准备好的批次，本地 NVMe 缓存来自共享存储的分片，每级缓冲都必须覆盖其下一层的响应延迟，同时下一层必须能持续跟上消费速率。</p>
+<p>更进一步，可以将多级存储视作一个<strong>缓存系统</strong>而非孤立的设备。若一次读请求以概率 $h$ 命中热层（耗时 $T_{\text{hot}}$），以概率 $1-h$ 穿透至冷层（端到端未命中路径总耗时 $T_{\text{cold}}$，包含失败的热层查询），则平均服务时间为：</p>
+<p>\[
+\mathbb{E}[T] = h T_{\text{hot}} + (1 - h) T_{\text{cold}}
+\]</p>
+<p>对于串行服务的定长记录，等效有效带宽等于记录大小除以 $\mathbb{E}[T]$。这个简单公式揭示了极小未命中率的巨大杀伤力：即便命中率高达 95%，只要冷层比热层慢 100 倍，就有 $\mathbb{E}[T] = 0.95 T_{\text{hot}} + 0.05 \times 100 T_{\text{hot}} = 5.95 T_{\text{hot}}$，有效请求速率会直接塌缩到全热层速率的约 $1/6$。虽然并发请求与预取可以重叠服务时间，使该均值仅作为容量规划的基线，但相关性未命中（Correlated Misses）或冷层重尾延迟会在均值看似达标时瞬间抽干预取缓冲，因此生产设计必须同时校核尾延迟分位数与突发未命中窗口。</p>
+<p>集群规模扩大之所以推高存储压力，原因同样一目了然：聚合需求等于每个独立消费者的单步批次字节数除以计算窗口并在所有消费者上求和，因此在固定单节点速率下随节点数线性增长。而不同模态的数据，其单节点带宽需求可跨越数个数量级。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/vol2_data_storage_margin_001.svg" alt="图像训练所需的存储输入带宽高达文本训练的 1,800 倍" loading="lazy" /><figcaption>图像训练所需的存储输入带宽高达文本训练的 1,800 倍</figcaption></figure>
+<p><em>图：在相同迭代步长下，图像训练的聚合输入带宽需求约为文本训练的 1,800 倍。</em></p>
+<div class="callout"><p><strong>计算实例：文本训练 vs. 图像训练带宽需求对比</strong></p>
+<p><strong>问题</strong>：在 2,048-GPU 集群上，以相同计算步长（200 ms）运行通用文本训练与图像训练（此处为适配 200 ms 步长的通用较小模型，非 175B 主线作业），两者分别需要多少聚合存储带宽？</p>
+<ul>
+<li><strong>文本训练</strong>：每 GPU 每步消费 1 条 4,096 Token 的打包序列（4 字节/Token）：
+\[2{,}048\text{ GPUs} \times 4{,}096\text{ tokens/GPU} \times 4\text{ bytes/token} \div 0.2\text{ s} \approx 167.8\text{ MB/s}\]
+单台网络附加存储（NAS）服务器即可轻松承载。</li>
+<li><strong>图像训练</strong>：每 GPU 每步消费 256 张 ImageNet 图像（$224 \times 224$，压缩后约 115.7 KB/张）：
+\[2{,}048\text{ GPUs} \times 256\text{ images/GPU} \times 115.7\text{ KB/image} \div 0.2\text{ s} \approx 303.2\text{ GB/s}\]</li>
+</ul>
+<p><strong>系统洞见</strong>：在既定表示与计算时间下，图像训练的输入带宽需求是文本训练的 <strong>1,800 倍</strong>。文本训练属于<em>容量重但带宽轻</em>，其存储架构由语料总体积与 Checkpoint 流量主导；图像训练属于<em>带宽密集型</em>，其需求远超任何单台存储服务器，必须依赖百节点级并行文件系统或本地 NVMe 缓存。</p>
+</div>
+<p>而 175B 主线作业的输入带宽需求还要低得多：6 TB 语料分摊在 25.6 天的单 Epoch 运行期内，全集群平均输入速率仅约 <strong>2.7 MB/s</strong>，比上述通用文本算例还低约 60 倍。因为 175B 模型在每个 Token 上执行的算术计算极其庞大，输入语料只需细水长流，这正是主线案例的存储架构完全由 Checkpoint 写入塑造的根本原因。反之，303.2 GB/s 对视觉负载而言仅是下限——这已占掉 100 台 OSS 构成的 1 TB/s 并行文件系统近三分之一的带宽；若换成更高分辨率图像或单样本达数 MB 的视频片段，单节点需求还将再涨一个数量级，必须依靠本地 NVMe 缓存把重复读取从共享存储上卸下。</p>
+<p>层级间的带宽悬崖也直接约束着每层的数据格式选择：计算端消费的是 FP16 张量或打包 Token ID，而 NVMe 与对象存储可存放压缩记录以节省空间和传输带宽，但必须确保 CPU 或 GPU 解码速率能跟上消费速度，否则过度压缩反而会降低端到端吞吐。在多模态训练中，这一挑战进一步升级——单条数据体积横跨 4 字节文本 Token、约 116 KB 压缩图像到数 MB 短视频，且每种模态都有独立的解码与数据增强开销。一个包含 3 TB 文本、50 TB 图像与 200 TB 视频的语料库中，视频占据了绝大多数静态容量，但其实际带宽占比还取决于采样频率与每批读取字节数。</p>
+<p>下面我们沿着金字塔自顶向下，逐一剖析从 Tier 0（HBM）到 Tier 5（归档存储）六大层级的物理特征与工程约束。</p>
+<h3 id="tier-0gpu-hbm">Tier 0：GPU HBM</h3>
+<p>整个系统中最稀缺的资源紧邻算术单元。在 H100 上，HBM 承载着实时参与计算的模型权重与激活值，依靠 3D 堆叠与硅通孔（TSV）封装提供 3.35 TB/s 聚合带宽——正是这一带宽让百亿级参数矩阵乘在每次前向/反向传播中反复读取参数成为可能。但 HBM 极度缺乏的是<strong>容量</strong>。</p>
+<p>对于未切分的 175B 主线模型，首要制约就是容量：仅 FP16 权重就达 350 GB，至少需要 5 颗 80 GB H100 才能装下；计入混合精度训练所需的 700 GB FP32 主权重、350 GB FP16 梯度以及 1,400 GB Adam 双矩状态，在尚未算入激活值与通信缓冲区前就已高达 <strong>2.80 TB</strong>。因此必须将状态切分至多卡或多节点，但每一次切分都意味着底层存储必须步调一致地暂存、保存并恢复更多碎片化状态。正是 HBM 的稀缺性迫使整个多级存储层级得以存在。</p>
+<p>为了固定本章后续讨论的存储布局，175B 运行作业采用统一的并行切分方案：节点内 8 路张量并行（TP=8）与跨 8 节点的流水线并行（PP=8）共同构成一个完整的模型副本，跨越 64 颗 GPU，每卡持有 $1/64$ 状态切片；再在 2,048 卡集群上铺开 32 路数据并行（DP=32），每个副本持有相同的模型与优化器状态（因单卡切片已可放入显存，此处无需额外开启 ZeRO-2/ZeRO-3 分片）。下表列出了每颗 80 GB H100（标称 80 GiB，折合十进制 85.9 GB）的 HBM 占用明细：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">显存组成部分</th>
+<th style="text-align:center">单 GPU 占用量（1/64 副本切片）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">模型权重（FP16）</td>
+<td style="text-align:center">5.5 GB</td>
+</tr>
+<tr>
+<td style="text-align:left">优化器状态（FP32 Adam 双矩）</td>
+<td style="text-align:center">21.9 GB</td>
+</tr>
+<tr>
+<td style="text-align:left">FP32 主权重（Master Weights）</td>
+<td style="text-align:center">10.9 GB</td>
+</tr>
+<tr>
+<td style="text-align:left">激活值（随序列长度变化）</td>
+<td style="text-align:center">10–20 GB</td>
+</tr>
+<tr>
+<td style="text-align:left">梯度缓冲区（FP16）</td>
+<td style="text-align:center">5.5 GB</td>
+</tr>
+<tr>
+<td style="text-align:left">集合通信缓冲区（NCCL）</td>
+<td style="text-align:center">2–4 GB</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>已占用总计</strong></td>
+<td style="text-align:center"><strong>55.8–67.8 GB</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：175B 参数训练的单卡 HBM 显存预算（TP=8、PP=8 构成 64 卡单副本，未启用 ZeRO 分片）。</em></p>
+<p>即便经过激进切分，常驻显存占用仍高达十进制 55.8–67.8 GB（占 85.9 GB 总池的 65%–79%）；再扣除显存碎片与框架工作区后，留给输入数据流水线的余量所剩无几。从流水线视角来看，Tier 0 不是用来“管理”的存储层，而是必须满足的刚性约束：下一批次必须恰好在当前批次计算完成前抵达 HBM——到得太晚会令 GPU 空转，到得太早则会挤占本可用于存放激活值的宝贵显存。“刚好及时”与“刚刚太晚”之间的张力，定义了数据流水线的缓冲管理策略。</p>
+<h3 id="tier-1主机-dram">Tier 1：主机 DRAM</h3>
+<p>HBM 向下一层是主机 DRAM，它是数据流水线的核心暂存区。除非启用 GPUDirect Storage（GDS）绕过主机内存，否则送往加速器的每一个训练字节都要先经由主机 DRAM。典型训练节点配备 512 GB 至 2 TB 主机内存，主机与 GPU 之间的带宽受限于 PCIe Gen5（单向约 64 GB/s、双向 128 GB/s），而采用一致性 NVLink 级互联的 CPU-GPU 超级芯片（Superchip）则可将这一主机通道推进至接近 GPU 间 900 GB/s 的量级。主机 DRAM 在 ML 存储层级中承担三大职责：</p>
+<ol>
+<li><strong>预取缓冲区（Prefetch Buffer）</strong>：读线程抓取压缩样本，工作进程完成解码与增强，整理线程将批次组装到页锁定（Pinned）内存中，以支持主机到设备的直接内存访问（DMA）。当 GPU 结束第 $k$ 批计算时，第 $k+1$ 批应已在页锁定主机内存中整装待发；预取深度直接决定了流水线能够吸收多大的底层 I/O 抖动。</li>
+<li><strong>超大嵌入表容器（Embedding Tables）</strong>：面向原型 B（大规模 DLRM 推荐系统），稀疏嵌入表体积常超 100 GB、远超单卡 HBM，因此驻留在主机 DRAM（甚至专用 CPU 服务器的 DRAM 池中，通过 RDMA 按需返回当前批次所需的稀疏行）。此时主机 DRAM 与 HBM 间的传输带宽成为关键瓶颈。</li>
+<li><strong>数据增强工作区（Augmentation Workspace）</strong>：CPU 端的图像缩放、裁剪、加噪等增强算子需要临时缓冲。对 256 张 116 KB 图像施加 5 步增强，每个工作进程需占用数十 MB 临时内存；多进程并行时开销迅速累积。使用 NVIDIA DALI 等库将解码与增强卸载至 GPU 可缩小跨 PCIe 传输的字节数并减轻主机 DRAM 带宽压力，但会转而消耗 HBM 容量与 GPU 算力——这对输入受限作业有益，却会损害计算受限作业。</li>
+</ol>
+<p>这三大职责相互竞争同一片物理 DRAM（例如 512 GB 节点若存放 200 GB 嵌入表并运行 8 个各占 1 GB 解码缓冲的加载进程，可用预取余量将明显收缩）。此外，在双路 CPU 节点上，每颗插槽的 DRAM 构成一个非统一内存访问（NUMA）域，跨插槽访问另一颗 CPU 下的内存会经由片间互联并带来额外带宽与延迟惩罚。<strong>NUMA 感知分配</strong>将每个数据加载进程及其预取缓冲绑定到所服务 GPU 所在的同一 NUMA 域与 PCIe 根复合体，其实际收益应在目标硬件上通过实测验证。</p>
+<h3 id="tier-2本地-nvme">Tier 2：本地 NVMe</h3>
+<p>当工作集超出主机 DRAM 时，访问便落入 Tier 2——直连计算节点的本地 NVMe 固态硬盘。NVMe 协议直接走 PCIe 通道并提供大量深命令队列（取代了老式 SATA 仅有 32 深度的单队列和 ~550 MB/s 链路瓶颈），使得单块 NVMe 在底层采用同等 NAND 闪存的前提下即可达到 7 GB/s 的顺序读带宽（SATA 的 10–25 倍），前提是数据加载器保持足够的并发异步读请求。将 4 块 NVMe 组成 RAID-0 条带后，单节点顺序读带宽可达约 <strong>28 GB/s</strong>，理想情况下仅需约 3.6 分钟就能将 6 TB 序列化语料完整扫一遍。</p>
+<p>在 ML 训练中，本地 NVMe 充当共享存储前端的本地缓存，节点可将远端分片暂存至本地并在多轮 Epoch 中重复读取，避免跨网重复拉取。但这要求审慎规划容量：配备 4 块 7.68 TB NVMe 的节点拥有约 <strong>30.7 TB</strong> 本地空间，存放 175B 主线作业中该节点分得的分片游刃有余（甚至装下全部 6 TB 也绰绰有余）；但如果一个多模态训练作业包含 20 TB 图像、10 TB 文本与 5 TB 音频（共 35 TB）且任意节点都可能读取任意样本，就会超出单节点容量约 4.3 TB，迫使部分流量回退至共享并行文件系统，引入网络延迟抖动风险。</p>
+<p>本地 NVMe 的第二大核心作用是<strong>本地 Checkpoint 暂存</strong>：先将一致性快照高速写入本地闪存，再由后台异步复制至共享存储，从而大幅压缩暴露给训练循环的暂停时间 $T_{\text{write}}$（但恢复前必须保留上一个已持久化世代，防止单节点宕机导致未复制完的新分片丢失）。更重要的是，在共享存储拥塞拖慢每步训练的场景下，本地 NVMe 能够通过挽回 GPU 空闲时间迅速收回硬件成本。</p>
+<div class="callout"><p><strong>计算实例：本地 NVMe 缓存的投资回报（ROI）</strong></p>
+<p><strong>问题</strong>：一个视觉模型训练作业（独立于 175B 语言模型）在 1,024-GPU 参考集群上运行，纯计算单步耗时 800 ms。从共享并行文件系统读取数据时，尽管开启了预取，共享服务拥塞仍导致每步暴露平均 150 ms 的 I/O 等待；若改从本地 NVMe 读取相同分片，暴露的尾部等待降至 10 ms。加装本地 NVMe 能提升多少 GPU 活跃时间利用率？</p>
+<ul>
+<li><strong>仅远端读取</strong>：$\frac{800}{800 + 150} \approx 84.2\%$</li>
+<li><strong>本地 NVMe 缓存</strong>：$\frac{800}{800 + 10} \approx 98.8\%$</li>
+</ul>
+<p><strong>系统洞见</strong>：本地存储充当了 <strong>GPU 利用率倍增器</strong>。向每颗价值 30,000 美元的 GPU 所在节点加装 500 美元的 NVMe 固态盘，即可挽回 14.6 个百分点的 GPU 算力——折算到 1,024 卡集群，相当于在不增购任何加速器的前提下凭空多出 <strong>149 颗 GPU</strong> 的有效产出。本地 NVMe 绝非边缘配件，而是把昂贵算力与不可预测的共享存储解耦的物理缓冲器。</p>
+</div>
+<p>向闪存反复写入暂存分片与 Checkpoint 还会引出 <strong>SSD 耐久度（Endurance）</strong>问题。企业级 NVMe 通常标称 5 年质保期内每天 1–3 次全盘写入（DWPD）。以一块 7.68 TB、1 DWPD 的硬盘为例，其日均写入额度为 7.68 TB，全生命周期总写入量约 14 PB。读多写少的训练语料对 SSD 十分友好，但高频 Checkpoint 写入不可掉以轻心：在 175B 主线案例中，每节点每 10 分钟写入约 10 GB 检查点，折合每天约 1.4 TB，平摊到 4 块硬盘上远低于 1 DWPD 红线。真正的风险出现在将同一组 NVMe 同时用于高频 Checkpoint 暂存与频繁数据集换入换出时，必须核对两者总写入量不越过盘片寿命预算。在合理预算内，读密集型训练机群的 SSD 换代通常由容量密度而非擦写磨损驱动。</p>
+<h3 id="面向训练的数据格式">面向训练的数据格式</h3>
+<p>本地 NVMe 单节点虽能输出 28 GB/s，但最终有多少带宽能真正送达数据加载器，取决于数据的<strong>封装格式</strong>。同一份数 TB 数据集，在不同格式下跑在相同硬件上，实测 I/O 吞吐可相差 100 倍以上。若一个目录里存放“每张图像一个 JPEG 文件”，内核文件系统每打开一个文件需耗时约 10–50 μs；单节点每秒读取 8,000 张图像，仅 <code>open()</code> 系统调用就会吞噬 80–400 ms/s 的 CPU 时间，且尚未解码一个字节。而在共享文件系统上，这些操作还会全部排队撞向元数据服务器，演变为机群级的“小文件问题”。</p>
+<div class="callout"><p><strong>计算实例：ImageNet 瓶颈分析</strong></p>
+<p><strong>问题</strong>：在 ImageNet（128 万张图像，均值 ~116 KB）上训练 ResNet-50，目标吞吐为 1,000 张/秒。将单张 JPEG 独立存放在机械硬盘（HDD）上能否达标，还是必须换用 NVMe？</p>
+<ol>
+<li><strong>原始有效带宽需求</strong>：$1{,}000\text{ 张/秒} \times 116\text{ KB} = 116\text{ MB/s}$。</li>
+<li><strong>HDD 物理现实</strong>：7,200 RPM 机械硬盘的随机读能力仅约 <strong>100 IOPS</strong>，1,000 张/秒随机单文件读取超出其能力 10 倍。</li>
+<li><strong>后果</strong>：按独立文件洗牌读取会直接“饿死”GPU，即便不计解码与文件系统开销，GPU 利用率也被锁死在约 10%。</li>
+</ol>
+<p><strong>系统洞见</strong>：有两种截然不同的解法：一是换用 NVMe（随机读延迟约 100 μs，单队列即可轻松越过 1,000 IOPS）；二是不换硬件，直接将数据集打包为顺序容器格式（TFRecord / WebDataset），把随机 IOPS 问题转化为顺序带宽问题——116 MB/s 恰好落在单块 HDD 约 150 MB/s 的顺序读能力之内。</p>
+</div>
+<p>消除逐文件开销要从记录布局的三大格式路线权衡起：</p>
+<ul>
+<li><strong>行式文本格式（CSV / JSONL）</strong>：易于人工审阅与调试，可将多条记录合并于单一文件顺序流式读取，但文本解析与读取无用字段耗费大量 CPU 与带宽。</li>
+<li><strong>列式格式（Apache Parquet / Apache Arrow）</strong>：按列组织数据，同列数据类型一致、信息熵低、压缩率极高；支持<strong>列裁剪（Column Pruning）</strong>与<strong>谓词下推（Predicate Pushdown）</strong>，在读取器侧即可跳过无用特征与无关行组，极适合原型 B（大规模 DLRM）等表格特征工程任务，但对图像/音频等原子二进制块不够自然。</li>
+<li><strong>顺序流式容器格式（TFRecord / Mosaic StreamingDataset / WebDataset）</strong>：将成千上万条样本打包进数 GB 的连续二进制<strong>分片（Shard）</strong>中，将文件打开成本均摊到海量样本上。其中 <strong>WebDataset</strong> 复用 1979 年为磁带备份发明的 POSIX <code>tar</code> 归档格式，每条样本保留图像、标签与元数据头部，不仅完全契合顺序流式读取，而且天然支持 HTTP <code>Range</code> 字节范围请求，可直接从对象存储流式拉取而无需整文件下载。</li>
+</ul>
+<p>在流式容器内部，还存在<strong>带索引 vs. 无索引</strong>的权衡：TFRecord 常配独立偏移索引文件、HDF5 则内嵌索引，支持分片内随机跳转（适合课程学习或主动学习），但需额外维护并驻留索引元数据；WebDataset 无索引，每条记录自带长度头，零外部元数据开销，但无法高效随机定位单条样本。</p>
+<p><strong>压缩与解码的 CPU 预算权衡</strong>同样关键。以同一语料上的两种示意编解码器为例：轻压缩编解码器压缩比 3:1、单核解码输出 1.5 GB/s；高密压缩编解码器压缩比 4:1、单核解码输出 0.5 GB/s。在 28 GB/s 本地 NVMe 满速读取下，两者潜在解压输出速率分别达 84 GB/s 与 112 GB/s，分别需要 <strong>56 核</strong>与 <strong>224 核</strong> CPU 才能跟上——高密压缩因多产出 $1/3$ 解压字节且单核速率降至 $1/3$，所需 CPU 核数暴增 <strong>4 倍</strong>。虽然轻带宽文本作业（全集群 167.8 MB/s）单核即可应对，但在节点需求逼近磁盘带宽的图像与视频流水线中，盲目追求最高压缩率会让 CPU 解码先于存储成为瓶颈。</p>
+<p>回到 175B 主线案例：1.5T Token 数据集被封装为约 <strong>2,000 个、每个 3 GB</strong> 的定制二进制分片，每个分片包含紧凑文件头（Token 数、词表大小、字节序）与连续的 4 字节 Token ID 数组。由此，单 Epoch 的 <code>open()</code> 调用从万亿级骤降至 2,000 次，元数据操作减少约 <strong>7.5 亿倍</strong>。暂存在本地 NVMe 或 PFS 等 POSIX 存储上时，加载器可直接内存映射（<code>mmap</code>）分片按字节偏移零元数据开销索引；若直读对象存储，则改用 HTTP <code>Range GET</code> 配合显式本地缓冲流式拉取。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">数据格式</th>
+<th style="text-align:center">单样本访问开销</th>
+<th style="text-align:center">随机访问能力</th>
+<th style="text-align:center">顺序流式性能</th>
+<th style="text-align:center">压缩粒度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">独立单文件</td>
+<td style="text-align:center">$\approx 50\ \mu\text{s}$（open/stat/close）</td>
+<td style="text-align:center">支持</td>
+<td style="text-align:center">极差</td>
+<td style="text-align:center">单文件级</td>
+</tr>
+<tr>
+<td style="text-align:left">Apache Parquet</td>
+<td style="text-align:center">$\approx 1\ \mu\text{s}$（行组定位）</td>
+<td style="text-align:center">支持（行组级）</td>
+<td style="text-align:center">良好</td>
+<td style="text-align:center">列级</td>
+</tr>
+<tr>
+<td style="text-align:left">TFRecord</td>
+<td style="text-align:center">$\approx 0.1\ \mu\text{s}$（索引查找）</td>
+<td style="text-align:center">配索引支持</td>
+<td style="text-align:center">极佳</td>
+<td style="text-align:center">单记录级</td>
+</tr>
+<tr>
+<td style="text-align:left">WebDataset (<code>tar</code>)</td>
+<td style="text-align:center">~0（纯顺序流）</td>
+<td style="text-align:center">不支持</td>
+<td style="text-align:center">极佳</td>
+<td style="text-align:center">单样本级</td>
+</tr>
+<tr>
+<td style="text-align:left">原始二进制（Token 数组）</td>
+<td style="text-align:center">0</td>
+<td style="text-align:center">支持（字节偏移）</td>
+<td style="text-align:center">极佳</td>
+<td style="text-align:center">通常无需压缩</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：ML 训练常见数据格式开销与能力对比。单样本元数据开销直接决定底层存储硬件带宽是得到充分发挥还是被白白浪费。</em></p>
+<h3 id="tier-3并行文件系统">Tier 3：并行文件系统</h3>
+<p>本地 NVMe 无法为 256 个计算节点提供统一的共享命名空间，也无法在单节点宕机时保住检查点。<strong>并行文件系统（PFS）</strong>承担了集群级高带宽共享工作空间的职责。</p>
+<div class="callout"><p><strong>核心定义：并行文件系统（Parallel File System, PFS）</strong></p>
+<p>面向 ML 训练集群的分布式存储架构，通过将大文件条带化（Striping）分散存储在多台存储服务器上，对外提供远超任何单机的聚合吞吐量。</p>
+<ol>
+<li><strong>工程意义</strong>：PFS 沿对象存储服务器（OSS）线性聚合存储带宽 $\text{BW}_{\text{storage}}$——20 台每台 10 GB/s 的 OSS 可提供 200 GB/s 聚合带宽，在客户端与网络满载时加载 10 GB 条带化分片仅需约 50 ms（而非单台服务器的 1 秒）。注意：进入单机性能铁律数据搬运项 $D_{\text{vol}}/\text{BW}$ 的是具体消费者实得带宽，而非集群纸面聚合值。</li>
+<li><strong>架构区分</strong>：不同于所有请求都经由单一服务器的传统 NAS，Lustre 风格的 PFS 客户端先向专用元数据服务器（MDS）获取文件的条带分布表，随后直接并发向多台 OSS 读取数据。元数据路径与数据路径解耦，使数据带宽随 OSS 数量扩展，而元数据吞吐随 MDS 数量扩展。</li>
+<li><strong>常见误区</strong>：误以为只要不断堆叠 OSS 就能获得无限吞吐。事实上，每次 <code>open</code>、<code>stat</code> 与 <code>create</code> 都必须穿过服务速率有限的 MDS；一旦聚合元数据到达率超过 MDS 处理上限，无论 OSS 剩余多少带宽，吞吐都会崩溃。</li>
+</ol>
+</div>
+<p>Lustre 风格的 PFS 将元数据管理与海量数据搬运彻底分离：元数据服务器（MDS，将目录树、权限、锁与布局持久化在元数据目标 MDT 上）管理命名空间；对象存储服务器（OSS，管理底层对象存储目标 OST，注意此处的“对象”指条带化文件块，早于云对象存储十余年）承载实际数据块。一个部署了 100 台 10 GB/s OSS 的 Lustre 集群可提供 <strong>1 TB/s</strong> 聚合带宽。作为替代方案，IBM GPFS（Spectrum Scale）采用共享磁盘架构，通过基于令牌（Token）的分布式锁在客户端间协调数据与元数据并发访问，减少了单一元数据路径依赖，但也将复杂的分布式锁扩展性纳入了性能包络。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/pfs-architecture.svg" alt="并行文件系统架构：客户端先经 MDS/MDT 获取条带映射，再并发从多台 OSS/OST 轮询读取条带" loading="lazy" /><figcaption>并行文件系统架构：客户端先经 MDS/MDT 获取条带映射，再并发从多台 OSS/OST 轮询读取条带</figcaption></figure>
+<p><em>图：并行文件系统架构。客户端仅需发起一次元数据请求（MDS $\to$ MDT）即可获取文件的条带布局映射，随后直接并发从多台对象存储服务器（OSS $\to$ OST）读取以轮询方式分布的连续条带。</em></p>
+<p>这一架构直接指导性能调优：管理员可在 Lustre 目录上配置<strong>条带数（Stripe Count）</strong>与<strong>条带大小（Stripe Size）</strong>。将一个 4 GB 分片以 4 MB 条带跨 100 个 OST 铺开，每个 OST 存放约 10 个条带；客户端大块顺序读时不仅并发聚合多台 OSS 带宽，还叠加了文件系统级预读（Read-Ahead）与数据加载器应用级预取两层缓冲。但当数以万计的工作进程同时打开海量小文件时，有限的 MDS 服务率就会引发灾难性的<strong>小文件问题</strong>。</p>
+<div class="callout"><p><strong>核心定义：小文件问题（Small File Problem）</strong></p>
+<p>一种 ML 数据加载病理现象：海量逐文件元数据操作压垮存储系统的元数据服务。</p>
+<ol>
+<li><strong>危害</strong>：10,000 个工作进程发出的 <code>open</code>、<code>stat</code> 与 <code>close</code> 请求在 MDS 上串行排队，令集群算力闲置并令有效 I/O 带宽塌缩。</li>
+<li><strong>本质区分</strong>：这是一个元数据请求率与延迟（$L_{\text{lat}}$）瓶颈，而非大块比特率瓶颈。</li>
+<li><strong>常见误区</strong>：采购更快的 SSD 无法修复这一格式问题；唯有通过 TFRecord、Parquet 或 WebDataset 将样本聚合成大型顺序分片，才能将元数据开销均摊到成千上万条样本上。</li>
+</ol>
+</div>
+<div class="callout"><p><strong>工程案例：元数据雪崩（The metadata meltdown）</strong></p>
+<ul>
+<li><strong>场景</strong>：某大规模训练集群从预处理后的顺序数据集回退为将 2 亿张原始图像以独立文件存放在一套 500 GB/s 聚合带宽的并行文件系统上。</li>
+<li><strong>诊断</strong>：实测吞吐跌至额定值的 1% 以下。每秒数百万次 <code>stat()</code> 与 <code>open()</code> 彻底淹没了 MDS，尽管底层网络与 OSS 带宽极度富余，数据加载器仍严重窒息。</li>
+<li><strong>系统教训</strong>：将 2 亿张图像打包为 50,000 个大型 <code>tar</code> 分片（如 WebDataset）可把文件数削减 <strong>4,000 倍</strong>；此外，还需分发预计算的数据集清单（Manifest），避免作业启动时各节点重复遍历目录执行 <code>stat()</code>。性能剖析必须同时监控元数据操作率与字节带宽。</li>
+</ul>
+</div>
+<p>条带化（Striping）与聚合（Aggregation）解决的是两个正交问题：条带化将大文件横向打散到多台 OSS 以聚合带宽，而聚合将小样本合并为大分片以削减 MDS 负载。即便文件已打包，负载均衡仍至关重要——若某分片仅条带化在 100 台 OSS 中的 10 台上，单分片读取至多只能用到 10% 的系统带宽；而多个节点若随机挑选分片，还会触发<strong>分片争用（惊群效应）</strong>。</p>
+<div class="callout"><p><strong>计算实例：惊群效应与分片争用（生日悖论）</strong></p>
+<p><strong>问题</strong>：共享文件系统上存有 $K_{\text{shards}} = 1{,}000$ 个分片。若 $n_{\text{workers}} = 32$ 个工作节点在开启下一 Epoch 时各自随机挑选一个分片，至少有两个节点“撞车”到同一分片的概率有多大？</p>
+<p>利用概率论中的生日悖论近似：</p>
+<ol>
+<li><strong>无碰撞概率</strong>：$P(\text{无碰撞}) \approx e^{-n_{\text{workers}}^2 / (2 K_{\text{shards}})} = e^{-32^2 / 2{,}000} \approx 0.60$。</li>
+<li><strong>发生争用概率</strong>：$1 - 0.60 \approx 40\%$。</li>
+</ol>
+<p><strong>系统洞见</strong>：32 个节点面对 1,000 个分片就有高达 40% 的碰撞概率，极易制造读热点。通过协调分片分配表（在不破坏既定采样分布的前提下将节点均匀错开到不同独立存储设备上），可有效消除此类尾部延迟诱因。</p>
+</div>
+<p>即便避开了分片热点，大规模集群下的<strong>尾延迟放大（Tail Latency Amplification）</strong>依然极具杀伤力：如果单个训练步依赖 100 台存储服务器且每台独立出现慢响应的概率仅为 1%，那么全部 100 台同时快速响应的概率只有 $0.99^{100} = 0.366$——超过 <strong>63%</strong> 的请求集合会至少撞上一台慢节点！在同步数据并行训练中，全体节点在集合通信处齐步等待，只要预取没能盖住这一个慢节点的延迟，全集群的训练步都会被拉长。工程上可采用<strong>对冲请求（Hedged Requests）</strong>缓解尾延迟：等待设定阈值（必须设在实测尾部而非中位数，否则会凭空制造 50% 额外重复流量加剧拥塞）后，向位于不同故障域（不同机架、不同 ToR 交换机）的另一副本发出冗余读并采纳最先返回的有效结果。</p>
+<p>在多租户生产集群中，PFS 还要应对<strong>吵闹邻居（Noisy Neighbor）</strong>问题：当 1 TB/s 集群由 10 个作业均分（各 100 GB/s）时，若其中某个作业突发 400 GB/s 的 Checkpoint 写入长达 10 秒，其余 9 个作业的可用共享带宽瞬间被压至 600 GB/s（骤降 33%），极易诱发大面积数据停顿。运维侧需结合 QoS 带宽配额与<strong>命名空间隔离</strong>（为不同团队的目录树配置匹配的条带策略）加以约束。</p>
+<div class="callout"><p><strong>检查点自测：并行文件系统设计</strong></p>
+<p>某 512 节点（每节点 8 GPU）训练集群需要 400 GB/s 聚合读带宽。</p>
+<ol>
+<li><strong>OSS 数量</strong>：若每台 Lustre OSS 提供 10 GB/s，至少需要 $400 / 10 = 40$ 台 OSS（工程上需另留冗余与多租户余量）。</li>
+<li><strong>元数据开销</strong>：顺序打开 2 亿个 116 KB 图像文件，按 MDS 单次 <code>open()</code> 耗时 50 μs 计，纯串行耗时 $2 \times 10^8 \times 50\ \mu\text{s} = 10{,}000\text{ 秒}$（约 2.78 小时），意味着单文件布局在生产中完全不可行。</li>
+<li><strong>分片数量</strong>：将这批总计约 23.2 TB 的图像打包为 4 GB <code>tar</code> 分片，仅需约 5,800 个分片，完整读取全集所需的元数据操作骤降至约 5,800 次（削减逾 34,000 倍）。</li>
+</ol>
+</div>
+<h3 id="tier-4对象存储">Tier 4：对象存储</h3>
+<p>将 PB 级的原始语料、预处理分片与历史检查点长期放在高带宽并行文件系统上，在经济上极不划算。在 PB 及 EB 尺度上，Amazon S3、Google Cloud Storage 等<strong>对象存储</strong>构成了层级体系低成本、高持久的基石。对象存储摒弃了 POSIX 层次化目录树与复杂的重命名/权限继承元数据，将每个对象视为由唯一键（Key）标识的不透明二进制块，但在底层仍需维护定位、版本、访问控制与完整性校验等分布式元数据。</p>
+<p>在键值接口之下，云对象存储通常给出“11 个 9”（99.999999999%）的年持久性设计目标（对应单对象年预期丢失概率 $10^{-11}$，即 100 万个对象平均 10 万年才预期丢失 1 个）。工程上必须严格区分三大正交的可靠性契约：</p>
+<ul>
+<li><strong>持久性（Durability）</strong>：已确认写入的数据在故障后是否存活；</li>
+<li><strong>可用性（Availability）</strong>：客户端需要访问时服务是否能够正常响应；</li>
+<li><strong>一致性（Consistency）</strong>：并发写入或副本未同步时，读操作被允许看到哪一个版本。</li>
+</ul>
+<p>副本复制虽能提升持久性与可用性，但本身并不能保证读者立刻看到最新提交的 Checkpoint；完整的恢复架构必须将三项契约全部显式落盘。</p>
+<div class="callout"><p><strong>核心定义：纠删码（Erasure Coding）</strong></p>
+<p>通过添加冗余校验块保护存储数据的编码技术；以 Reed-Solomon 码为例，将数据编码为 $d$ 个数据分片与 $m$ 个校验分片，任意保留 $d$ 个分片即可无损还原原始数据。</p>
+<ol>
+<li><strong>工程意义</strong>：以远低于多副本的容量开销实现同等容错。例如 $4+2$ Reed-Solomon 码可容忍任意 2 个分片失效，存储膨胀仅 $1.5\times$（三副本需 $3\times$）。现代局部重构码（LRC）还可通过少量额外容量大幅降低单块修复时的跨网读放大。</li>
+<li><strong>架构区分</strong>：不同于保存多份完整副本，纠删码将数学编码后的冗余分片分散至不同磁盘、机架乃至可用区等独立故障域。</li>
+<li><strong>常见误区</strong>：误以为纠删码是“免费的持久性”。实际上它以计算和延迟换取容量——当某个分片不可用触发降级读重构时，额外的网络拉取与 CPU 解码会显著推高 p99 读延迟。</li>
+</ol>
+</div>
+<p>对象存储的参考月费约 0.02 美元/GB/月，比本地 NVMe 低 5 倍，但单次 GET 请求延迟通常在 50–100 ms 量级（源于分布式索引查找、跨节点取片与网络排队）。应对之道同样是将样本打包为数 GB 大分片（WebDataset / Mosaic Streaming），用并发大块传输均摊每次请求的固定开销。与支持 <code>mmap</code> 的 POSIX 本地加载器不同，对象存储加载器必须基于 HTTP 显式管理连接池、发起 <code>Range GET</code> 字节范围请求、处理瞬态错误重试并维护本地解码缓冲池。</p>
+<p>若将 175B 主线案例改为“直连对象存储流式训练”（作为本地 NVMe 预暂存方案的对比）：约 2,000 个 3 GB 分片分给 256 个节点（每节点 ~8 个分片），每节点 8 个加载进程并发拉取 256 MB 块，全集群形成 <strong>2,048 路并发 HTTP <code>Range</code> 请求</strong>，在服务与虚拟私有云（VPC）终端节点带宽充足时可聚合出 <strong>50–100 GB/s</strong> 吞吐，远超主线作业需求。将计算集群与存储桶部署在同一云可用区（AZ）内还可显著降低跨网延迟与所需预取深度。</p>
+<p>在正确性与治理层面，主流对象存储（如自 2020 年 12 月起的 Amazon S3）已提供强<strong>写后读一致性（Strong Read-After-Write Consistency）</strong>与强一致列举，但单对象一致性依然无法使跨越数千个分片对象的 Checkpoint 自动具备原子性，仍需依赖应用层清单发布协议。针对存储介质或网络传输中难以察觉的<strong>静默数据损坏（Silent Data Corruption, SDC）</strong>，优秀的大规模 ML 流水线会在预处理生成分片时计算端到端校验和（CRC 或加密哈希），并在训练加载及 Checkpoint 恢复时严格校验——验证开销相对“在损坏数据上白跑数周训练”的代价微不足道。最后，数据治理要求结合身份权限、加密与版本化清单，确保隐私删除请求能够精准穿透到所有由该记录衍生出的不可变预处理分片。</p>
+<h3 id="tier-5归档与冷存储">Tier 5：归档与冷存储</h3>
+<p>S3 Glacier 等归档存储以约 0.004 美元/GB/月（仅为标准对象存储的 $1/5$）的极低单价，在数年周期内长期保留历史检查点、原始源语料与训练日志，支撑已部署模型的复现与合规审计——即<strong>训练数据血缘（Training Data Provenance）</strong>。代价是取回延迟达到分钟至小时级，使其完全不适合在线运行访问。</p>
+<p><strong>自动化生命周期策略（Lifecycle Policies）</strong>以声明式规则将组织的成本-恢复权衡编码落地，防止团队既不敢删数据（浪费热层预算）又误删关键血缘（丧失可复现性）。例如一套基于时间的典型规则：保留最近 3 个 Checkpoint 在 PFS 以便快速恢复；超过 72 小时的转入对象存储；超过 90 天的沉降至归档层；超过 2 年且无合规冻结标记的自动清除（主线案例采用按 Checkpoint 数量触发的计数变体）。归档层还提供多档取回速率（标准数小时、加急数分钟、批量最低价但更慢），运维团队可按“生产事故溯源”与“年度合规审计”的不同紧迫度按需选用。</p>
+<h2 id="数据流水线方程">数据流水线方程</h2>
+<p>明确了六个层级的角色、容量与价格后，还必须定量回答：字节究竟需要以多快的速度向上攀升，才能喂饱加速器又不至于在闲置存储带宽上浪费资本？<strong>数据流水线吞吐方程</strong>将加速器的消费速率转化为所需输入字节率：</p>
+<p>\[
+\text{BW}_{\text{required}} = N_{\text{GPU}} \times \eta_{\text{target}} \times \frac{D_{\text{vol}}^{(\text{batch})}}{T_{\text{compute}}}
+\]</p>
+<p>其中，$N_{\text{GPU}}$ 是消费<strong>独立本地输入批次</strong>的加速器数量（协同处理同一批次的张量并行/流水线并行设备不应重复计入存储读取），$\eta_{\text{target}}$ 为目标计算活跃时间占比（通常取 0.80–0.95；注意这是活跃时间比例而非模型算力利用率 MFU，且若步长已包含停顿则不可重复乘算），$D_{\text{vol}}^{(\text{batch})}$ 为单个本地批次的字节数，$T_{\text{compute}}$ 为无中断的纯计算耗时。要彻底消除持续性输入停顿，需按 $\eta_{\text{target}} = 1$ 的满额需求进行配置。</p>
+<p>上述方程仅标定了面向加速器一端的消费需求，而数据必须穿越完整的<strong>服务链路（Service Chain）</strong>——涵盖对象存储读取、网络传输、解码与数据增强、主机内存拷贝及主机到设备 DMA。设第 $j$ 阶段的实测服务速率（全部折算为统一的<strong>输出等效字节/秒</strong>，计入各阶段的压缩/膨胀比）为 $r_j$。在有界缓冲且无持续积压的稳态下，端到端流水线吞吐满足木桶短板约束：</p>
+<p>\[
+r_{\text{pipeline}} = \min_{j} r_j, \qquad r_{\text{pipeline}} \ge \text{BW}_{\text{required}}
+\]</p>
+<p>任意单层的富余带宽都无法弥补下游某个更慢阶段的瓶颈。压缩可能提高存储读速率却拉低解码速率；盲目增加加载进程可能加快解码却打满主机内存或 PCIe 通道。因此，工程上必须在真实并发下逐段剖析，并优先扩容或重叠速率最低的那个瓶颈阶段。</p>
+<p>吞吐方程同时揭示了四根杠杆及其代价：减少 $N_{\text{GPU}}$ 或调低 $\eta_{\text{target}}$ 虽能减轻存储压力，但直接牺牲吞吐或接受算力空转；压缩 $D_{\text{vol}}^{(\text{batch})}$ 仅在解码跟得上时有效，而直接缩小批大小会改变优化统计效率；拉长 $T_{\text{compute}}$ 虽给存储腾出时间，却按比例放慢迭代。正是因为分母是 $T_{\text{compute}}$，升级更快的加速器常常会突然暴露原本被旧硬件掩盖的输入瓶颈。</p>
+<p>当供给落后于需求时，加速器空转的严重程度由<strong>数据停顿率（Data Stall Ratio）</strong>度量：</p>
+<p>\[
+\text{Data Stall \%} = \frac{T_{\text{step}} - T_{\text{compute}}}{T_{\text{step}}} \times 100\%
+\]</p>
+<p>在隔离了集合通信与同步等待的单卡输入通路分析中，$T_{\text{step}}$ 为计算时间与暴露输入等待之和。在全书的<strong>机群定律（Fleet Law）</strong>中，默认下一批次已在显存就位；一旦数据加载未能完全掩盖 I/O，暴露出来的输入等待就会直接叠加在 $T_{\text{comm}}(N)$ 与 $T_{\text{sync}}(N)$ 之上，令 $C_1$ 算力白白浪费。</p>
+<div class="callout"><p><strong>计算实例：数据停顿率与流水线重叠的边界</strong></p>
+<p><strong>问题</strong>：单 GPU 处理一个批次耗时 200 ms，存储投递下一批次耗时 250 ms。非流水线与流水线重叠模式下，加速器分别有多大比例的时间在空转？</p>
+<ul>
+<li><strong>无流水线（串行执行）</strong>：
+\[T_{\text{step}} = 250 + 200 = 450\text{ ms}, \qquad \text{Stall \%} = \frac{250}{450} = 55.6\%\]</li>
+<li><strong>流水线化（I/O 与计算重叠）</strong>：
+\[T_{\text{step}} = \max(200, 250) = 250\text{ ms}, \qquad \text{Stall \%} = \frac{250 - 200}{250} = 20\%\]</li>
+</ul>
+<p><strong>系统洞见</strong>：即便实现了完美流水线重叠，GPU 仍有 20% 的时间处于停顿。由于单步投递耗时（250 ms）持续超过计算窗口（200 ms），单纯加深预取缓冲毫无作用，唯有提升有效存储带宽或增加并行 I/O 流才能将停顿归零。</p>
+</div>
+<p>持续监控与三层诊断是防止效率悄然流失的关键。运维团队需实时追踪各层带宽利用率、预取队列深度、单卡数据停顿率、PFS 元数据操作率及 NVMe 健康度（磨损、温度、纠错计数）。其经济账触目惊心：在 1,024-GPU 参考集群上，哪怕仅出现 <strong>5%</strong> 未被察觉的数据停顿率攀升，短短一周就浪费高达 <strong>17,203 美元</strong>的算力（$1{,}024 \times 2\text{ 美元/卡·时} \times 168\text{ 小时} \times 5\%$）。定位停顿时应逐层关联：应用时间线确认 GPU 何时等待 $\to$ 加载器进程速率与队列深度定位掉队阶段 $\to$ 磁盘与共享服务端计数器锁定受限物理资源；同时压力测试必须采用真实数据量与并发度长时间运行，才能暴露队列耗尽与内存泄漏。</p>
+<p>不同工作负载在这一方程下呈现出悬殊的存储画像：图像分类（ResNet-50 on ImageNet）兼具大样本（~116 KB）与短步长（100–200 ms），推高带宽需求；语言模型预训练样本高度紧凑；推荐模型（原型 B，DLRM）同时混合了稀疏嵌入表的高 IOPS 随机查询与稠密层的顺序批次流；而联邦学习（原型 C，Federated MobileNet）的原始数据留在端侧设备上，不构成中心共享存储压力，其瓶颈转为端侧容量与上行链路限制。</p>
+<p><strong>MLPerf Storage v1.0</strong> 基准测试在真实生产存储系统上印证了上述规律：在 2024 年封闭组 130 份达标提交中，当模拟加速器维持至少 90% 活跃度（CosmoFlow 为 70%）时，持续读吞吐严格随模拟加速器数量 $N_{\text{GPU}}$ 线性扩展。单卡中位数带宽需求在不同任务间相差约 <strong>15 倍</strong>：单颗模拟 H100 在 3D U-Net（医学三维体数据）上需要约 <strong>2.8 GB/s</strong>，在 CosmoFlow（三维宇宙学模拟）上需要 <strong>0.55 GB/s</strong>，在 ResNet-50（二维图像）上需要 <strong>0.18 GB/s</strong>。更重要的是，将模拟加速器从 A100 升级到 H100 后，因 $T_{\text{compute}}$ 缩短而单批字节不变，所有工作负载的存储带宽需求均跃升了 <strong>1.6–2 倍</strong>——为上一代 GPU 标定的存储层，在下一代 GPU 到来时即使模型与数据完全不变也会变得捉襟见肘。</p>
+<p>在理想重叠流水线中，计算活跃时间占比的上界由<strong>数据停顿前沿（Data-Stall Frontier）</strong>刻画：$\min(1,\ \text{可用带宽} / \text{输入需求})$。在供给与需求相等的拐点（比值 $= 1$）左侧，活跃率随带宽线性爬升；跨过拐点后即进入平坦的算力饱和区，额外带宽不再提升理想算力利用率（但可作为抗争用余量）。若全集群独占 1 TB/s 并行文件系统，前述通用文本作业拥有约 <strong>6,000 倍</strong>带宽余量，图像作业仅剩 <strong>3.3 倍</strong>余量，而算例中的停顿流水线落在拐点左侧（80% 活跃率）。由于 $\text{BW}_{\text{required}}$ 随 $N_{\text{GPU}}$ 线性增长，在共享存储固定时盲目堆加 GPU 只会把作业沿前沿不断推向左侧，跨过拐点后新增 GPU 将不再带来吞吐增益。</p>
+<h3 id="流水线化与预取">流水线化与预取</h3>
+<p>如果数据加载器等到 GPU 算完第 $k$ 批再去读盘与解码第 $k+1$ 批，加速器每步都将白白等待整段 I/O 与 CPU 预处理时间。<strong>流水线化（Pipelining）</strong>让主机侧在 GPU 训练第 $k$ 批的同时异步读取并准备第 $k+1$ 批，将步骤耗时从“相加”变为“取最大”；在供给跟得上且缓冲充足的稳态下，4 个批次在流水线中仅需串行模式 2 个批次的时间即可完成。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/data-pipelining.svg" alt="流水线数据加载：无预取时的同步串行停顿（a）与开启异步预取后的三阶段并行重叠（b）" loading="lazy" /><figcaption>流水线数据加载：无预取时的同步串行停顿（a）与开启异步预取后的三阶段并行重叠（b）</figcaption></figure>
+<p><em>图：流水线数据加载对比。（a）串行加载使 GPU 在每批读取与准备期间持续空转；（b）流水线加载在 GPU 训练第 $k$ 批时并行读取和准备后续批次，阴影柱标示同一时刻有 3 个批次同时在途，在 6 个时隙内完成 4 个批次（串行仅完成 2 个）。</em></p>
+<p>然而，生产级存储系统普遍存在 <strong>I/O 抖动（I/O Jitter）</strong>：NVMe 内部垃圾回收（GC）与磨损均衡、PFS 多作业争抢 OSS 或后台数据清洗（Scrubbing）、对象存储共享拥塞都会引发突发性延迟毛刺。只要一次慢读耗尽了就绪批次，流水线就会产生停顿“气泡”。为了吸收尾部延迟波动，主机内存必须维护一个深度足够的<strong>就绪预取队列</strong>，其最小安全深度由实测 p99 I/O 延迟标定：</p>
+<p>\[
+Q_{\text{prefetch,min}} = \left\lceil \frac{T_{\text{IO,p99}}}{T_{\text{compute}}} \right\rceil
+\]</p>
+<p>需要注意的是，该公式有两个硬前提：第一，长期平均供给速率必须不低于消费速率（预取只吸收延迟方差，绝不能弥补持续带宽缺口）；第二，计入保护能力的是<strong>已完成准备、随时可送 GPU 的就绪队列占有量</strong>，而非加载器参数里仍在半路加载或解码的“在途任务数”。选用 p99 而非均值，正是为了抵御尾延迟放大效应；对于罕见的相关性长中断仍需额外留出裕度并实测验证。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/vol2_data_storage_margin_002.svg" alt="500 ms 的 p99 读延迟横跨 2.5 个 200 ms 训练步，需至少 3 个就绪批次覆盖" loading="lazy" /><figcaption>500 ms 的 p99 读延迟横跨 2.5 个 200 ms 训练步，需至少 3 个就绪批次覆盖</figcaption></figure>
+<p><em>图：当对象存储 p99 读延迟为 500 ms、单步计算耗时 200 ms 时，慢读横跨 2.5 个计算步，因此至少需要 3 个就绪批次覆盖延迟窗口。</em></p>
+<p>将这一公式代入具体工作负载，可见预取深度与内存开销如何随存储层级与数据模态剧烈变化：</p>
+<ul>
+<li><strong>通用图像作业（单步 200 ms，解码后单卡 256 张 $224 \times 224 \times 3$ 张量约 40 MB）</strong>：读本地 NVMe 时 p99 约 50 ms，最小深度 $\lceil 50/200 \rceil = 1$（实配 2）；读 PFS 时 p99 约 200 ms，最小深度 1（实配 3）；直读对象存储时 p99 超 500 ms，最小深度 $\lceil 500/200 \rceil = 3$（实配 5，单卡占 200 MB、8 卡节点占 1.6 GB）。对更高分辨率图像或视频，预取队列会迅速扩大并与嵌入表争夺主机 DRAM。</li>
+<li><strong>175B 语言模型主线作业（模型单步 4.64 秒）</strong>：即便对象存储 p99 达 500 ms，也仅占单步时间的约 11%，因此 $\lceil 500 / 4{,}635 \rceil = 1$ 个就绪批次在所有存储层级上都足以覆盖 p99（且文本批次仅数十 KB，内存开销微乎其微）。主线案例仍选择将分片暂存至本地 NVMe，并非为了压低预取深度，而是为了彻底规避 p99 之外的相关性长尾故障与重复作业的传输成本。</li>
+</ul>
+<p>预取与多级存储由此构成纵深防御：主机 DRAM 预取缓冲吸收 NVMe 抖动，本地 NVMe 缓存吸收共享存储网络抖动，PFS 客户端预读缓冲吸收 OSS 磁盘寻道抖动。</p>
+<div class="callout"><p><strong>检查点自测：数据流水线设计</strong></p>
+<p>某 1,024-GPU 参考规模集群每步每卡处理 128 张压缩图像（116 KB/张），单步计算耗时 150 ms。</p>
+<ol>
+<li><strong>带宽需求</strong>：在 90% 目标计算活跃率下，$\text{BW}_{\text{required}} = 1{,}024 \times 0.9 \times (128 \times 116\text{ KB}) / 0.15\text{ s} \approx 91.2\text{ GB/s}$。</li>
+<li><strong>Checkpoint 争用检验</strong>：100 GB/s 的 PFS 平时勉强达标；但当 Checkpoint 写入吃掉 20% 带宽（仅剩 80 GB/s）时，供给低于 91.2 GB/s，必然引发全集群数据停顿。</li>
+<li><strong>预取深度</strong>：若对象存储 p99 延迟为 300 ms，最小就绪预取深度为 $\lceil 300 / 150 \rceil = 2$ 批。</li>
+<li><strong>主机内存预算</strong>：若解码后每批占 20 MB，深度为 2 时每卡需 40 MB，每台 8 卡节点需 320 MB，全集群（128 节点）合计约 41 GB 主机 DRAM。</li>
+</ol>
+</div>
+<h3 id="多工作进程数据加载">多工作进程数据加载</h3>
+<p>即使底层存储带宽充足，单颗 CPU 核心也绝对喂不饱现代 GPU：单张 116 KB JPEG 解码为 $224 \times 224 \times 3$ 原始张量并叠加随机裁剪、翻转与色彩抖动，需耗费数毫秒 CPU 时间（有实测显示 4 颗云端 vCPU 全速解码全分辨率 ImageNet 图像仅约 530 张/秒）。而 8-GPU 节点每卡 1,000 张/秒即需要单机完成 <strong>8,000 张/秒</strong>的解码与增强，远超单核极限。</p>
+<p>工程解法是<strong>多工作进程数据加载（Multi-Worker Data Loading）</strong>：派生 $W$ 个独立工作进程并发执行读取、解码、增强与入队，使有效吞吐近似随 $W$ 线性扩展，直至触及三大天花板之一——存储设备带宽饱和、主机-GPU PCIe 通道饱和、或主机 CPU 核心耗尽。在机群规模下，调优 $W$ 必须兼顾训练运行时、集合通信线程与操作系统核心预留。不同存储层级对并发的利用方式各异：本地 NVMe 依靠深命令队列榨干 RAID 阵列，PFS 将请求分散到多台 OSS，对象存储则并发发起独立的 HTTP GET。</p>
+<p>多进程加载还需在 I/O 效率与洗牌质量之间取得平衡：在两级洗牌中，若分片内部高度同质（如单分片全属同一类或同一来源），就必须缩小分片或增大内存洗牌缓冲，并在正式长跑前于小规模子集上对照全随机基线的损失曲线验证收敛无损。就内存占用而言，文本洗牌缓冲极轻（10,000 条 2,048 Token×4 字节序列仅占约 <strong>82 MB</strong>），而解码后的图像缓冲则需精细权衡（10,000 张 151 KB 图像占约 <strong>1.5 GB</strong>），因其与预取队列共享同一片主机 DRAM。</p>
+<h3 id="数据局部性与放置策略">数据局部性与放置策略</h3>
+<p>即便主机 CPU 核数充裕，跨共享网络拉取每个分片仍会让训练循环暴露在网络拥塞与远端排队之下。数据放置策略决定了作业在何时支付数据搬运成本：</p>
+<ul>
+<li><strong>静态预暂存（Prestaging）</strong>：作业启动前由编排器将固定分片子集从对象存储或 PFS 复制到各节点本地 NVMe。稳态吞吐最高，代价是启动延迟（例如 10 TB 数据集跨 256 节点以每节点 500 MB/s 暂存，理想耗时约 80 秒，共享拥塞时可延至数分钟），且分片或采样策略变更时需重新暂存。</li>
+<li><strong>动态按需暂存（On-Demand Staging）</strong>：节点在首次访问分片时从共享存储拉取并留存本地。消除启动等待且支持超本地容量的大数据集，但首轮 Epoch 需承担全部网络读开销；在后续多轮 Epoch 复用时收回收益。用缓存服务时间公式定量测算前述 35 TB 多模态语料溢出 30.7 TB 本地 NVMe 的场景：均匀采样下约 88% 命中 28 GB/s 本地条带、12% 穿透至 4 GB/s PFS 份额，串行加载器的有效吞吐为其<strong>调和平均</strong>——约 <strong>16 GB/s</strong>（仅剩全本地速率的 58%！因为每 1 字节未命中耗时是命中的 7 倍，近 $1/8$ 的未命中便吃掉了约 $2/5$ 的带宽）。</li>
+<li><strong>纯流式读取（Streaming）</strong>：不落本地盘，每轮直读 PFS 或对象存储。零启动延迟、零本地容量需求，适合单 Epoch 且对延迟尾不敏感或远超集群总 NVMe 容量的场景。</li>
+</ul>
+<p>更进阶的<strong>局部性感知调度（Locality-Aware Scheduling）</strong>利用<strong>数据引力（Data Gravity）</strong>原则（移动 100 TB 数据跨云出站费高达 ~9,000 美元且耗时数小时，而在数据旁拉起计算几乎瞬时完成），追踪各节点本地 NVMe 已缓存的有效分片版本，在启动新作业或替换故障节点时优先调度至已有缓存的空闲备用节点。在 175B 主线集群上，6 TB 分片平摊到 256 节点约为每节点 <strong>23.4 GB</strong>：若发生节点故障，替换节点在 4 GB/s 无争用 PFS 上重拉耗时约 5.9 秒，在恢复期受限的 400 MB/s 速率下则拉长至 <strong>58.6 秒</strong>；按单 GPU 50,000 小时平均无故障时间（MTBF）估算，仅 GPU 故障就会让 2,048 卡集群平均<strong>每天发生约 1 次节点失效</strong>，每次重拉都会令整个同步作业全员空等，局部性感知调度因此能够持续积累可观的机群有效算力。</p>
+<h2 id="gpudirect-storage-与-cpu-数据拷贝旁路">GPUDirect Storage 与 CPU 数据拷贝旁路</h2>
+<p>即便存储层带宽绰绰有余，传统的训练数据加载路径依然要走完一段低效的“三跳”链路：首先经 DMA 将数据从 NVMe 读入主机内核页缓存（DRAM），再由 CPU 执行 <code>memcpy()</code> 拷贝至数据加载器的用户态页锁定缓冲区，最后经 PCIe 由 GPU DMA 引擎送入 HBM。当单机 8 颗 GPU 每秒发起数万次小粒度读取时，仅数据搬运拷贝与中断处理就会吃掉大量 CPU 核心，进而饿死数据增强阶段。<strong>GPUDirect Storage（GDS）</strong>通过建立存储控制器与 GPU 显存之间的直接点对点 DMA 通路，彻底旁路主机 DRAM 中转反弹缓冲区（Bounce Buffer）与 CPU 载荷拷贝——同时保留 CPU 在控制面提交和协调 I/O 的职责。</p>
+<div class="callout"><p><strong>核心定义：GPUDirect Storage（GDS）</strong></p>
+<p>在 NVMe 存储设备（本地或基于 RDMA 的远端 NVMe-oF）与 GPU 显存之间建立直接 DMA 通路的技术，消除主机系统内存反弹缓冲与 CPU 载荷拷贝，同时保留 CPU 对 I/O 的提交与控制。</p>
+<ol>
+<li><strong>工程意义</strong>：消除经由系统内存的双重拷贝。在下文小块高频读取模型中，单请求活跃 CPU 服务时间下降 75%（释放大量 CPU 算力给预处理，但并不直接保证端到端介质延迟下降）。</li>
+<li><strong>架构区分</strong>：传统路径由主机内存暂存并经 CPU 在内核/用户态间拷贝载荷；GDS 让载荷在存储与 GPU 间直达，但应用仍通过 cuFile API 与内核存储驱动执行控制面调度。</li>
+<li><strong>常见误区</strong>：误以为 GDS 能让所有存储变快。GDS 依赖硬件与拓扑支持，无法消除闪存介质延迟、网络传输延迟或服务端排队。</li>
+</ol>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/gds-path.svg" alt="传统主机缓冲路径（a）与 GPUDirect Storage 点对点直连路径（b）对比" loading="lazy" /><figcaption>传统主机缓冲路径（a）与 GPUDirect Storage 点对点直连路径（b）对比</figcaption></figure>
+<p><em>图：传统存储路径与 GPUDirect Storage（GDS）路径对比。（a）传统路径中，数据必须跨 PCIe 攀升至主机 DRAM、由 CPU 拷贝至页锁定缓冲后再下传至 GPU；（b）GDS 路径中，数据经 PCIe 交换机直接从 NVMe DMA 写入 GPU 显存，上方虚线表示 CPU 仅保留提交与完成通知的控制面工作。</em></p>
+<div class="callout"><p><strong>计算实例：CPU 旁路红利（The CPU bypass dividend）</strong></p>
+<p><strong>问题</strong>：一台 8-GPU 节点以极高的 8,000 张/秒/GPU（全机 64,000 张/秒）速率加载 116 KB 图像，以孤立考察“逐请求 CPU 开销成为瓶颈”的情形。假设传统缓冲路径每次请求消耗 120 μs 活跃 CPU 服务时间，而 GDS 直连路径仅需 30 μs（用于提交 DMA 控制指令）。两者分别占用多少 CPU 核心？</p>
+<ul>
+<li><strong>传统路径</strong>：$64{,}000\text{ 次/秒} \times 120\ \mu\text{s} = 7.68\text{ CPU 秒/秒}$，约耗尽 <strong>8 颗 CPU 核心</strong>仅用于搬运字节。</li>
+<li><strong>GDS 路径</strong>：$64{,}000\text{ 次/秒} \times 30\ \mu\text{s} = 1.92\text{ CPU 秒/秒}$，直接释放约 <strong>6 颗 CPU 核心</strong>用于数据增强与流水线编排。</li>
+</ul>
+<p><strong>系统洞见</strong>：当主机载荷拷贝成为木桶短板或抢占预处理 CPU 核心时，GDS 能带来立竿见影的端到端收益；但其本身不决定闪存带宽上限，实际收益必须通过端到端对照实测确认。</p>
+</div>
+<p>工程落地中，GDS 存在两项现实约束：并非所有 NVMe 控制器与主板 PCIe 拓扑都支持点对点（P2P）DMA；且送入显存的数据必须是 GPU 可直接消费的格式（如原始像素、Token ID 或 GPU 硬件解码器支持的编码，而非任意需 CPU 解压的 gzip 流）。因此生产中常采用混合策略：压缩样本走 CPU 解码 + 页锁定内存传输，而预打包二进制 Token 或支持的格式则走 GDS。更宏大趋势是将 <strong>RDMA</strong>（网络旁路）与 <strong>GDS</strong>（存储旁路）结合，使远端 NVMe over Fabrics（NVMe-oF）数据经网络织物直达 GPU HBM，全程零主机内存载荷拷贝。同样地，GDS 也可用于 <strong>Checkpoint 写入</strong>，直接把 2,450 GB 状态从 HBM 刷入支持直写的本地 NVMe，绕开主机 DRAM 拷贝（当然，快照一致性、序列化与远端持久化发布仍是独立步骤）。</p>
+<h3 id="完整数据路径">完整数据路径</h3>
+<p>将多级存储与 GDS 融会贯通，即可勾勒出 175B 主线案例贯穿全生命周期的完整数据通路：作业启动时，6 TB Token 分片从对象存储（Tier 4）一次性暂存至 256 个节点的本地 NVMe（Tier 2）；稳态训练期间，数据加载器从本地 NVMe 读入页锁定主机 DRAM（Tier 1）再 DMA 至 HBM（Tier 0），或在条件满足时通过 GDS 直连送入 HBM；每 10 分钟触发一次 Checkpoint，将一致性快照经选定路径先落盘本地 NVMe，再由后台异步复制至并行文件系统（Tier 3）并经校验后发布清单；训练结束时，最终 Checkpoint 晋升至对象存储长期留存，本地 NVMe 临时副本清除，后续推理服务再将权重从对象存储加载到推理集群的 HBM 中。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/complete-data-path.svg" alt="完整数据通路：训练数据向右流动绕开 PFS，Checkpoint 向左流经 PFS；实线为同步关键路径，虚线为后台异步路径" loading="lazy" /><figcaption>完整数据通路：训练数据向右流动绕开 PFS，Checkpoint 向左流经 PFS；实线为同步关键路径，虚线为后台异步路径</figcaption></figure>
+<p><em>图：175B 主线案例的完整数据通路。各列按对象存储（左）到 GPU HBM（右）排列；训练输入向右流动并绕过并行文件系统，Checkpoint 向左回流并经由并行文件系统。实线箭头标记训练循环必须等待的同步关键路径拷贝（全部被约束在单个 GPU 节点虚线框内部），虚线箭头标记作业初始化或后台异步搬运。</em></p>
+<p>每一条跨出节点的拷贝都必须选择所走的网络平面：许多训练节点在每卡专属的计算织物网卡（InfiniBand/RoCE）之外，还配有少量面向存储的前端网卡。让预暂存读与 Checkpoint 复制走独立前端网可彻底避免干扰梯度集合通信，但单节点存储带宽受限于少数前端端口；改走高速计算织物（远端 GDS/RDMA 即走此路径）带宽充裕得多，却必须依靠流量类别与 QoS 严格隔离，防止 Checkpoint 突发流量挤占交换机缓存并拖慢集合通信。对 175B 主线作业而言，单节点分得 1 TB/s PFS 的份额约 4 GB/s，10 分钟内后台传完 9.6 GB 检查点分片绰绰有余，前端网即可轻松承载；但对于全集群吞吐数百 GB/s 的图像训练，则往往需要借助计算织物。从 $C^3$ 视角看，存储流量一旦离开计算节点，立刻转化为通信（$C_2$）负载。</p>
+<h2 id="checkpoint-存储架构">Checkpoint 存储架构</h2>
+<p>当 2,048 颗加速器连续训练 6 小时后突发一台电源模块故障，决定作业是在几分钟内断点续训、还是白白浪费数小时乃至数天算力的，正是 <strong>Checkpoint 存储架构</strong>。能否干净恢复取决于三个存储问题：最近一份检查点保存得多快？它的各个分片落在哪里？读回时能否确保完好无损？由于 Checkpoint 是整个存储层级中最沉重的写入负载（30 天写入 <strong>10.6 PB</strong>，压倒 6 TB 单 Epoch 语料读逾千倍），其核心设计目标是在严守持久化与可见性契约的前提下，最大限度压缩暴露给训练循环的保存暂停时间 $T_{\text{write}}$（至于保存周期本身的数学最优解，将在第 7 章容错可靠性中的 Young–Daly 公式推导）。</p>
+<p>按前述可恢复混合精度 Adam 契约，175B 模型的单个检查点重达 <strong>2,450 GB</strong>（350 GB FP16 权重 + 700 GB FP32 主权重 + 1,400 GB 两份 FP32 Adam 状态）。压制 Checkpoint 风暴的首要铁律是<strong>一次写入原则（Write-Once Rule）</strong>：无论采用何种并行切分，一次协同保存中每个唯一状态字节只能写盘一次。在本章的运行布局（TP=8、PP=8、DP=32）中，32 个数据并行副本持有相同的流水线阶段切片，因此协同协议将每个阶段切片进一步均分给 32 个副本各负责 $1/32$，最终 256 个节点每节点恰好只写约 $2{,}450 / 256 \approx 9.6\text{ GB}$。若采用 ZeRO-3，则每张卡天然只持有不重叠的唯一切片，天然契合一次写入原则。</p>
+<p>违背一次写入原则的代价是毁灭性的：</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/data_storage_checkpoint_storm_write_time.svg" alt="每个数据并行副本各自保存完整副本所耗费的时间是“一次写入”协同保存的 1,024 倍" loading="lazy" /><figcaption>每个数据并行副本各自保存完整副本所耗费的时间是“一次写入”协同保存的 1,024 倍</figcaption></figure>
+<p><em>图：违背一次写入原则时，1,024 个副本各自落盘完整状态所引发的 Checkpoint 风暴耗时高达协同写入的 1,024 倍。</em></p>
+<div class="callout"><p><strong>核心定义：Checkpoint 风暴（Checkpoint Storm）</strong></p>
+<p>训练机群所有节点在同一时刻同步保存模型状态所引发的剧烈网络与存储写入洪峰。</p>
+<ol>
+<li><strong>量化影响</strong>：若 $N_{\text{DP}}$ 个副本各自落盘完整状态，朴素写暂停耗时为 $T_{\text{write}} = N_{\text{DP}} \times \text{单副本状态量} / \text{BW}_{\text{ingest}}$；而遵守一次写入的协同保存仅耗时 $\text{唯一状态量} / \text{BW}_{\text{ingest}}$。以一个 70B 参数模型（单份完整状态 $70\text{B} \times 14\text{ B} = 0.98\text{ TB}$）在 1,024 路副本上做极端边界测算：朴素全副本写入将产生高达 <strong>1,003.5 TB</strong> 的同步流量，在 100 GB/s 写入带宽下足足卡死训练 <strong>10,035.2 秒（167.3 分钟）</strong>；而协同写入仅写 0.98 TB，将 $T_{\text{write}}$ 骤降至 <strong>9.8 秒</strong>。</li>
+<li><strong>本质区分</strong>：不同于随机不可预测的一般 I/O 争用，Checkpoint 风暴是严格同步且周期性的——这使它瞬间破坏力极强，但也便于通过分层暂存、异步序列化与错峰复制从架构上根治。</li>
+<li><strong>常见误区</strong>：以为“每 100 步存一次 Checkpoint 开销很低”是放之四海而皆准的结论。在朴素协议下，若每步 10 秒而单次风暴耗时 10,035 秒，集群绝大部分时间都会荒废在写检查点上。</li>
+</ol>
+</div>
+<div class="callout"><p><strong>计算实例：分层 Checkpoint 暂存（Tiered Checkpoint Staging）</strong></p>
+<p><strong>场景与假设</strong>：256 节点集群每 10 分钟（600 秒）保存一次 175B 检查点（总计 2,450 GB，均匀分摊后每节点约 9.6 GB）。以下计算取纯带宽下界（暂不计内存快照拷贝、序列化与协调开销，假设盘片持续写速等同顺序读速且无背景干扰）：</p>
+<ol>
+<li><strong>本地 NVMe 写入</strong>（每节点 4 盘 RAID-0 合计 28 GB/s）：$9.6\text{ GB} \div 28\text{ GB/s} \approx \mathbf{0.34\text{ 秒}}$。</li>
+<li><strong>后台异步复制至 PFS</strong>（总计 2.45 TB，1 TB/s 聚合 PFS）：$2.45\text{ TB} \div 1\text{ TB/s} \approx \mathbf{2.45\text{ 秒}}$。</li>
+<li><strong>每节点分得 PFS 带宽</strong>：$1{,}000\text{ GB/s} \div 256 \approx \mathbf{3.9\text{ GB/s}}$。</li>
+<li><strong>训练暂停窗口下界</strong>：训练仅需等待本地 NVMe 写完（至少 0.34 秒）即可恢复，PFS 复制与下一训练步后台重叠。</li>
+<li><strong>开销下界</strong>：$0.34\text{ s} / 600\text{ s} \approx \mathbf{0.06\%}$。</li>
+</ol>
+<p><strong>系统洞见</strong>：即便在独享 1 TB/s PFS 的理想条件下，分层暂存也将写停顿从 2.45 秒压至亚秒级；而在真实多租户环境（例如 10 个作业共享 PFS 使每作业带宽缩至 $1/10$、且存在慢节点与元数据开销）中，分层暂存才是将训练循环与共享存储拥塞彻底隔离的生命线。</p>
+</div>
+<p>从<strong>机群定律（Fleet Law）</strong>与 $C^3$ 框架审视，两阶段分层暂存精准地重塑了代价落点：第一阶段的本地写入发生在全局步边界，全体节点必须等到最慢的本地写入者完成后才一齐继续，因此这一同步暂停表现为协同（$C_3$）屏障，直接计入保存步的 $T_{\text{sync}}(N)$；第二阶段的后台异步复制脱离了关键路径，只要能在下一次保存前排空积压且不干扰集合通信或输入读取，就不会增加任何单步耗时（必要时可对后台复制限速或错峰启动，以换取极低干扰，代价仅是持久化边界略微后移）。</p>
+<p>仅仅“落盘”并不能使分布式检查点自动变得可恢复。若某个节点在后台复制完成前宕机，该世代就会残缺一份关键分片。为此，系统既可通过跨故障域的对等节点 NVMe 复制缩短易损窗口（但等待复制会拉长暂停），也<strong>必须始终保留上一个已完整提交的世代，直到新世代跨越声明的持久化边界</strong>。更关键的是<strong>原子清单发布协议（Atomic Manifest Publication）</strong>：每个 Rank 先将带校验和的分片写入不可变的世代标识目录；唯有当<strong>全部</strong>必要分片均已持久化并校验通过后，协调器才使用目标存储层的原子原语——文件系统的原子 <code>create</code>/<code>rename</code>，或对象存储的条件创建（Conditional Create）/版本指针更新——最后发布指向完整分片集合的清单（Manifest）。如此一来，任何时刻发生崩溃最多只留下待回收的孤立垃圾文件，绝不会对外暴露出一份残缺却貌似合法的检查点。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/checkpoint-staging.svg" alt="两阶段 Checkpoint 暂存时间线：仅 t0 到 t1 本地写盘暂停训练，PFS 复制后台重叠，最后于 t3 原子发布清单" loading="lazy" /><figcaption>两阶段 Checkpoint 暂存时间线：仅 t0 到 t1 本地写盘暂停训练，PFS 复制后台重叠，最后于 t3 原子发布清单</figcaption></figure>
+<p><em>图：两阶段 Checkpoint 暂存。训练仅在本地 NVMe 分片写入期间（$t_0 \to t_1$）暂停；向并行文件系统的异步复制（$t_1 \to t_2$）与后续训练步完全重叠；协调器在校验全部校验和后于 $t_3$ 原子发布清单。在 $t_1$ 至 $t_3$ 期间，上一已提交世代仍作为唯一合法恢复点保留。</em></p>
+<h3 id="同步与异步-checkpoint-写入">同步与异步 Checkpoint 写入</h3>
+<p>在两阶段时间线中，第一阶段对本地闪存而言仍是同步的——最慢的本地写入节点决定了 $t_0 \to t_1$ 的暂停时长。<strong>异步 Checkpoint（Asynchronous Checkpointing）</strong>进一步压缩这一窗口：节点在协调好的步边界将显存切片高速拷贝至主机 DRAM 中预留的不可变页锁定快照缓冲区，随后<strong>立即恢复 GPU 训练</strong>，交由后台线程将主机内存缓冲区刷入本地 NVMe 并继而上传共享存储。只要活跃训练状态与快照缓冲物理隔离，计算便可安全向前推进；但在所有分片真正落盘并达到持久化边界之前，该世代仍不可宣告可恢复。</p>
+<p>是否需要引入主机 DRAM 异步快照，取决于暂停预算与保存频率：在 175B 主线案例中，1 秒暂停虽占单步（4.64 秒）的 22%，但分摊到 10 分钟保存周期仅占 0.17%，同步写本地闪存已足够便宜；随着集群规模继续扩大、故障率上升迫使保存间隔缩短或单节点分片增大，异步快照的收益会迅速凸显，但必须权衡其占用的主机 DRAM 容量、后台 PCIe/内存总线竞争以及更长的持久化延迟。工程实现上，DeepSpeed 零冗余检查点与 PyTorch Distributed Checkpoint（DCP）均采用按 Rank 分片落盘的方式贯彻一次写入原则——若让单节点独自写完整个 2,450 GB，即便在 28 GB/s 本地条带上也需耗时超过 1 分钟，而均匀分片只需约 0.34 秒。</p>
+<h3 id="checkpoint-保留策略与恢复验证">Checkpoint 保留策略与恢复验证</h3>
+<p>每 10 分钟保存一次 2,450 GB 检查点，在 30 天窗口内将累积约 <strong>4,320 份快照</strong>、总计约 <strong>10.6 PB</strong>——若全量留在并行文件系统上会瞬间撑爆容量。主线作业采用的<strong>计数保留策略</strong>为：仅在 PFS 上保留最近 <strong>3 份</strong>完整检查点用于秒级/分钟级快速恢复（总占用从 10.6 PB 锐减至 <strong>7.35 TB</strong>）；将每第 100 份检查点（共 43 份）与最终检查点归档至对象存储以备事后分析与审计；其余中间版本自动清理。</p>
+<p>与保留裁剪相辅相成的是<strong>增量检查点（Incremental Checkpointing）</strong>：仅记录相对基线或上一世代发生变化的参数、优化器与续训状态。在大量参数冻结的场景（如仅更新顶层的微调任务）下，增量体积可缩小几个数量级，但恢复时必须依次重放基线及所有中间增量，因此仍需周期性插入完整检查点截断依赖链，且清理策略绝不能误删仍被保留增量所依赖的基线。</p>
+<p>无论写入多快、保留多全，<strong>未经验证可恢复的检查点等于没有备份</strong>。</p>
+<div class="callout"><p><strong>真实事故复盘：从未做过恢复演练的备份（GitLab 2017 数据库事故）</strong></p>
+<ul>
+<li><strong>背景</strong>：2017 年 1 月 31 日，一名 GitLab.com SRE 在处理数据库复制故障时，误删了主 PostgreSQL 数据目录。</li>
+<li><strong>失效机制</strong>：全部五道分层备份防线同时失效——S3 导出脚本因版本不匹配静默生成了空文件、Azure 磁盘快照被禁用、主从复制早已中断、LVM 快照滞后 6 小时、WAL 归档未曾启用。</li>
+<li><strong>后果</strong>：6 小时生产数据永久丢失，团队耗时 18 小时才从预发环境快照紧急恢复服务。</li>
+<li><strong>系统教训</strong>：<strong>存储可靠性是“恢复属性”，而非“备份属性”</strong>。在 ML 系统中，如果从未定期执行端到端恢复演练（读回分片、核验清单、重启训练步），静默版本漂移、序列化不兼容或坏块随时可能在多日长跑遭遇抢占或宕机时令所有检查点化为泡影。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>检查点自测：Checkpoint 存储设计</strong></p>
+<p>某 128 节点参考集群每 15 分钟保存一次 70B 参数可恢复检查点，单次写入遵循一次写入原则，总计 980 GB 且均匀分布至各节点。</p>
+<ol>
+<li><strong>单节点状态量</strong>：$980\text{ GB} / 128 \approx 7.66\text{ GB}$。</li>
+<li><strong>本地写入耗时 $T_{\text{write}}$</strong>：若单节点本地 NVMe 写速为 14 GB/s，纯传输下界为 $7.66 / 14 \approx 0.55\text{ 秒}$。</li>
+<li><strong>异步复制至 PFS</strong>：若 PFS 聚合带宽为 250 GB/s，全员同写时单节点分得 $250 / 128 \approx 1.95\text{ GB/s}$，后台写完 980 GB 耗时 $980 / 250 \approx 3.92\text{ 秒}$。</li>
+<li><strong>分层暂存优势</strong>：先落本地 NVMe 再异步刷 PFS 将暴露暂停从 3.92 秒压至 0.55 秒（提速超 7 倍），并将共享文件系统争用移出训练关键路径。</li>
+</ol>
+</div>
+<p>将 175B 主线作业在 30 天运行窗口内的全部存储资产汇总在同一张账本上，即可清晰看到写流量如何全面主导该系统的存储架构：</p>
+<div class="callout"><p><strong>全景视角：175B 模型的全生命周期存储足迹</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">数据类别</th>
+<th style="text-align:center">数据量</th>
+<th style="text-align:left">主驻留与流转层级</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">训练语料（压缩源格式）</td>
+<td style="text-align:center">3 TB</td>
+<td style="text-align:left">对象存储</td>
+</tr>
+<tr>
+<td style="text-align:left">训练语料（Token 化，单 Epoch）</td>
+<td style="text-align:center">6 TB</td>
+<td style="text-align:left">对象存储 $\to$ 本地 NVMe 缓存 $\to$ 主机 DRAM</td>
+</tr>
+<tr>
+<td style="text-align:left">模型权重（FP16）</td>
+<td style="text-align:center">350 GB</td>
+<td style="text-align:left">GPU HBM（分布式切分）</td>
+</tr>
+<tr>
+<td style="text-align:left">主权重（FP32）</td>
+<td style="text-align:center">700 GB</td>
+<td style="text-align:left">GPU HBM（分布式切分）</td>
+</tr>
+<tr>
+<td style="text-align:left">Adam 双矩状态（两份 FP32）</td>
+<td style="text-align:center">1,400 GB</td>
+<td style="text-align:left">GPU HBM（分布式切分）</td>
+</tr>
+<tr>
+<td style="text-align:left">单次可恢复检查点</td>
+<td style="text-align:center">2,450 GB</td>
+<td style="text-align:left">本地 NVMe $\to$ PFS $\to$ 对象存储</td>
+</tr>
+<tr>
+<td style="text-align:left">全周期检查点累计写入（30 天，10 分钟/次）</td>
+<td style="text-align:center"><strong>10.6 PB</strong></td>
+<td style="text-align:left">NVMe（瞬态）$\to$ PFS（近期 3 份）$\to$ 对象存储（抽样保留）</td>
+</tr>
+<tr>
+<td style="text-align:left">长期归档（保留检查点 + 完整语料）</td>
+<td style="text-align:center"><strong>~116.8 TB</strong></td>
+<td style="text-align:left">Glacier 归档冷存储</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：256 节点、30 天训练窗口下 175B 语言模型的全景存储足迹。</em></p>
+<p>全周期内流经存储层级的总数据量包括约 <strong>10.6 PB</strong> 检查点写入与 1 个 Epoch 的 <strong>6 TB</strong> 训练数据读取——在单 Epoch 大语言模型预训练中，Checkpoint 写入流量超过数据加载读流量 <strong>1,764 倍</strong>以上。</p>
+</div>
+<h2 id="版本化数据与提交边界">版本化数据与提交边界</h2>
+<p>如果一场持续数周的训练突然遭遇 Loss 尖刺，或者线上模型指标回退，而工程团队没有记录究竟是哪一版分片、哪一版预处理代码与哪一个洗牌种子喂进了那一步，便根本无从分辨故障源自优化器数值不稳定还是输入数据发生了静默漂移。Checkpoint 清单为每次模型保存确立了一个提交边界，而生产训练语料的数据流水线则在从原始文档到最终分片的每一个转换节点上都存在提交边界。</p>
+<div class="callout"><p><strong>架构灯塔：原型 B（大规模 DLRM）中的特征存储延迟</strong></p>
+<p>原型 A（GPT-4/Llama-3）在静态、不可变的版本化分片上训练，而原型 B（大规模 DLRM 推荐模型）消费的是随用户实时点击每秒都在演变的动态特征流。要精准重放某一历史训练批次，必须将其转化为<strong>时间点正确性（Point-in-Time Correctness）</strong>问题——由特征存储（Feature Store）通过维护版本化的历史特征日志来杜绝未来信息泄露。</p>
+</div>
+<p>即便底层分片不可变，分布式加载器在 30 天长跑中实际吐出的样本顺序与版本仍可能漂移。<strong>数据集版本化（Dataset Versioning）</strong>扮演“数据领域的 Git”，它对每个分片的加密哈希（如 SHA-256——注意对 100 TB 数据按单核 500 MB/s 算哈希约耗费 55.6 CPU 核·小时，虽可按分片并行，但最好与摄取流程流水线化而非在集群启动前串行卡顿）、分词预处理代码版本以及全局洗牌种子打下不可变快照。在 PB 级流水线中，清洗、分词、打包、分片每一阶段都只输出不可变产物，并显式记录输入版本、代码版本、Schema 与统计校验结果，构成一张<strong>有向无环图（DAG）</strong>，禁止任何阶段覆写历史。作业启动时，集群管理器核对各节点本地 NVMe 分片哈希是否匹配声明的快照。不可变性还带来巨大的存储复利：借助基于字节哈希的内容寻址（Content-Addressable Storage），多个实验可以直接共享未变更的分片而无需整库拷贝。</p>
+<h3 id="数据流水线中的重放与提交边界">数据流水线中的重放与提交边界</h3>
+<p>当一个分词工作节点在构建分片中途崩溃，接替节点必须决定哪些原始文档需要重新处理，才能既不静默丢数据又不写重样本。版本化产物记录了流水线“产出了什么”，而<strong>提交边界（Commit Boundary）与重放契约</strong>决定了中途故障是否会篡改结果——恢复节点将输入游标与最后一次已提交输出对齐，并重放其后的全部记录。</p>
+<p>在分布式数据流中，两类服务速率效应决定了未提交状态的积压量：<strong>分区倾斜（Partition Skew）</strong>指某一分区键（如热门站点或大用户 ID）承载了不成比例的计算量，拖慢整个阶段并让其他节点空等；<strong>背压（Backpressure）</strong>则是将慢下游的容量上限向上游传导、主动节流准入或限制在途数据量的控制机制。</p>
+<p>围绕提交边界发生的崩溃引出了三种经典的处理语义：</p>
+<ul>
+<li><strong>至多一次（At-Most-Once）</strong>：永不重放不确定记录，已读出但未确认写盘的样本直接丢失；</li>
+<li><strong>至少一次（At-Least-Once）</strong>：重放最后确认点之后的全部记录，已写盘但未及记录确认的样本会被重复写入；</li>
+<li><strong>实质精确一次（Effectively Exactly-Once）</strong>：将可重放输入源与<strong>幂等写入（Idempotent Writes）</strong>或基于稳定键的事务输出相结合。单靠节点间的可靠网络投递无法提供精确一次语义，因为重复来源于崩溃节点自身的重放。</li>
+</ul>
+<div class="callout"><p><strong>工程案例：确认间隙（The acknowledgment gap）</strong></p>
+<ul>
+<li><strong>故障轨迹</strong>：特征流水线工作节点已将点击事件 <code>e42</code> 的输出行写入目标表，但在记录“已提交”状态前骤然崩溃。接替节点无法得知 <code>e42</code> 是否已落盘：跳过它有丢数据风险；若以追加（Append）方式重放，则会写出两条一模一样的记录，导致后续所有训练集都将此次点击重复计数。若改用稳定主键 <code>(feature_version, e42)</code> 执行写入，重放便自动退化为对同一行的幂等覆写，结果精确无误。</li>
+<li><strong>系统教训</strong>：精确一次语义属于输出<strong>提交边界</strong>的职责，提交记录必须将输入偏移量、转换代码版本、稳定唯一标识与提交状态牢牢绑定。</li>
+</ul>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/data_storage_commit_boundary.svg" alt="提交边界处的确认间隙：追加写入在重放时产生重复记录（a），而基于稳定键的幂等写入实现实质精确一次（b）" loading="lazy" /><figcaption>提交边界处的确认间隙：追加写入在重放时产生重复记录（a），而基于稳定键的幂等写入实现实质精确一次（b）</figcaption></figure>
+<p><em>图：提交边界处的确认间隙。工作节点写出事件 <code>e42</code> 后在确认提交前崩溃：（a）追加写入重放导致重复入库；（b）按稳定键 <code>(feature_version, e42)</code> 写入使至少一次重放等价于幂等覆写，达成实质精确一次结果。</em></p>
+<p>流式处理还引入了时间维度契约：<strong>事件时间（Event Time）</strong>标记事件真实发生时刻，<strong>处理时间（Processing Time）</strong>标记节点处理时刻。为了在乱序与迟到事件中关闭按小时聚合的窗口，流系统维护<strong>水位线（Watermark）</strong>——即对“某事件时间之前所有事件均已到达”的动态估计，并辅以<strong>迟到数据策略</strong>（更新、撤回、隔离或丢弃）。水位线本质上是在<strong>新鲜度</strong>与<strong>完整性</strong>之间做显式权衡，激进水位线降低延迟但丢弃更多迟到数据，直接改变落盘特征表的内容；因此，可复现训练快照不仅要记录源与代码版本，还必须固化分区规则、重放策略、稳定键、水位线状态与迟到策略，方能支撑日后按新代码准确执行历史特征回填（Backfill）。</p>
+<h3 id="合成数据燃料管线">合成数据燃料管线</h3>
+<p>在计算最优缩放法则持续推高 Token 预算、而高质量人类原生文本日益逼近<strong>数据墙（Data Wall）</strong>的背景下，前沿集群正从单纯采集数据转向大规模生成、过滤与验证合成样本。这条“合成燃料管线”送入存储层级的远不止原始载荷，还包括每条样本完整的<strong>血缘链（Provenance Chain）</strong>：由哪版生成器产出、经哪些过滤器筛选、由哪些验证模型（Verifier）打分以及被哪次下游训练消费。记录血缘能够追踪递归复用合成数据所引发的<strong>模型坍缩（Model Collapse）</strong>风险（虽然仅留存血缘本身不能阻止退化，但它是诊断与隔离污染的唯一依据）。更重要的是，合成流水线必须把“静态保留容量”与“多轮验证读取流量”分开核算。</p>
+<div class="callout"><p><strong>计算实例：合成数据的存储代价</strong></p>
+<p><strong>问题</strong>：一份 1 TB 合成数据集保留血缘元数据，并接受 3 轮独立验证扫描（验证打分并入血缘元数据，不另存 3 份完整副本）。它需要多少持久化容量与流水线总流量？</p>
+<ol>
+<li><strong>原始载荷</strong>：1 TB。</li>
+<li><strong>血缘元数据开销</strong>：额外 40%（存储血缘哈希、生成日志与验证打分）$= 0.4\text{ TB}$。</li>
+<li><strong>验证读流量</strong>：3 轮验证扫描各完整读取载荷一次 $= 3\text{ TB}$。</li>
+<li><strong>静态持久化容量</strong>：$1\text{ TB} \times 1.4 = \mathbf{1.4\text{ TB}}$（$1.4\times$ 容量放大）。</li>
+<li><strong>端到端搬运总流量</strong>：1 次写入（1.4 TB）+ 3 次验证读取（3 TB）$= \mathbf{4.4\text{ TB}}$（尚未计入生成与验证算力，已是 <strong>$4.4\times$ 流量放大</strong>）。</li>
+</ol>
+<p><strong>系统洞见</strong>：验证阶段主要消耗存储服务速率与算力，而血缘保留消耗静态容量（除非流水线将每轮验证输出物化为全新副本）。合成数据存储必须分别预算静态字节与搬运字节。</p>
+</div>
+<h2 id="存储经济学">存储经济学</h2>
+<p>在理清各层级的放置位置后，ML 存储经济学的真正目标绝非盲目挑最便宜的容量单价，而是最小化<strong>数据总投递成本（Total Cost of Data Delivery）</strong>——它由经常性存储容量费、跨边界数据传输费（出站费 Egress）、API 请求与归档取回费，以及<strong>加速器空闲机会成本</strong>四部分共同决定。</p>
+<p>以一份 100 TB 训练数据集的年度静态成本为例，各层级单价相差悬殊：对象存储（S3 Standard）约 <strong>24,000 美元/年</strong>，配置本地 NVMe 约 <strong>120,000 美元/年</strong>（贵 5 倍），归档存储（Glacier）仅 <strong>4,800 美元/年</strong>；而若异想天开用 15 美元/GB 的 GPU HBM 承载，仅一次性购置费就高达 <strong>150 万美元</strong>（尚不含折旧、电费与机架费）。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-04-data-storage/vol2_data_storage_margin_003.svg" alt="跨边界重复读取的出站流量费，而非静态存储费，往往主导云端总成本" loading="lazy" /><figcaption>跨边界重复读取的出站流量费，而非静态存储费，往往主导云端总成本</figcaption></figure>
+<p><em>图：在云端跨区训练中，重复读取引发的出站流量费迅速压倒静态容量存储费，成为总成本主导项。</em></p>
+<p>然而静态容量费只是冰山一角。在云端跨区域或跨云场景下，以 0.09 美元/GB 出站费计，将 100 TB 数据集从对象存储读往计算实例单次就需付费 <strong>9,000 美元</strong>；若多轮训练读取 10 个 Epoch，仅出站费就飙升至 <strong>90,000 美元</strong>，远远超过全年 24,000 美元的存储费——<strong>“读数据比存数据更贵”</strong>的倒挂现象直接倒逼架构采用本地 NVMe 缓存。而一旦把加速器空闲机会成本纳入视野，数字更加惊人：1,024-GPU 参考集群按 2 美元/卡·时计日烧 <strong>49,152 美元</strong>；若输入停顿将 GPU 活跃率从 90% 拉低至 70%，每天白白蒸发 <strong>9,830 美元</strong>，30 天训练窗口累计损失 <strong>294,912 美元</strong>！这笔惊人的算力损失为升级存储架构提供了极高的投资回报天花板（前提是升级确实缓解了瓶颈阶段）。</p>
+<div class="callout"><p><strong>架构视角：存储成本冰山（The storage cost iceberg）</strong></p>
+<p>账面上显眼的单价（美元/GB/月）只是水面以上的冰山一角，水下隐藏着四项常超容量费本身的巨额支出：</p>
+<ul>
+<li><strong>出站传输费（Egress Fees）</strong>：100 TB 数据 10 轮跨区读取即产生 90,000 美元账单。</li>
+<li><strong>API 请求费（Request Fees）</strong>：S3 Standard GET 约 0.0004 美元/千次。读取 1 亿个独立文件单遍即收费 40 美元——对 100 TB 大文件（月存 2,000 美元）占比不高，但对 1 亿个 10 KB 小文件（总计 1 TB，月存仅 20 美元），单遍读取就让当月账单翻三倍，10 个 Epoch 的 GET 费用高达 400 美元！打包为大分片可一举消除请求费与元数据瓶颈。</li>
+<li><strong>加速器空闲机会成本</strong>：单日 9,830 美元的算力空转损失碾压绝大多数存储硬件差价。</li>
+<li><strong>归档取回费（Retrieval Fees）</strong>：从 Glacier 恢复 100 TB 除 9,000 美元出站费外，还需另付 2,000 美元（0.02 美元/GB）取回费。</li>
+</ul>
+<p>因此，最理性的经济策略往往是<strong>在热层存储（本地 NVMe、PFS）上多花一点钱，以换取传输费与算力空转成本的大幅缩减</strong>。</p>
+</div>
+<div class="callout"><p><strong>计算实例：出站流量税与缓存盈亏平衡点</strong></p>
+<p><strong>问题</strong>：团队在 50 TB S3 图像数据集上训练视觉模型，每次训练跑 20 个 Epoch，全年运行 4 次。应采用“每轮直连 S3 流式读”还是“暂存至本地 NVMe”？</p>
+<ul>
+<li><strong>方案 A：直连 S3 流式读</strong>
+<ul>
+<li>S3 静态存储：$50\text{ TB} \times 0.02 \times 12 = 12{,}000\text{ 美元/年}$</li>
+<li>跨区出站费：$50\text{ TB} \times 20\text{ Epoch} \times 0.09 = 90{,}000\text{ 美元/次} \times 4 = 360{,}000\text{ 美元/年}$</li>
+<li><strong>年总计</strong>：<strong>372,000 美元/年</strong></li>
+</ul>
+</li>
+<li><strong>方案 B：暂存至本地 NVMe</strong>
+<ul>
+<li>S3 权威源存储：12,000 美元/年</li>
+<li>集群 50 TB 本地 NVMe：$50\text{ TB} \times 0.10 \times 12 = 60{,}000\text{ 美元/年}$</li>
+<li>每次作业启动暂存一次的出站费：$50\text{ TB} \times 4 \times 0.09 = 18{,}000\text{ 美元/年}$</li>
+<li><strong>年总计</strong>：<strong>90,000 美元/年</strong></li>
+</ul>
+</li>
+</ul>
+<p><strong>系统洞见</strong>：本地 NVMe 缓存每年净省 <strong>282,000 美元</strong>（足以按标价多买 9 颗 H100）。将 60,000 美元 NVMe 年费与每次启动暂存费计入后，盈亏平衡点略高于 <strong>4 个 Epoch/次</strong>——从第 5 个 Epoch 起，本地缓存即全面胜出。若计算与存储桶位于同一区域免收出站费，则决策将转而由 API 请求费、尾延迟与算力空转决定；175B 单 Epoch 主线作业之所以仍做本地暂存，正是出于彻底消除对象存储尾延迟的考量。</p>
+</div>
+<p>同样的经济核算也适用于并行文件系统以及<strong>自建 vs. 云购（Build vs. Buy）</strong>决策：搭建 1 TB/s 带宽的 PFS 需要约 100 台配齐 NVMe 与高速网卡的 OSS，其造价由带宽目标而非静态容量决定。若仅按容量对比 1 PB 自建 Lustre 与云对象存储：自建硬件资本支出（CapEx）约 300–500 万美元、年运维支出（OpEx，含电力、制冷与人力）约 50 万美元；云端存储 1 PB 年费 24 万美元，若每年全量跨区读取 10 次则叠加 90 万美元出站费，年总计 114 万美元。扣除 50 万美元自建运维后，年净节省 64 万美元，硬件回本周期约 <strong>4.7–7.8 年</strong>——要想在两年内回本，必须具备更高的年均全量读取频次、更低 CapEx，或存在云对象存储无法满足的 Checkpoint 低延迟与共享命名空间刚需。</p>
+<h3 id="分层策略">分层策略</h3>
+<p>把容量、传输与停顿成本统一起来，便形成了<strong>自动化数据分层策略</strong>：数据距离加速器越近越好，但仅以其访问频率与延迟需求能够证明成本合理为限。在此放置语境下（HBM 存放活跃计算状态，不归入静态数据分层）：</p>
+<ul>
+<li><strong>热层（Hot Tier）</strong>：节点本地 NVMe 与主机 DRAM，存放正在运行作业消费的数据（前文称其为共享存储前的温缓存，在分层放置语义中它处于最热位置）；</li>
+<li><strong>温层（Warm Tier）</strong>：并行文件系统（PFS），凭借共享命名空间与强一致性服务多作业共享数据集、近期恢复用 Checkpoint 及活跃研发中的模型产物；</li>
+<li><strong>冷层（Cold Tier）</strong>：对象存储，作为数据集编写、版本化的权威源与历史 Checkpoint 的持久备份；</li>
+<li><strong>归档层（Archive Tier）</strong>：Glacier 等离线介质，以极低单价承载合规与长期复现血缘。</li>
+</ul>
+<p>自动化生命周期策略双向驱动数据流转：作业请求时从冷层晋升至温/热层，闲置超期后自动降级，超 90–365 天无访问则沉降至归档。这一策略在机群尺度上复利显著：若某机构留存 50 份各 10 TB 的数据集（共 500 TB），任意时刻仅有 10 份活跃，通过自动化分层将不活跃的 40 份降级出 PFS，仅将 PFS 占用从 500 TB 压至 100 TB，按 PFS 月费率即可每年净省 <strong>144,000 美元</strong>。</p>
+<h2 id="面向推理服务的存储">面向推理服务的存储</h2>
+<p>与训练期长达数周的语料流式扫描与周期性突发写入不同，权重常驻显存的推理服务在副本启动或故障恢复时执行一次<strong>大块权重读取</strong>，随后直接从 HBM 响应请求。此时首要存储指标翻转为了<strong>模型加载延迟（冷启动时间，Cold-Start Time）</strong>。</p>
+<p>以 175B 模型的 350 GB FP16 权重为例，不同加载路径的冷启动时间天差地别：</p>
+<ul>
+<li><strong>单块高速 NVMe（14 GB/s）顺序读</strong>：$350 / 14 = \mathbf{25\text{ 秒}}$（对面向用户的在线弹性扩容难以接受）；</li>
+<li><strong>共享 PFS 单节点配额（4 GB/s）</strong>：$350 / 4 = \mathbf{87.5\text{ 秒}}$；</li>
+<li><strong>对象存储单客户端（1 GB/s）</strong>：$350 / 1 = \mathbf{5.8\text{ 分钟}}$；</li>
+<li><strong>8 盘本地 NVMe 并行条带读（每盘 7 GB/s，各载 43.75 GB 分片）</strong>：骤降至约 <strong>6.2 秒</strong>；</li>
+<li><strong>8 卡张量并行 + 主机 DRAM 预热副本（Warm Replicas）</strong>：权重常驻主机 DRAM，虽单卡 PCIe 搬 43.75 GB 仅需 ~0.7 秒，但 8 路传输受限于单机 <strong>200 GB/s</strong> 主机内存总带宽，完整加载耗时约 <strong>1.8 秒</strong>。极度延迟敏感的业务常以主机 DRAM 容量换取这 1.8 秒的极速冷启动。</li>
+</ul>
+<p>扩展到集群级<strong>模型发布（Model Rollout）</strong>时，问题升级为反向 Checkpoint 风暴：100 个 175B 副本同时拉取新版本需瞬间吞吐 <strong>35 TB</strong> 权重。若 100 个副本各以 1 GB/s 直连对象存储，总需求 100 GB/s 恰好打满 100 GB/s 聚合服务配额，全员约 5.8 分钟完成（服务配额不足则按比例拉长）；若改走 1 TB/s PFS，虽仅需 35 秒，却会霸占整座文件系统并饿死共享该集群的所有训练作业！因此，成熟的推理机群会在切流前以限速方式向本地 NVMe 预分发新权重，采用分批滚动更新（保持旧版本在线），或利用已加载完毕的副本通过节点间 P2P 网络分发给其余节点。</p>
+<p>模型驻留 HBM 并开始响应后，自回归生成还需为每个请求维护历史 Token 的注意力键值缓存——<strong>KV Cache</strong>。在 128K 及以上超长上下文场景下，KV Cache 极易撑爆 HBM，此时将冷/换出的 KV 块卸载至主机 DRAM 或本地 NVMe 可换取更大有效上下文窗口，代价是注意力计算前必须将块迁回 HBM、推高单 Token 生成延迟（TPOT）。可见推理服务不仅有启动期批量读，同样存在活跃的服务期存储工作集；当系统进一步接入外部知识库增强生成（RAG）时，存储访问模式还会剧烈转向高维向量的低延迟随机检索。</p>
+<h3 id="检索索引基础设施">检索索引基础设施</h3>
+<p>需要实时检索外部支撑文档的推理请求无法忍受对语料做全量顺序扫描。检索系统将文档映射为语义向量，并在严格的服务延迟预算内找出最近邻。此时需求单位变成单次查询及其索引访问次数，不同索引家族呈现出迥异的存储瓶颈：精确暴力扫描（Flat Search）受限于全量扫描带宽；倒排文件（IVF）通过聚类将查询收窄至少量近邻簇；乘积量化（PQ）将向量压缩为短码以塞入内存，以精度换容量；而主流的<strong>基于图的近似最近邻（ANN）索引</strong>则在数十亿级高维向量图上逐跳导航。</p>
+<div class="callout"><p><strong>架构视角：高维向量检索中的 IOPS 瓶颈</strong></p>
+<p>图索引将存储瓶颈从训练期的“顺序读带宽”彻底扭转回了<strong>随机访问 IOPS</strong>，性能受制于<strong>召回率（Recall）、延迟与容量</strong>的三难权衡——提高召回率需遍历更多图节点，直接拉升 IOPS 与延迟。磁盘图遍历的物理账本一目了然：</p>
+<ul>
+<li><strong>串行跳数延迟</strong>：每次未命中 DRAM 的图跳转都会触发一次串行依赖的 SSD 随机读（约 <strong>100 μs</strong>），下一跳必须等待本跳返回才能发起，因此仅仅 10 次磁盘跳就会直接吃掉 <strong>1 ms</strong> 服务延迟预算。</li>
+<li><strong>随机 IOPS 吞吐上限</strong>：一块 4 KB 随机读约 0.5 GB/s 的 NVMe 仅能支撑约 <strong>$10^5$ IOPS</strong>，所有并发查询共同瓜分这一预算，尽管每次读取仅搬运区区几 KB。</li>
+<li><strong>十亿级索引容量账</strong>：1,536 维 FP32 向量每条占 $1{,}536 \times 4 \approx \mathbf{6.1\text{ KB}}$，10 亿文档光原始向量就需 <strong>6.1 TB</strong>；加上每节点 50–100 字节的图邻接表（50–100 GB），总计达 <strong>6.2 TB</strong>（生产中计入 ID、多层图结构、分配器开销、软删除碎片与副本后体积更大）。</li>
+</ul>
+<p>当索引能完整放入 DRAM 时，内存图索引 <strong>HNSW</strong> 可实现极速导航；超出内存时，<strong>DiskANN</strong> 等磁盘辅助图索引通过压缩内存导航结构与优化 SSD 图布局，在有限 DRAM 与 SSD 跳转次数间寻求高召回与低延迟的平衡。</p>
+</div>
+<p>因此，基于磁盘的图检索只有在“扩大语料带来的质量增益不被额外 SSD 随机读延迟抵消”时才具备工程合理性。至此，同一套存储层级成功支撑了模型冷加载、请求级 KV 状态与向量检索三种截然不同的服务契约。</p>
+<h2 id="重塑层级边界的新兴存储技术">重塑层级边界的新兴存储技术</h2>
+<p>当前六层存储体系存在三大结构性痛点：主机 DRAM（~100 ns）与本地 NVMe（~100 μs）之间横亘着 <strong>1,000 倍的延迟悬崖</strong>；主机 CPU 仍需耗费大量周期执行解码与搬运；同步 Checkpoint 落盘闪存依然会暂停训练。三项新兴技术正直接瞄准这三道裂缝：</p>
+<ol>
+<li><strong>Compute Express Link（CXL）内存扩展</strong>：在存储视角下，一致性 CXL 扩展内存构成了一个全新的 <strong>“Tier 1.5”</strong>——字节可寻址、访问延迟约 <strong>200–500 ns</strong>（虽慢于本地 DRAM，但比 100 μs NVMe 快数百倍）。对 175B 主线节点而言，CXL 可将单机有效主机内存池从 512 GB 扩展至 <strong>4 TB 以上</strong>，足以从容容纳更深的预取队列、溢出嵌入表乃至整个 3 TB 压缩源语料缓存（虽仍装不下 6 TB Token 化副本），而无需为每次读取支付 NVMe 延迟。</li>
+<li><strong>计算型存储（Computational Storage Drives）</strong>：在 SSD 控制器内直接嵌入 FPGA 或低功耗 CPU 核心，将解压缩、数据过滤与格式转换直接下沉至存储介质本地执行。在 CPU 解码成为瓶颈的流水线中，计算型存储可与 GDS 形成绝佳互补——GDS 消除载荷拷贝，计算型存储消除解码开销，将主机 CPU 彻底解放出关键数据通路。</li>
+<li><strong>持久内存（Persistent Memory）</strong>：尽管 Intel 已于 2022 年关停 Optane 业务，但“字节可寻址非易失内存”依然是直击 Checkpoint 暂停时间 $T_{\text{write}}$ 的核心架构构想。需要保持清醒的是，更低的介质延迟仅在“设备写入处于暂停关键路径”时才能缩短 $T_{\text{write}}$，快照捕获、字节搬运与分布式协调依然是绕不开的硬开销。</li>
+</ol>
+<p>尽管这些技术尚未在最庞大的前沿集群中全面铺开，但它们清晰勾勒了存储层级的演进方向：物理定律（越快越贵越近，越慢越便宜越远）永不改变，改变的是<strong>层级的精细度</strong>与<strong>层级之间悬崖的高度</strong>。</p>
+<h2 id="谬误与陷阱">谬误与陷阱</h2>
+<p>存储架构失误是 ML 基础设施中代价最昂贵的错误之一，因为它们往往直到正式启动大规模训练才暴露，事后补救非但耗时，还常需昂贵的硬件扩容或全量数据重洗牌。绝大多数失误源于将数据库时代的经验或单机习惯生搬硬套到集群负载上。</p>
+<div class="callout"><p><strong>谬误 1：NVMe 已经足够快，无需流水线即可直接喂饱 GPU。</strong></p>
+<p>即便设备的持续带宽完全达标，只要数据传输与计算串行执行，每一步依然会暴露等同于整个传输时间的停顿。单纯对比 4 盘 NVMe RAID-0 与 HBM 约 120 倍的速率差并不能判断是否喂得饱，因为模型权重在每批数据上会被复用无数次；唯一正确的检验是比较实测输入投递速率与“批次字节/计算时间”，并验证缓冲是否盖住了传输延迟与抖动。</p>
+</div>
+<div class="callout"><p><strong>陷阱 2：指望仅靠预取就能掩盖对象存储的所有延迟。</strong></p>
+<p>预取只能在就绪批次覆盖的时间窗口内隐藏延迟，绝无法抵御任意时长的中断。拥有 $N_{\text{prefetch}}$ 个就绪批次时，一旦供给完全中断，队列会在 $N_{\text{prefetch}} \times T_{\text{compute}}$ 后彻底枯竭；相关性延迟波峰会同时抽干多个工作节点的队列。必须基于实测尾延迟配置深度、压测相关性中断、确认持续补给速率达标，并在分片装得下时采用本地暂存削减远端暴露。</p>
+</div>
+<div class="callout"><p><strong>谬误 3：在集群规模下存放数百万个训练小文件无伤大雅。</strong></p>
+<p>每条样本存为独立文件（单图单 JPEG 或单文本单 JSON）会触发海量的 <code>open()</code>、<code>stat()</code>、<code>close()</code> 元数据调用；一旦请求率击穿元数据服务上限，即便数据链路极度空闲，吞吐也会全面崩盘。将每 10,000 至 100,000 条样本打包为一个顺序分片，可将文件级元数据开销锐减 4–5 个数量级，同时避免启动期重复遍历目录。</p>
+</div>
+<div class="callout"><p><strong>陷阱 4：设计存储架构时忽视云端出站流量费（Egress Costs）。</strong></p>
+<p>出站费在小规模原型开发时微不足道，但在集群跨区/跨云读取时极具毁灭性：按 0.09 美元/GB 计，100 TB 数据集读 10 个 Epoch 仅出站费就高达 90,000 美元，远超 24,000 美元的年存储费。同区域读取常免费或折扣，恰恰让这笔隐患隐藏到跨区扩容时才爆发。必须在架构初期显式核算跨边界流量预算，通过作业启动时暂存至本地 NVMe 尽量消除重复跨区拉取。</p>
+</div>
+<div class="callout"><p><strong>谬误 5：按“平均写入带宽”来规划 Checkpoint 存储系统。</strong></p>
+<p>Checkpoint 由全集群所有节点在同一时刻同步写入，瞬间峰值常超平均写入速率 10 倍以上。若同步直写 PFS，仅按均值配置会令 $T_{\text{write}}$ 剧烈膨胀；而采用本地暂存吸收峰值时，后端 PFS 也必须确保在耐久性截止时间前排空流量且不造成跨周期积压。</p>
+</div>
+<div class="callout"><p><strong>陷阱 6：以为升级更快的加速器就会自动按比例提升训练吞吐。</strong></p>
+<p>将 A100 升级为 H100 时，若原有存储流水线在 A100 上本就处于临界状态，更快的算力会直接缩短 $T_{\text{compute}}$ 而不改变 $T_{\text{IO}}$，导致数据停顿率飙升、提前撞上 I/O 墙。每一次加速器换代都必须同步开展存储流水线审计。</p>
+</div>
+<div class="callout"><p><strong>谬误 7：面向数据库优化的 RAID 配置可直接照搬到 ML 训练存储。</strong></p>
+<p>RAID 选择必须服从所在层级的容错契约：背后有持久化对象存储撑腰的临时本地输入缓存可用 RAID 0 追求极致吞吐，驱动器损坏后重新暂存即可（除非重拉代价或可用性指标要求冗余）；但同在一块 NVMe 上尚未完成异步复制的本地 Checkpoint 绝不是“可丢弃缓存”，将所有本地存储一概视作可替换输入会把容量放置与恢复契约混为一谈。</p>
+</div>
+<div class="callout"><p><strong>陷阱 8：每次制作数据集快照都执行全量拷贝。</strong></p>
+<p>面对 10 TB 数据集仅改动 5% 的场景，全量拷贝会平白冗余 9.5 TB 未变数据。采用内容寻址存储或增量编码复用未变块，可将新增载荷压至约 500 GB（减少约 20 倍）；但需注意，若改动散落在大型压缩分片内触发整片重写，复用率会被显著削弱，因此版本化复用粒度必须与数据封装格式相协同。</p>
+</div>
+<div class="callout"><p><strong>谬误 9：压缩总是有益的，因为它减少了需要读取的字节数。</strong></p>
+<p>压缩减少存储与传输字节，但增加了 CPU/GPU 解码工作。如果主机 CPU 解码本就已是短板，强压缩只会让瓶颈雪上加霜；唯有传输受限且解码有余量时压缩才能提速。选型必须将候选格式的各阶段速率全部换算为统一的输出等效字节/秒加以比较，切忌凭“I/O 受限”标签盲选最高压缩比。</p>
+</div>
+<h2 id="本章小结">本章小结</h2>
+<p>ML 系统中的存储绝非被动存放文件的冷柜，而是一条高度活跃的多级流水线：它持续向加速器输送训练燃料、可靠保存可恢复的模型状态，并忠实记录训练与推理产物的完整血缘。随着缩放定律推动模型参数量、训练 Token 预算与检查点体积同步攀升，存储层承受的压力也在每一代模型演进中水涨船高。数据流水线吞吐方程 $\text{BW}_{\text{required}} = N_{\text{GPU}} \times \eta_{\text{target}} \times D_{\text{vol}}^{(\text{batch})} / T_{\text{compute}}$ 结合服务链木桶短板约束，为每层存储与解码阶段确立了可定量检验的交付契约。</p>
+<p>在<strong>机群定律（Fleet Law）</strong>的标尺下，存储系统成功的最高境界是“不向关键路径暴露任何额外时间”：预取与本地缓存维系着“下一批数据已就位”的假设；两阶段分层 Checkpoint 暂存把暴露在同步屏障 $T_{\text{sync}}(N)$ 中的保存停顿压至亚秒级本地写盘，并将慢速共享拷贝移出关键路径，仅在干扰通信或读负载时才重新显现。两者本质上都在以通信（$C_2$）与协同（$C_3$）资源护航核心算力（$C_1$）。</p>
+<p>把存储层级抽象为缓存后，命中率与冷热服务时间共同决定了均值吞吐，而尾延迟与相关性未命中决定了有限预取队列是否枯竭；在持久化层级，<strong>持久性、可用性与一致性</strong>则是彼此独立的三项可靠性契约。诊断存储瓶颈时，必须先将输入等待与集合通信、同步屏障分离开来，再沿应用时间线、加载器队列与底层设备计数器逐级定位，精准辨别症结在于介质带宽、NUMA 跨插槽争用、CPU 解码不足、元数据小文件风暴，还是检索期的随机 IOPS 极限与写路径的提交/持久化滞后。</p>
+<div class="callout"><p><strong>核心工程要义：喂饱加速器，否则就是在浪费它</strong></p>
+<ul>
+<li><strong>由工作负载需求标定投递路径</strong>：用 $\text{BW}_{\text{required}} = N_{\text{GPU}} \times \eta_{\text{target}} \times D_{\text{vol}}^{(\text{batch})} / T_{\text{compute}}$ 核定目标速率，并检验服务链每一段的输出等效速率——端到端吞吐取决于最慢环节，算力提速若撞上固定输入上限将停滞于 I/O 墙。GDS 消除主机载荷拷贝而非 CPU 控制面，仅在主机拷贝或其占用的 CPU 时间成为瓶颈时见效。</li>
+<li><strong>工作负载形态决定存储契约</strong>：全语料扫描偏好顺序吞吐与聚合分片，元数据上限常先于字节带宽到达；磁盘图检索必须在推理延迟 SLA 内平衡随机 IOPS 与召回率；合成数据流水线必须将多轮验证流量与静态血缘容量分开预算，并严守样本级血缘追踪。</li>
+<li><strong>硬件层级倍率不是喂料需求</strong>：各层带宽分属单卡、单节点或共享聚合作用域，必须先按活跃客户端均摊，再依据输入批次字节与计算窗口核定需求，切勿把 HBM 与 NVMe 的峰值比值误作输入带宽目标。</li>
+<li><strong>尾延迟决定缓存与预取预算</strong>：冷热层速差悬殊时高命中率依然脆弱（95% 命中搭配 100 倍冷层慢速，串行有效速率即跌至全热层的 $1/6$）。以均值公式 $\mathbb{E}[T] = h T_{\text{hot}} + (1-h) T_{\text{cold}}$ 作基线，以实测 p99 延迟标定预取深度，并压测相关性未命中突发。</li>
+<li><strong>Checkpoint 恢复是一套分布式存储协议</strong>：本地 NVMe 暂存只缩短了暂停窗口，真正可恢复的检查点还依赖异步持久化、原子清单提交、校验和校验以及常态化的恢复演练；持久性、可用性与一致性缺一不可。</li>
+<li><strong>流水线正确性立于提交边界之上</strong>：唯有将可重放输入与基于稳定键的幂等写入或事务输出结合，才能在崩溃重放中实现实质精确一次；流式处理则通过事件时间水位线显式权衡新鲜度与完整性。</li>
+<li><strong>以总投递成本而非单位容量单价决定分层</strong>：存储费随存量计，传输费随读取量计；跨边界高频读取很容易出现“读比存贵”。综合容量费、出站费、请求费与加速器空闲机会成本，才是分层与暂存决策的唯一准绳。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>承上启下：从存储底座迈向分布式通信</strong></p>
+<p>计算芯片、网络织物与数据存储层级共同铸就了大规模 ML 机群的物理基础设施。然而，如何将分散在数千颗加速器上的物理资源协调为一场统一的分布式计算，则是另一项独立而深邃的挑战。本章的 175B 主线模型仅 FP16 权重便已远超单颗 80 GB HBM，其状态与计算必须横跨多卡多机切分，而每一次切分都迫使工作节点在网络织物上高频交换梯度、激活值或参数。下一部分将从物理底座正式步入分布式执行世界：首先剖析承载这些数据交换的集合通信原语及其 $\alpha$-$\beta$ 性能代价模型，进而展开数据、张量、流水线、上下文与专家多维并行架构，最终直面万卡集群必须跨越的硬件故障与容错工程。</p>
+</div>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol2-03-network-fabrics/"><span class="pager-dir">← 上一章 (V2·C3)</span><span class="pager-title">高速互联与网络拓扑</span></a>
+        <a class="pager-card next" href="../vol2-05-collective-communication/"><span class="pager-dir">下一章 (V2·C5) →</span><span class="pager-title">集合通信算法与数学</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#章节主旨">章节主旨</a></li><li class="toc-h2"><a href="#燃料管线">燃料管线</a></li><li class="toc-h2"><a href="#ml-工作负载如何反转存储假设">ML 工作负载如何反转存储假设</a></li><li class="toc-h2"><a href="#ml-存储层级体系">ML 存储层级体系</a></li><li class="toc-h3"><a href="#层级间的带宽悬崖">层级间的带宽悬崖</a></li><li class="toc-h3"><a href="#tier-0gpu-hbm">Tier 0：GPU HBM</a></li><li class="toc-h3"><a href="#tier-1主机-dram">Tier 1：主机 DRAM</a></li><li class="toc-h3"><a href="#tier-2本地-nvme">Tier 2：本地 NVMe</a></li><li class="toc-h3"><a href="#面向训练的数据格式">面向训练的数据格式</a></li><li class="toc-h3"><a href="#tier-3并行文件系统">Tier 3：并行文件系统</a></li><li class="toc-h3"><a href="#tier-4对象存储">Tier 4：对象存储</a></li><li class="toc-h3"><a href="#tier-5归档与冷存储">Tier 5：归档与冷存储</a></li><li class="toc-h2"><a href="#数据流水线方程">数据流水线方程</a></li><li class="toc-h3"><a href="#流水线化与预取">流水线化与预取</a></li><li class="toc-h3"><a href="#多工作进程数据加载">多工作进程数据加载</a></li><li class="toc-h3"><a href="#数据局部性与放置策略">数据局部性与放置策略</a></li><li class="toc-h2"><a href="#gpudirect-storage-与-cpu-数据拷贝旁路">GPUDirect Storage 与 CPU 数据拷贝旁路</a></li><li class="toc-h3"><a href="#完整数据路径">完整数据路径</a></li><li class="toc-h2"><a href="#checkpoint-存储架构">Checkpoint 存储架构</a></li><li class="toc-h3"><a href="#同步与异步-checkpoint-写入">同步与异步 Checkpoint 写入</a></li><li class="toc-h3"><a href="#checkpoint-保留策略与恢复验证">Checkpoint 保留策略与恢复验证</a></li><li class="toc-h2"><a href="#版本化数据与提交边界">版本化数据与提交边界</a></li><li class="toc-h3"><a href="#数据流水线中的重放与提交边界">数据流水线中的重放与提交边界</a></li><li class="toc-h3"><a href="#合成数据燃料管线">合成数据燃料管线</a></li><li class="toc-h2"><a href="#存储经济学">存储经济学</a></li><li class="toc-h3"><a href="#分层策略">分层策略</a></li><li class="toc-h2"><a href="#面向推理服务的存储">面向推理服务的存储</a></li><li class="toc-h3"><a href="#检索索引基础设施">检索索引基础设施</a></li><li class="toc-h2"><a href="#重塑层级边界的新兴存储技术">重塑层级边界的新兴存储技术</a></li><li class="toc-h2"><a href="#谬误与陷阱">谬误与陷阱</a></li><li class="toc-h2"><a href="#本章小结">本章小结</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>

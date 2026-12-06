@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol II · 第 15 章：可持续 AI——能耗、液冷 PUE、水耗与全生命周期碳账 · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="运营碳 vs 隐含碳（Embodied Carbon）、碳感知调度与硬件生命周期优化" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="../guide/vol2-15-sustainable-ai/" class="">交互精学版</a>
+        <a href="./" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link active" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V2·C15 · 完整译文版</div>
+        <h1 class="chapter-title">Vol II · 第 15 章：可持续 AI——能耗、液冷 PUE、水耗与全生命周期碳账</h1>
+        <p class="chapter-subtitle">运营碳 vs 隐含碳（Embodied Carbon）、碳感知调度与硬件生命周期优化</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../guide/vol2-15-sustainable-ai/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/cover_sustainable_ai_blueprint_labeled.webp" alt="可持续 AI 架构蓝图：展示从数据中心电网与功率上限、液冷与水耗、运营碳与隐含碳核算到碳感知调度的舰队级可持续系统全貌" loading="lazy" /><figcaption>可持续 AI 架构蓝图：展示从数据中心电网与功率上限、液冷与水耗、运营碳与隐含碳核算到碳感知调度的舰队级可持续系统全貌</figcaption></figure>
+<h2 id="本章目标">本章目标</h2>
+<p><em>为什么电力上限不仅决定了机器学习系统的运行成本，更直接决定了哪些系统在物理上能够存在？</em></p>
+<p>电力既是一项运营开支，更是一道决定“能造出什么系统”的物理硬约束。数据中心的功率预算由配电基础设施与散热能力共同锁定；一旦一次训练任务的功率需求超出这一上限，无论资金预算多么充裕，都无法按预期规模推进。盲目堆叠加速器只有在场地既能供电又能排热的前提下才有意义。因此，在单机上看似高效的设计，一旦复制到整个舰队规模，就可能在物理上变得不可行。其连锁反应远不止“训练延期”这么简单：预留给训练的电力额度将无法用于在线推理服务，而为容错备灾保持通电待机的冗余设备即使不做任何有效计算也在持续消耗资源。将计算任务迁移到其他区域或许能缓解局部供电瓶颈，却会同时改变碳排放、数据访问路径与截止时间约束。提升效率能改善这些权衡，但在需求随之膨胀时，降低单次请求的能耗并不保证总能耗下降。同样，即便全部改用清洁电力，也无法抹去芯片制造与设备换代所带来的环境代价。系统工程师必须在硬件的完整使用寿命内评估可行方案，并正视与数据中心共享水电资源的周边社区。因此，可持续性必须与准确率、延迟、可靠性并列，成为系统设计的一等约束：舰队必须在任何性能指标都无法逾越的物理资源红线内交付有效服务。从 C³ 视角看，计算（Compute）、通信（Communication）与协调（Coordination）共享同一份物理资源预算，三者叠加的资源需求共同决定了舰队能否运转。</p>
+<div class="callout"><p><strong>学习目标</strong></p>
+<ul>
+<li>解释为什么设施级电力与散热上限决定了哪些机器学习系统在物理上能够存在</li>
+<li>分析扩展定律驱动的算力增长、硬件能效进步与需求反弹如何共同塑造舰队资源消耗</li>
+<li>结合能耗、电源使用效率（PUE）、硬件制造与电网碳强度，计算运营碳、隐含碳与全生命周期碳排放</li>
+<li>剖析计算、内存数据搬运、电力输送、冷却排热与水资源供给如何约束可持续舰队运行</li>
+<li>按能耗、碳排放与电池预算对比训练、推理、边缘计算与联邦学习工作负载</li>
+<li>跨算法、基础设施、调度策略、硬件寿命与碳感知运维维度设计系统化缓解方案</li>
+<li>依据固定了功能单元、系统边界与碳信号的测量契约，审慎评估各类可持续性声明</li>
+</ul>
+</div>
+<h2 id="能源天花板">能源天花板</h2>
+<p>一个模型即便能抵御对抗攻击、在分布偏移下依然稳健，只要当地电网无法为其加速器供电、或机房无法排走其热量，它依然会彻底失效。<strong>可持续性（Sustainability）</strong> 正是从这道边界开始：在物理极限面前，准确率、延迟与可靠性不再充分，系统还必须严格满足电力、散热、水资源、碳排放与硬件寿命预算。模型执行的每一次算术操作都要用能量买单，而功率密度直接框定了数据中心算力容量的天花板。<button type="button" class="fn-ref" id="fnref-1" data-fn="1">[1]</button><span class="fn-inline" id="fn-inline-1" hidden><strong>[注 1]</strong> <strong>焦耳能量尺度（Joule energy scale）</strong>：按额定热设计功耗（TDP）建模，一块 NVIDIA A100 每秒消耗 400 焦耳能量（400 W），而真实工作负载的功耗必须依靠实测。大型模型训练并不存在单一通用的焦耳区间：模型规模、芯片数量、实测功耗、硬件利用率与训练时长中任意一项变动，都可能使总能耗改变数个数量级。工程核心在于理解“单次微小操作开销如何累积为设施级巨额能耗”，因此本章采用实测或明确建模的工作负载能耗，而非套用固定区间。</span></p>
+<p>当工程师优化一条数据库查询节省 100 毫秒时，这属于常规的性能调优。但在舰队规模下，如果同样的优化每天重复数十亿次且确实降低了单次完成查询的实测能耗，它就能切实削减电网负荷、制冷负载与碳排放。</p>
+<p>电力天花板使可持续性成为一项设计约束，而非事后汇报科目。突破物理运行包络的系统在运维意义上等同于崩溃的系统，因为它根本无法按目标规模部署。正如工程师必须为内存容量、互联带宽与容错机制建立预算一样，同样的工程纪律也必须用来预算焦耳、冷却负载、隐含碳与硬件更替周期。</p>
+<p>物理可行性划定了哪些舰队能够运行，而可持续性则进一步在完整使用寿命内比较各可行方案的环境代价。这笔账必须从声明了测量边界的工作负载能耗起算，继而延伸至碳排放、水资源与硬件制造。随后，占主导地位的生命周期项将决定工程团队应当优先采取能效优化、地理选址还是硬件延寿。通信与协调同样必须与计算并列记入账本：网络传输、同步等待与故障恢复期间，整套设备仍在耗电，即便有效计算已然停滞。根据舰队定律（Fleet Law），一次分布式训练迭代步骤的能耗等于平均舰队功耗乘以步长时间，因此每一秒未被掩盖的通信或同步开销，本质上都是一笔实打实的焦耳支出。后文“分布式系统能耗优化”一节将正式写出这一步长能耗账本。</p>
+<p>当代机器学习应用已迈入重工业尺度，单个 AI 数据中心园区的用电负荷堪比大型工业工厂。训练一个大型 AI 模型消耗的电力，大约相当于 120 个美国家庭一整年的用电量。驱动舰队级训练的扩展定律（Scaling Laws）要求以额外的算力、数据与参数换取每一次损失函数的下降，导致算力需求的增长速度远超硬件能效的提升速度。这种<strong>扩展驱动的增长（Scaling-driven growth）</strong> 是需求跑赢效率的第一种机制，而可持续 AI 将其视为必须正面求解的一等系统工程问题，而非留待部署后再处理的外部性。</p>
+<div class="callout"><p><strong>定义：可持续 AI（Sustainable AI）</strong></p>
+<p><strong>可持续 AI</strong> 是指对机器学习系统的全生命周期环境代价（涵盖训练、推理与硬件制造全过程中的能源、水资源与隐含碳）进行量化测量与系统优化，并将其与性能、准确率目标一并作为显式架构约束纳入系统决策的工程实践。</p>
+<ol>
+<li><strong>核心意义</strong>：训练 GPT-3 消耗了约 1,287 MWh 电力，约合 120 个美国家庭一年的用电量。同样的生命周期逻辑也适用于训练之后：预训练模型往往能以远低于从头训练的代价进行微调适配，而高并发推理最终可能主导总能耗。因此，可持续 AI 同时追踪一次性训练任务与持续性线上推理服务，而非将模型训练视为全部足迹。</li>
+<li><strong>关键区分</strong>：不同于将全年能耗汇总为年度 $\text{CO}_2$ 披露的企业级可持续发展报告，可持续 AI 工程作用于单个工作负载层面——依据每瓦浮点算力（FLOP/s per watt）选型硬件、在可再生能源充沛时段调度训练，并优先选择最小化推理 FLOPs 而非仅追求极限精度的模型架构。</li>
+<li><strong>常见陷阱</strong>：一个普遍误区是“只要换用可再生能源，可持续性问题就迎刃而解”。对于硬件密集型机器学习系统，<strong>隐含碳（Embodied Carbon）</strong>（即芯片、服务器与制冷设备在运行第一个训练任务前，于制造环节已排放的碳）在清洁电网或低利用率场景下足以与运营碳分庭抗礼；对于电池供电的消费级终端设备，制造环节甚至可能占据全生命周期足迹的大头。因此，硬件使用寿命与利用率同等关键。</li>
+</ol>
+</div>
+<p>AI 系统的环境影响贯穿完整生命周期：从半导体晶圆制造、数据中心土建，到模型训练、线上推理部署，直至最终的电子垃圾处置。把完整生命周期视为工程问题而非企业社会责任宣言，才能让可持续性从模糊愿景转化为可验证的工程指标。而优化这份足迹的第一步，是将工程直觉锚定在单次大模型训练的原始物理能耗上。</p>
+<p>任何能耗计算都必须先锁定测量边界——这一核算纪律要求跨舰队比较必须统一能量边界，单次运行亦然。<strong>加速器能耗</strong>不包含主机 CPU、主存、网络与存储；<strong>IT 能耗</strong>囊括上述全部支撑子系统；<strong>设施能耗（Facility Energy）</strong> 则进一步计入制冷系统与机房侧供配电损耗。</p>
+<p><strong>电源使用效率（PUE）</strong> 定义为同一时间窗口内设施总能耗与 IT 设备能耗之比（后文“设施级功率指标”一节给出形式化定义与盲区分析）。一次运行的<strong>舰队能量生产率（Fleet Energy Productivity）</strong> 是在声明边界下每焦耳完成的有效浮点运算数（FLOPs/J）。用有效训练 FLOPs 除以该生产率，即得对应测量边界的能耗。若边界为 IT 设备，则乘以 PUE 得到设施能耗；若测量边界已涵盖整座设施，再次乘以 PUE 就会造成基础设施开销的重复计算。单次完整训练的运营电力是定量账本的起点，而制造、水耗与报废则各自在独立边界内入账。</p>
+<p>GPT-3 相当于 120 个家庭年用电量的数据奠定了物理感知，但它只统计了单次任务进入单栋机房的电力。要为舰队级 AI 完整定价，我们需先将单次训练用电置于区域电网排放、全球数据中心需求与硬件制造的宏观背景下审视，再剖析指数级算力需求如何撞上电力、散热与效率天花板。将物理约束转化为工程预算，需要依次完成：工作负载能耗测量与建模、焦耳向运营碳与隐含碳的换算、数据中心供配电与水耗核算、一次性训练与累积推理的权衡，以及从晶圆制造到报废的全硬件生命周期评估，最终再系统排序技术缓解手段与治理标准。</p>
+<h2 id="环境影响的规模">环境影响的规模</h2>
+<p>以兆瓦时（MWh）计量的训练能耗往往不够直观，因为很少有工程师对“1 MWh 电网电力向大气排放多少温室气体”有直接体感。将训练能耗乘以电网碳强度因子，再折算为跨大西洋航班的 $\text{CO}_2$ 排放量，就能把抽象数字还原为具象的物理代价。</p>
+<div class="callout"><p><strong>计算笔记：训练的碳成本（The Carbon Cost of Training）</strong></p>
+<p><strong>问题</strong>：某团队训练一个 GPT-3 规模的大模型，将 1,287 MWh 视为设施总用电量。在给定电网碳强度因子下共排放多少 $\text{CO}_2$？相当于多少次跨大西洋往返飞行？</p>
+<p><strong>推导</strong>：</p>
+<ol>
+<li><strong>总能耗</strong>：训练能耗为 $1{,}287\text{ MWh} = 1{,}287{,}000\text{ kWh}$。</li>
+<li><strong>电网碳强度</strong>（美国平均值）：约 $0.429\text{ kg/kWh}$。</li>
+<li><strong>总排放量</strong>：$1{,}287{,}000\text{ kWh} \times 0.429\text{ kg/kWh} \approx 552{,}123\text{ kg }\text{CO}_2$。</li>
+<li><strong>横向对比</strong>：
+<ul>
+<li>纽约至伦敦单人往返航班排放：约 $1{,}000\text{ kg }\text{CO}_2$。</li>
+<li>比值：$552{,}123\text{ kg} / 1{,}000\text{ kg} = 552.1$ 次。</li>
+</ul>
+</li>
+</ol>
+<p><strong>系统洞察</strong>：在这些假设下，单次大模型训练的碳排放相当于数百次跨大西洋乘客往返飞行。该计算固定了设施能耗，因此改变电网因子就会成比例改变归因排放量。同样的用电量若放在水电主导的电网中，排放量仅占其中极小一部分——这正是下一则笔记要量化的选址杠杆。</p>
+</div>
+<p>同一任务的碳排放高度取决于电力来源。对于固定工作负载，电网排放因子与设施额外开销共同决定归因碳排放；下面的选址计算将率先剥离设施差异，单独隔离电网因子的影响。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/vol2_sustainable_ai_margin_001.svg" alt="同一任务的碳排放高度取决于运行地点：水电与煤电电网间的区域碳强度差异可达数十倍" loading="lazy" /><figcaption>同一任务的碳排放高度取决于运行地点：水电与煤电电网间的区域碳强度差异可达数十倍</figcaption></figure>
+<div class="callout"><p><strong>计算笔记：碳排放的地理差异（The Geography of Carbon）</strong></p>
+<p><strong>问题</strong>：某团队为一次耗电 10,000 MWh 的训练任务选择数据中心，对比站点 A（加拿大魁北克，水电主导，20 g $\text{CO}_2$/kWh）与站点 B（波兰，煤电主导，820 g $\text{CO}_2$/kWh）。两者均为同一排放边界下的取整年度电网均值（而非逐时信号或边际信号）。地理选址对模型碳足迹影响有多大？</p>
+<p><strong>推导</strong>：</p>
+<p>\[\text{碳排放} = \text{能耗} \times \text{电网碳强度}\]</p>
+<ol>
+<li>站点 A 排放：$10{,}000{,}000\text{ kWh} \times 20\text{ g/kWh} = 200{,}000{,}000\text{ g} = 200\text{ t }\text{CO}_2$。</li>
+<li>站点 B 排放：$10{,}000{,}000\text{ kWh} \times 820\text{ g/kWh} = 8{,}200{,}000{,}000\text{ g} = 8{,}200\text{ t }\text{CO}_2$。</li>
+<li>比值：$8{,}200\text{ t} / 200\text{ t} = 41\times$ 差距。</li>
+</ol>
+<p><strong>系统洞察</strong>：在设施用电完全相同的前提下，魁北克与波兰的电网碳强度本身就造成了 41 倍的归因排放差异。这一对比隔离了电网因子，但并未将选址优化与未测量的算法改动做排序比较。真实的舰队选址决策必须同时结合工作负载实测能耗与供电排放，综合评估所有可行站点与调度窗口。</p>
+</div>
+<p>需要注意的是，41 倍比值仅在“设施用电相同且采用年度平均因子”的前提下成立。后文“碳感知部署与调度”讨论的时间转移收益（等待更清洁的时段）并不能简单地直接乘在这个 41 倍之上，必须将时空联合调度作为一个整体决策来评估。</p>
+<p>上述两则计算笔记都将设施用电量作为已知输入，下面这则自测检查点则深入用电量内部，运用 IT 边界与设施边界的换算关系，从模型总浮点运算量、实测 IT 能效与 PUE 出发反向重构 GPT-3 级别的训练能耗预算。</p>
+<div class="callout"><p><strong>检查点：智能的能量（The Energy of Intelligence）</strong></p>
+<p>一个 1,750 亿（175B）参数的模型训练约需 $3.14 \times 10^{23}$ FLOPs。假设数据中心 PUE 为 1.1，在 IT 设备边界（含支撑系统但不含机房冷却与配电开销）上实测训练能效为 50 GFLOP/J：</p>
+<ul>
+<li><strong>训练能耗</strong>：计算该次训练的设施总能耗（单位：MWh）。</li>
+<li><strong>家庭年用电当量</strong>：按美国家庭年均用电 10.7 MWh 折算为家庭-年。</li>
+<li><strong>与披露值对账</strong>：将计算结果与 GPT-3 公开报道的 1,287 MWh 对比，指出需要调整哪项假设（实测能效还是 PUE）才能使两者吻合。</li>
+<li><strong>指标边界审视</strong>：通过区分能耗（MWh）与电网碳强度（g $\text{CO}_2$/kWh），评估“家庭-年用电量”是否足以刻画真实的环境代价。</li>
+</ul>
+</div>
+<p>如果说 GPT-3 的家庭用电当量锚定了单次训练的体量，那么放大到全球基础设施尺度，其影响则宏大得多。国际能源署（IEA）预测，到 2030 年全球数据中心电力消耗将攀升至约 945 TWh，接近全球总用电需求的 3%，其中 AI 加速服务器是核心增长引擎。<button type="button" class="fn-ref" id="fnref-2" data-fn="2">[2]</button><span class="fn-inline" id="fn-inline-2" hidden><strong>[注 2]</strong> <strong>数据中心的工业级用电规模</strong>：IEA 的 945 TWh 预测属于电力需求指标，不能直接等同于航空业或水泥业在全球温室气体排放中的占比。AI 基础设施与其他社会负荷争夺可交付电力；扩容需要依赖富余电网容量、新增发电与输电供给，或通过削减/转移竞争性负荷来实现，而未必总能在同一区域内新建电厂。</span> 历史研究表明训练算力经历了爆炸式增长，但在缺乏配套能效实测数据的情况下，算力倍增并不等同于能耗同倍增长。</p>
+<p>除直接运行用电之外，AI 系统还通过硬件制造与原材料消耗施加沉重的环境压力。芯片与配套服务器的生产在第一次训练任务启动前便已产生大量工业排放与资源消耗。<button type="button" class="fn-ref" id="fnref-3" data-fn="3">[3]</button><span class="fn-inline" id="fn-inline-3" hidden><strong>[注 3]</strong> <strong>GPU 制造隐含碳</strong>：NVIDIA HGX H100 产品碳足迹报告显示，一块 8 卡 H100 基板的制造隐含碳为 1,312 kg $\text{CO}_2\text{e}$（二氧化碳当量，即将其他温室气体按同等增温潜势折算为 $\text{CO}_2$ 质量），均匀分摊到 8 块 GPU 上约为每卡 164 kg $\text{CO}_2\text{e}$。此外，先进制程晶圆制造还消耗海量超纯水、特种气体与高危化学品，这些均无法从纯能耗账本中看到，因此仅看单卡碳数字仍会低估制造环节的完整生态足迹。</span> 在硬件生命的另一端，退役设备进入电子垃圾流。工作负载的快速演进常促使算力中心在物理损坏前便提前淘汰加速器；退役是否必然沦为环境污染，取决于设备的再利用与合规处置路径。<button type="button" class="fn-ref" id="fnref-4" data-fn="4">[4]</button><span class="fn-inline" id="fn-inline-4" hidden><strong>[注 4]</strong> <strong>AI 硬件电子垃圾</strong>：淘汰加速器并不必然制造电子垃圾，设备可通过降级复用、二手转售或专业材料回收延续价值。评估报废影响必须依据真实设备清单、材料成分与末端处置去向。延长有效服役年限可以推迟新制造与报废周期，而合规拆解处理能有效阻断电子废弃物中有毒重金属与化学物质的泄漏。</span></p>
+<p>这些环境挑战本身就是能源天花板的组成部分，而非附加项，因为承载土地、水源、电网容量与废弃物处理的当地社区分担了系统的隐性成本。由于 AI 的经济与技术红利常集中在系统的某一端，而用电、用水、占地与电子垃圾负担却落在另一端，可持续性本质上是一个资源分配问题，必须内置于系统设计之中，而非留待部署后补写报告。然而，即便把当下的静态足迹全部算清，依然低估了工程挑战的严峻程度——因为驱动这一切的算力需求正以远超硬件能效吸收能力的指数速度滚雪球式膨胀。</p>
+<h2 id="指数级增长与物理约束">指数级增长与物理约束</h2>
+<p>在 2012 年至 2023 年的 11 年间，前沿模型的训练算力从 AlexNet 的约 $4.7 \times 10^{17}$ FLOPs 飙升至 GPT-4 级别系统的约 $2 \times 10^{25}$ FLOPs，暴增约 4,500 万倍，把硬件能效进步甩开数个数量级。Sevilla 等人估算，2010 年后著名机器学习模型的训练算力大约每 6 个月翻一番，远快于晶体管微缩历史上每两年翻一番的节奏。基于 Epoch AI 截至 2026 年涵盖 468 个著名训练任务的统计数据，其中 69 个在发布时处于前沿（Frontier）的训练任务，其算力年均增长约 4.6 倍（95% 置信区间为 4.3 倍至 4.9 倍），每 5.5 个月翻倍一次，将 2012 年以来的算力跨度推过 9 个数量级，峰值触及 $10^{27}$ FLOPs。更大的模型参数量、更长的训练周期以及持续攀升的线上推理流量，分别通过不同机制叠加到总工作量之上。因此，单次操作的能耗完全可能在下降的同时，舰队总能耗仍在攀升——最终结果取决于舰队完成的有效工作总量与执行效率两者的博弈。</p>
+<p>过去几十年间，半导体工艺进步之所以能消化掉应用负载的增长，是因为晶体管密度提升与单次开关能耗降低同步发生。摩尔定律刻画了晶体管数量的增长，而<strong>登纳德缩放定律（Dennard scaling）</strong> 解释了为何同步缩小器件尺寸与降低供电电压能保持芯片功率密度恒定。晶体管数量增加本身并不保证能效提升；一旦电压微缩撞上漏电流等物理极限，晶体管更密集的芯片就不再自动享有成比例的省电红利。<button type="button" class="fn-ref" id="fnref-5" data-fn="5">[5]</button><span class="fn-inline" id="fn-inline-5" hidden><strong>[注 5]</strong> <strong>登纳德缩放定律与可持续性</strong>：Robert Dennard 于 1974 年指出，按比例降低供电电压可使更小的晶体管维持恒定功率密度。该规律在 2005 年前后因静态漏电流剧增而终结。对数据中心而言，这意味着每次硬件换代都必须严卡既有机房供电与散热包络；对 AI 可持续性而言，这意味着制程微缩不再免费赠送能效红利，迫使系统转向 GPU、TPU 等通过架构并行性与数据复用换取能效的专用加速器。</span> 此后的每一次能效跃升，都必须依赖器件创新、微架构专精以及应用层工作量削减的协同发力。</p>
+<p>在固定核算边界下，总能耗等于总工作量除以实测每焦耳有效工作量。执行效率的提升降低 IT 能耗，而 PUE 再将设施级开销叠加在 IT 能耗之上。算法创新也能削减达到同等质量目标所需的计算量。这些因素必须协同实测，而不能直接由历史算力增长曲线线性外推。</p>
+<p>此外，单任务效率与总需求甚至可能反向运动。舰队总能耗等于“单次完成任务的能耗”乘以“完成任务的总数”，因此舰队能耗预测必须同时明确这两个因子及工作负载结构。任务变便宜往往会刺激任务量以更快的速度膨胀：如果单任务能耗下降 10 倍，而任务总量增长 100 倍，舰队总能耗反而暴涨 10 倍。这种<strong>需求反弹（Rebound）</strong> 是需求跑赢效率的第二种机制，有别于章首提到的扩展驱动增长——扩展驱动增长关注的是扩展定律推动单个前沿模型所需算力的膨胀，而反弹效应关注的是单次任务降本后触发的应用规模爆发。后文“缓解策略”将以它在经济学中的经典名称——<strong>杰文斯悖论（Jevons paradox）</strong>——系统分析这一现象。</p>
+<h3 id="功率包络与能源墙">功率包络与能源墙</h3>
+<p>一次短暂的训练脉冲哪怕累积兆瓦时（MWh）预算并不惊人，也可能瞬间拉爆变电站断路器或击穿冷水机组容量；相反，在较小集群上持续运行一个月的任务尽管总能耗高得多，却能安稳留在功率包络之内。能耗账本用总工作量除以每焦耳有效功并叠加上设施开销，但物理基础设施施加的是另一道独立的<strong>瞬时功率约束</strong>：电网馈线、供配电链路与制冷系统直接封顶了同一时刻能够安全并网运行的活跃算力规模。</p>
+<p>这两道边界遵循截然不同的算术规律（如下图所示）。<strong>功率上限是瞬时的</strong>：设施实时功耗绝不能超过电网馈入容量（$P_{\text{facility}} \le P_{\text{grid}}$）。由于 IT 功率等于设施功率除以 PUE，馈线容量直接锁定了可同时满载运行的服务器台数上限（$N \le P_{\text{IT}} / P_{\text{server}}$），与任务持续多久毫无关系。<strong>能耗账本则是累积的</strong>：将平均功耗对挂钟时间积分得到总运行能耗（$E_{\text{total}} = P_{\text{avg}} \times T_{\text{job}}$）。突破电气或热力上限会触发强制限频、降功耗保护乃至停机跳闸；而累积能耗则进入电费账单与碳排放账本，同时受电价机制与电网碳强度因子的调制。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/power-energy-boundaries.svg" alt="功率与能耗的双重物理边界：变电站馈线与制冷能力施加瞬时功率天花板（锁定并发加速器数量），对运行时间积分则形成累积能耗预算" loading="lazy" /><figcaption>功率与能耗的双重物理边界：变电站馈线与制冷能力施加瞬时功率天花板（锁定并发加速器数量），对运行时间积分则形成累积能耗预算</figcaption></figure>
+<p>因此，能源墙是一个与具体工作负载绑定的物理可行性问题，而非放之四海而皆准的常数倍增器。工程师必须在可用电力与制冷包络内统筹安排计算量、截止时间与模型质量目标，再按实际运行时间核算总能耗。更高能效的硬件只有当工作负载真正发挥出其能效、且最终需求未越过物理边界时才有意义。在前沿大模型尺度下，首要的瓶颈问题已经变成：到底能不能向集群输送足够大的电力。</p>
+<div class="callout"><p><strong>灯塔案例：原型 A（GPT-4 / Llama-3 级别）——撞上能源墙</strong></p>
+<p>在原型 A（前沿大模型）尺度下，电力瓶颈暴露得最为尖锐。一个 25,000 卡 GPU 集群的规模大约是本书 1,024 卡参考集群的 24 倍。按每张芯片 700 W 计算，仅裸加速器功率就高达 <strong>17.5 MW</strong>，尚未计入主机服务器、高速网络与数据中心制冷开销。这道约束本质上是物理的而非财务的——它是一个电网容量问题。运行原型 A 级别任务的机构往往需要自建专属电力基础设施，或选址在拥有富余可再生电力的区域。因此，碳感知调度（将非紧急任务移至清洁电网时段）与地理优化（按电力、散热与碳约束综合选址）成为与算力容量规划同等关键的舰队级架构决策。</p>
+</div>
+<p>仅裸加速器功耗就高达十余兆瓦的现实，使电网接入能力直接成为系统能否部署的先决条件。</p>
+<div class="callout"><p><strong>实战警示：当电网成为硬瓶颈（爱尔兰，2022 年）</strong></p>
+<p><strong>背景</strong>：2022 年 7 月，爱尔兰政府发布《数据中心在爱尔兰企业战略中作用的政府声明》，直面该国数据中心用电占比急剧攀升引发的电网容量危机。</p>
+<p><strong>机制</strong>：数据中心电力需求增速远超电网输配设施扩容速度。声明明确指出，都柏林地区在完成大规模输电网络加固前，已无力承接新增数据中心的并网用电申请。</p>
+<p><strong>影响</strong>：电网接入容量成为都柏林新建数据中心项目的生死门禁。新申请不得不排队等待输电网升级或被迫转向其他区域，仅已签约项目和既有站点得以继续运行。</p>
+<p><strong>应对方案</strong>：政府声明要求优先推进电网加固、引导数据中心向电力富余区域分流，并推动新增算力与新增可再生能源供给挂钩。但这些只是应对路径，并不意味着电网瓶颈已经解除。</p>
+<p><strong>系统教训</strong>：可持续 AI 受制于并网容量、地理分布与电力系统充裕度。高能效加速器固然有益，但算力舰队的扩张速度绝不可能超过喂养它的电网——系统的第一瓶颈正从硅片内部外移至变电站。</p>
+</div>
+<p>即便成功拿到了足以支撑集群持续兆瓦级功耗的变电站馈线，也只解决了电网难题的一半，因为大规模训练任务并不会像恒定电阻那样平稳用电。</p>
+<h3 id="数据中心电网动态">数据中心电网动态</h3>
+<p>当成千上万张加速器同时进入一次集体通信同步屏障（如 AllReduce），又在片刻之后齐步恢复稠密矩阵乘法时，整座机房的功率需求会步调一致地骤降再骤升。与传统云计算中海量相互独立请求自然平滑波动的特性截然不同，分布式训练的强同步阶段会将单卡功耗波动放大并耦合为机房级负载阶跃，直接冲击外部电网接口。</p>
+<p>尽管训练阶段的切换会让芯片侧功耗瞬间剧变，但设备侧的负载阶跃并不会原封不动地直达市电接入点。其最终冲击幅度取决于单卡功耗、协同工作节点数以及计算-通信重叠（Overlap）程度。板级稳压器、去耦电容、电源转换器以及不间断电源（UPS）控制环路会层层过滤上游响应。<strong>能量缓冲（Energy buffering）</strong> 在负载突变时主动吐出或吸收能量：当集群同步跃升进入矩阵计算阶段时缓冲放电，当集群回落至通信等待阶段时缓冲充电，从而让电网侧看到的功率波动远小于芯片侧。缓冲装置的部署层级、容量大小与响应速度，必须精准匹配其所要保护的电气边界。</p>
+<h3 id="训练规模的能源集中度">训练规模的能源集中度</h3>
+<p>电网与选址约束之所以如此棘手，在于大模型训练会将海量能源消耗高度集中在漫长且强同步的连续运行窗口内。除了单次任务的总能耗体量，分布式训练引入的网络通信与同步额外开销也进一步推高了能耗账本。<button type="button" class="fn-ref" id="fnref-6" data-fn="6">[6]</button><span class="fn-inline" id="fn-inline-6" hidden><strong>[注 6]</strong> <strong>训练通信能耗开销</strong>：分布式训练将网络数据传输、同步等待停顿与检查点 I/O 均带入能耗账本。通信能耗占比高度依赖具体负载与集群拓扑：并行策略、张量尺寸、互联链路技术、利用率损失以及额外收敛迭代步数，共同决定通信究竟是次要开销还是主导能耗项。因此必须针对实际运行实测或建模，绝不能套用固定百分比。</span></p>
+<p><strong>时间上的高度集中</strong>，是大型训练战役与“将同等电量平摊到一整年普通负荷中”的本质区别。一次前沿模型训练会将原型 A 集群 17.5 MW 的裸加速器功耗（尚未计入主机、网络与冷却）连续拉满数周甚至数月，且其同步计算与通信阶段驱动全集群功耗齐步振荡。因此，设施必须按<strong>持续峰值功率</strong>而非年度均值配电，电网面对的也不是无数细碎独立的负载，而是一头高度同步的巨型脉冲负荷。随着代际演进不断推高参数规模、训练 Token 预算或两者并增，这种集中度正愈演愈烈。</p>
+<p>2016 年以来的十年间，持续演进的前沿训练将单次预训练能耗推过了大型公用事业发电厂一整天的发电量。在 Epoch AI 记录了集群硬件配置与训练时长的 122 个独立训练任务中，研究人员依据加速器数量、芯片热设计功耗（TDP）、<strong>1.82 倍</strong>的服务器机箱功耗系数（整机峰值功率与 GPU TDP 之比）以及设施 PUE 建模峰值设施功率，再对挂钟训练时长积分，得到各任务的设施能耗上界。其中 23 个前沿预训练任务的上界能耗年均增长约 <strong>3.0 倍</strong>（95% 置信区间为 2.5 倍至 3.6 倍），之所以慢于 4.6 倍/年的算力增速，是因为硬件进步推动建模能效（FLOPs/J）以每年约 <strong>1.5 倍</strong>的速度提升。即便计入这一能效红利，前沿训练依然跨越了 <strong>24,000 MWh</strong> 红线——即一座 <strong>1 GW</strong> 额定装机容量发电厂满负荷连续发电一整天（24 小时）的产出——并在商业保密政策导致 2025 年初之后多数新模型不再公开训练时长之前，于 Grok 3 处触及约 <strong>240,000 MWh</strong> 的建模上界。</p>
+<p>将模型研发方自行披露的锚点数据与上述峰值建模上界并排对照，便能一眼看出为何“脱离测量边界的能耗数字毫无意义”。以 GPT-3 为例，Patterson 等人基于 OpenAI 实测的每 GPU 服务器平均功耗 <strong>330 W</strong> 与 <strong>1.10</strong> 的设施 PUE，给出设施电表口径的能耗为 <strong>1,287 MWh</strong>；而 Epoch AI 的峰值容量模型给出约 <strong>1,800 MWh</strong>（高出 <strong>1.4 倍</strong>），原因在于其 1.82 倍机箱功耗系数高于 GPT-3 实测的主机与网络功耗。而在 TPU 集群上，由于通信与 I/O 同样会使芯片持续功耗显著低于额定 TDP，峰值容量估算值往往比电表实测值高出 2 到 3 倍。</p>
+<p>在 Llama 3.1-405B 上，测量边界差异将差距进一步拉大。Meta 模型卡披露该模型使用了 <strong>3,084 万（30.84M）H100 GPU-小时</strong>，单卡芯片 TDP 为 <strong>700 W</strong>；两者直接相乘，得到不含主机 CPU、网络织网与制冷开销的纯加速器 TDP 口径能耗为 <strong>21,588 MWh</strong>；若乘以 <strong>1.10</strong> 的超大规模数据中心 PUE，则约为 <strong>24,000 MWh</strong>。而 Epoch AI 的完整设施上界高达约 <strong>48,000 MWh</strong>，达到纯加速器 TDP 乘积的 <strong>2.2 倍</strong>。这一 2.2 倍可精确拆解为两个因子的乘积：其一，计入整机与设施 PUE 后的 <strong>1.97 倍</strong>功率边界放大系数，将 3,084 万 GPU-小时推升至约 <strong>43,000 MWh</strong>；其二，更长的推断挂钟窗口（<strong>3,510 万 GPU-小时</strong>，放大 <strong>1.14 倍</strong>）再将其推至 48,000 MWh 的 Epoch 上界。即便按较窄的“加速器加 PUE”边界计，单次前沿训练如今也已将约一座吉瓦级电厂一整天的发电量浓缩进了几个月的连续运行中。</p>
+<p>扩展定律从根源上解释了为何这种能源集中度仍在不断攀升。在 Kaplan 等人研究的区间内，测试集损失随算力、数据 Token 数与参数量呈平滑幂律下降，而对能耗账本最关键的是极小的算力幂指数：它意味着<strong>每争取一次固定比例的损失下降，都必须付出算力的乘数级暴涨</strong>。由于所需算力与“旧损失/新损失”的 20 次方成正比，在算力受限区将测试损失再压低 10%，就需要投入 <strong>8.2 倍</strong>的算力，而再压低下一个 10%，又要再乘以一个 8.2 倍。除非实测 FLOPs/J 能以同等速度跃升，否则通用扩展定律的边际收益递减就会以训练能耗乘数级暴涨的形式直接拍在机房供电门头上。正因为在该区间内“堆硬件与数据就能稳定买到质量提升”，算力需求才一骑绝尘地甩开了硬件能效。</p>
+<p>在训练之外，推荐系统与生成式 AI 服务等高并发线上系统在训练结束后仍需长年累月执行海量推理。同时，为训练和推理扩建集群会在运行哪怕第一步梯度下降之前就先欠下一笔庞大的制造排放——在企业排放盘查中，芯片制造归入 <strong>范围 3（Scope 3）</strong> 供应链排放，而非现场燃料燃烧或外购电力。要精确框定训练、推理与硬件制造的累积重担，就必须将设施功耗拆解为组件级模型与直接遥测数据，并要求每一份估算严格声明其统计边界，以确保不同数字之间具备可比性。</p>
+<h2 id="能耗测量与建模">能耗测量与建模</h2>
+<p>一个在大语言模型训练期间消耗 5 MW 电力的数据中心集群，真正送进矩阵乘法单元的功率只占其中一部分，其余则消散在主机处理器、内存、网络交换、供配电转换与冷水机组中。工程师绝不可能靠一张月度电费总账单来优化这些环节的损耗。</p>
+<p>供配电网络与冷却系统构成了数据中心算力容量的物理铁律。系统化测量把这些铁律变成工程师可以行动的数字——前提是在动用任何功耗模型或测量仪器前，先明确“记录什么”以及“瞄准哪个生命周期阶段”。正如性能工程讲究“先剖析、后优化”，可持续 AI 工程同样铁律般地要求“先测量、后缓解”。</p>
+<p>全章贯穿的决策闭环始终如一：<strong>先测出占主导地位的生命周期项，定位其背后的物理瓶颈，选择精准作用于该项的干预手段，最后检验需求反弹是否吞噬了所获收益</strong>。运营用电、隐含碳、制冷开销、水耗与电子垃圾各自对应不同的工程杠杆。迁移任务位置可以改变运营碳强度，却无法撤销芯片制造时已经产生的排放；延长设备服役可以推迟新硬件采购，却同时拉长了旧设备的运营电耗周期。因此，可持续设计必须沿着各项账目追踪每一项干预的传导路径，再比较完整闭环的净结果。</p>
+<p>一项可持续性声明只有满足<strong>可持续性测量契约（Sustainability Measurement Contract）</strong> 才具备可比性。它在可复现性能测量契约（已固定工作负载及质量门禁、系统状态、计时边界与统计窗口及离散度）的基础上，新增了五个必备字段，用来锁定能耗的覆盖范围及向碳排放的换算规则：</p>
+<ul>
+<li><strong>功能单元（Functional unit）</strong>：明确计费的有效工作单位，例如“完成一次规定精度的模型训练”或“在规定输出质量下服务 1,000 次线上请求”。</li>
+<li><strong>系统边界（System boundary）</strong>：逐一声明计算、内存、网络、机房设施、硬件制造与报废回收中哪些环节进入账本（遵循 ISO 14040/14044 生命周期评估规范）。</li>
+<li><strong>归因规则（Attribution rule）</strong>：明确共享基础设施及硬件隐含碳如何在共用场地的不同工作负载与硬件代际间分摊。</li>
+<li><strong>碳信号类型（Carbon signal）</strong>：显式声明将能耗换算为碳排放所采用的是<strong>平均碳强度</strong>还是<strong>边际碳强度</strong>。</li>
+<li><strong>时空坐标（Time and location）</strong>：固定作业运行的起止时段与所在电网区域，从而锁定碳信号对应的时空物理实体。</li>
+</ul>
+<p>此外，基础契约延续下来的统计报告还必须给出结论对上述五项假设的<strong>敏感性分析</strong>。缺漏任何字段的测量或许仍可用于局部组件诊断，但绝不能支撑端到端的可持续性对比。GPT-3 之后的许多前沿模型普遍缺乏同口径能耗披露，因此补齐这五个字段必须依靠工作负载实测遥测，而非仅凭公开的模型卡片。</p>
+<p>这一测量契约还清晰划开了两个极易混淆的核算问题。<strong>归因核算（Attributional accounting）</strong> 用于盘点历史观察到的总排放并按比例分摊给各工作负载以供汇报，通常采用电网平均碳强度及上述分摊规则。<strong>后果核算（Consequential accounting）</strong> 则用于评估“某项工程决策会如何改变大气中的真实排放”，例如当调度器把 1 MWh 负荷挪到另一时段或另一区域时，电网调度序列中处于边际位置的发电厂（即随需求增减而实际增减出力的电厂）会发生什么变化。<strong>边际排放因子（Marginal emissions factor）</strong> 反映的就是这类边际机组的排放——即便某个电网的年度平均电源结构很清洁，其边际调峰机组仍可能是化石燃料电厂。简言之，归因核算回答“既有足迹中哪一份归该工作负载”，后果核算回答“改变该工作负载能否真正减少总排放”。因此，碳感知调度需要适合后果分析的边际信号，哪怕机构年度盘查采用的是归因均值。鉴于真实可用的边际因子可能是历史估算、预测值，甚至在目标时空缺失，测量契约必须如实记录数据来源、时间分辨率与不确定度，而不能把“边际值”当成放之四海而皆准的精确观测值。</p>
+<h3 id="功耗建模基础">功耗建模基础</h3>
+<p>要填好测量契约中的“系统边界”字段，必须从硬件如何把电能转化为计算的物理本质出发——因为把数值精度砍半或剪掉一半权重，绝不会自动让数据中心电费减半。静态漏电、内存数据搬运与机房制冷都会在电能抵达算术逻辑单元前各自抽成。要追踪每一瓦特的去向，需要建立跨越三个层级的功耗模型：芯片级的 <strong>CMOS 功耗方程</strong> 揭示为何电压、精度与翻转活性至关重要；物理优化机制阐明算法改动如何映射到底层电路参数；设施级指标则检验芯片级省电能否穿透制冷与配电损耗最终落袋。</p>
+<h4>CMOS 功耗方程</h4>
+<p>任何数字集成电路的功耗都源于两种基本物理机制：<strong>动态功耗（Dynamic power）</strong> 来自晶体管在高低电平间的充放电翻转，<strong>静态功耗（Static power）</strong> 则来自晶体管即便处于名义关断状态仍持续流过的<strong>漏电流（Leakage current）</strong>。总功耗可形式化表示为：</p>
+<p>\[P_{\text{total}} = P_{\text{dynamic}} + P_{\text{leakage}} = \alpha C V^2 f + V I_{\text{leak}}\]</p>
+<p>在动态功耗项 $P_{\text{dynamic}} = \alpha C V^2 f$ 中，<strong>开关活性因子（Switching activity factor）</strong> $\alpha$ 刻画每个时钟周期内按电容加权的电路翻转比例，它并不等同于“有效计算利用率”；$C$ 为被驱动电路与互连线的等效负载电容；供电电压 $V$ 以平方项进入方程；时钟频率 $f$ 决定了每秒的翻转机会。每焦耳能产出多少有效功，取决于这些电平翻转实际推进了多少有效算术计算。</p>
+<p>静态功耗项 $P_{\text{leakage}} = V \cdot I_{\text{leak}}$ 取决于漏电流 $I_{\text{leak}}$，其对温度的敏感度因半导体工艺、电压与工作点而异。芯片温度升高会推高漏电流，进而产生更多废热、把温度推得更高，形成正反馈；散热与功耗控制环路必须将该反馈牢牢锁定在热稳定区间内。因此，漏电建模必须采用匹配具体器件的参数，而不能套用经验性的“温度每升多少度漏电翻倍”法则。</p>
+<p>电压的平方依赖关系意味着，在保持翻转活性、电容与频率不变的条件下，将供电电压从 $1\text{ V}$ 降至 $0.8\text{ V}$，动态功耗便直降 <strong>36%</strong>。但电路仍必须在单个时钟周期内完成信号翻转，因此降压往往伴随着降频——这虽然进一步压低了动态功耗，却会拉长执行时间。最终是否真正省能（焦耳），取决于变长的执行时间与期间持续消耗的静态功耗两者的净权衡。</p>
+<h4>能效优化的物理机制</h4>
+<p>CMOS 功耗方程清晰解释了各类模型压缩与加速技术究竟通过何种物理途径省电：</p>
+<ul>
+<li><strong>量化（Quantization）</strong> 降低数值精度，可缩小算术运算单元位宽并削减沿内存层级搬运的字节数。但最终能否真正降低整机能耗，取决于底层算子（Kernel）实现、数据打包与格式转换开销、实际内存流量、硬件利用率以及原系统的真实瓶颈。降低精度本身并不会自动允许芯片降低供电电压（电压与频率受物理实现、工艺与时序裕量锁定）。因此量化作用于运算次数与数据搬运项，唯有端到端实测才能确立真实节能幅度。</li>
+<li><strong>剪枝（Pruning）</strong> 移除神经网络中的冗余权重，但并不会把已流片加速器上的物理晶体管抹掉。只有当执行引擎真正跳过被剪掉的乘加运算或不再搬运对应权重时，它才能节省动态能耗。结构化剪枝能够直接映射为尺寸更小的稠密矩阵算子；非结构化剪枝则必须依赖支持稀疏模式的硬件与内核，且稀疏索引与不规则访存带来的额外开销不能吃掉省下的能量。在 CMOS 方程中，剪枝起效靠的是降低开关活性 $\alpha$ 与通电执行时间，而非改变芯片固化的物理电容 $C$。</li>
+<li><strong>专用加速器（Specialized accelerators）</strong> 通过削减指令提取与控制开销、强化片上局部数据复用以及将张量计算映射到高密度专用数据通路来提升每焦耳有效功。让算术单元保持高产出能够摊薄静态功耗与外围支撑功耗；反之，若盲目提高翻转活性却未增加有效输出，只会白白推高功耗。</li>
+</ul>
+<h4>设施级功率指标</h4>
+<p>PUE 从开篇边界起就反复出现在设施能耗公式中。在厘清 IT 内部芯片与内存机制后，有必要给出 PUE 的严格定义及其盲区。设施边界上的 PUE 定义如下：</p>
+<p>\[\text{PUE} = \frac{P_{\text{facility}}}{P_{\text{IT}}}\]</p>
+<div class="callout"><p><strong>定义：电源使用效率（Power Usage Effectiveness, PUE）</strong></p>
+<p><strong>PUE</strong> 是数据中心运维与机器学习系统工程师衡量机房基础设施额外能耗开销的核心比值，等于设施总输入功率与 IT 设备实际功耗之比（$P_{\text{facility}} / P_{\text{IT}}$）。</p>
+<ol>
+<li><strong>核心意义</strong>：刻画数据中心非 IT 基础设施的额外开销。$\text{PUE} = 1.0$ 代表理论极限（零设施开销）；$\text{PUE} = 1.10$ 意味着 IT 设备每消耗 100 W，机房还需额外投入 10 W 用于制冷与设施侧供配电损耗。</li>
+<li><strong>关键区分</strong>：不同于计算能效（FLOP/s per watt），PUE 仅度量<strong>设施效率</strong>（即非 IT 开销相对于 IT 负荷的比例）。处于 IT 测量边界内部的闲置服务器与服务器内部电源损耗全部算在分母 $P_{\text{IT}}$ 中——PUE 丝毫不衡量算力是否在做有效计算。</li>
+<li><strong>常见陷阱</strong>：把低 PUE 等同于“绿色数据中心”是典型误区。PUE 只看基础设施开销比，完全不关心电力的碳强度；一座煤电驱动但 PUE 为 1.15 的数据中心，其环境破坏远超一座水电驱动、PUE 为 1.45 的站点。</li>
+</ol>
+</div>
+<p>$\text{PUE} = 1.0$ 仅表示非 IT 设施开销为零，绝不代表所有电能都转化成了有效计算——空转的服务器和阻塞等待的 GPU 全都安稳躺在分母里。2022 年行业调研显示，全球数据中心平均 PUE 约为 <strong>1.55</strong>（即 IT 之外还要额外付出约 55% 的基础设施电力），老旧风冷机房甚至更高；而头部超大规模数据中心借助冷气候自然风冷、面向高密度 GPU 集群的液冷以及高效配电，可将 PUE 压低至 <strong>1.1 至 1.2</strong>。下面这则笔记量化了这一开销差在连续运行集群上的电量与资金代价。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/vol2_sustainable_ai_margin_002.svg" alt="PUE 衡量叠加在 IT 设备能耗之上的数据中心设施额外开销" loading="lazy" /><figcaption>PUE 衡量叠加在 IT 设备能耗之上的数据中心设施额外开销</figcaption></figure>
+<div class="callout"><p><strong>计算笔记：PUE——制冷与设施开销的账单</strong></p>
+<p><strong>问题</strong>：某团队运营一个 2 MW IT 负荷的集群。若将设施从传统风冷的 PUE 1.58 优化至前沿水平的 PUE 1.10，每年可节省多少电量与电费？</p>
+<p><strong>推导</strong>：</p>
+<p>节省的电量等于基础设施额外开销差值 $(\text{PUE} - 1)$ 乘以 IT 负载与全年时长：</p>
+<ol>
+<li><strong>开销降幅</strong>：$1.58 - 1.10 = 0.48$。</li>
+<li><strong>年节电量</strong>：$2\text{ MW} \times 0.48 \times 8{,}760\text{ h/年} \approx 8{,}409.6\text{ MWh}$。</li>
+<li><strong>年电费节省</strong>：按每兆瓦时 70 美元计，$8{,}409.6\text{ MWh} \times 70\text{ 美元/MWh} \approx 588{,}672\text{ 美元}$。</li>
+</ol>
+<p><strong>系统洞察</strong>：这项纯设施级优化无需改动任何一行模型代码，收益与可削减的非 IT 开销成正比，因此在老旧低效机房中回报最大。</p>
+</div>
+<p>通过水分蒸发压低制冷电耗，会把一部分设施环境负担从电力转移到水资源上。这一权衡由<strong>水资源使用效率（Water Usage Effectiveness, WUE）</strong> 形式化定义：</p>
+<p>\[\text{WUE} = \frac{W_{\text{water}}}{E_{\text{IT}}}\]</p>
+<p>WUE 的单位为升每千瓦时（L/kWh），典型区间为 <strong>0.5 至 2.0 L/kWh</strong>，取决于气候条件与冷却技术。若一座 WUE 为 1.8 L/kWh 的数据中心运行一次消耗 10,000 MWh IT 能耗的模型训练，将消耗 <strong>1,800 万升水</strong>——按美国家庭年均用水 38 万至 45 万升计，约合 <strong>40 至 47 个家庭一年的用水量</strong>。切记：若已知的是设施总能耗，必须先除以 PUE 还原到 IT 能耗边界，才能乘以 WUE。</p>
+<p>在线推理同样有独立的水耗账本，算法完全一致。Google 披露其服务 Gemini 助手的数据中心舰队 WUE 为 <strong>1.15 L/kWh</strong>。同一研究在全服务栈口径下测得中位 Gemini 文本提示词的 IT 能耗（不含设施额外开销），乘以该 WUE 即得出其报告的<strong>单次提示词耗水 0.26 mL</strong>。单条提示词的耗水量微不足道，但当服务每天应答数十亿次请求时，同样的算术便会累积为设施级的巨量用水需求。这正是冷却选型及其依托流域必须前置到推理服务架构设计中、而非仅在训练预算里考虑的原因。此外，即使不更换硬件，改进既有机房制冷设备的运行控制策略也能显著改变这些设施指标。</p>
+<h4>案例研究：DeepMind 数据中心冷却能效优化</h4>
+<p>Google 的数据中心冷却实践展示了运行控制参数如何重塑 PUE。由于服务器实时负载、室外气象条件以及水泵与冷水机组之间的强非线性耦合，固定经验规则很难维持最优能效。在早期 PUE 预测模型的基础上，DeepMind 利用海量机房传感器遥测数据训练神经网络，预测未来 PUE 并推荐最优控制设定点，同时配合独立的温度与压力预测模型校验推荐方案是否满足安全运行红线。</p>
+<p>在公开披露的现网测试中，该系统使数据中心<strong>冷却能耗直降 40%</strong>，并使<strong>整体 PUE 额外开销下降 15%</strong>。由 PUE 定义可知，15% 的开销降幅削减的是非 IT 额外项 $(\text{PUE} - 1)$ 的 15%，而非设施总电耗的 15%；因此在同等 IT 负荷下，初始 PUE 越高的设施获益越大。该结果证明了被测站点的显著增益，而非对所有机房千篇一律的百分比承诺。</p>
+<p>尤为关键的是，这笔节能纯粹源于优化既有水泵、冷机与冷却塔的运行调度软件，而未动土重建制冷硬件——这使控制软件成为既有老旧机房唾手可得的强力杠杆。其可迁移的工程范式在于将运行控制与硬件改造并重：用实时遥测支撑预测模型，用物理安全边界约束控制动作，最终以电表实测数据验证节能成效。</p>
+<h3 id="系统化能耗指标">系统化能耗指标</h3>
+<p>设施级指标（如 PUE）给机房围护与制冷定了价，但要比较机柜内部不同加速器与算法改动的优劣，就必须使用直接绑定计算操作与内存流量的指标。当一个工作负载把绝大部分焦耳都花在片外 DRAM 与处理器之间来回搬运权重时，就算把模型 FLOPs 砍掉一半也几乎省不下电。因此，对比硬件架构与算法优化需要一条系统化的指标阶梯：从<strong>每操作能耗</strong>出发，进阶到<strong>每字节能耗</strong>，最终落脚在连接算术强度与数据搬运的<strong>能耗屋顶线模型（Energy Roofline）</strong>。</p>
+<h4>每操作能耗</h4>
+<p>指标阶梯的第一级是每次算术操作消耗的能量，通常以皮焦（pJ，$10^{-12}\text{ J}$）计。使用该指标必须注明操作类型与精度：一次浮点乘加（MAC）按惯例计为 2 FLOPs，而一次整数乘加计为 2 次整数算术操作。</p>
+<p>硬件微架构决定了哪些控制与数据通路开销可以被剥离。下表列出了本章能量模型为五大架构类别设定的有效能耗系数及公平对比必须纳入的要素。这些系数横跨三个数量级——从指令译码与控制占主导的通用 CPU（100 pJ/FLOP），一路降至固定功能数据通路的专用 ASIC（0.1 pJ/FLOP）。表中的系数已将局部操作数送达与控制开销折算在内，这也是为何 GPU 的建模系数（10 pJ/FLOP）明显高于 45 nm 工艺下裸 FP32 乘法器约 3.7 pJ 的纯电路能耗。它们是量级建模输入，而非具体商用产品的排行榜。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">硬件架构类别</th>
+<th style="text-align:center">模型有效能耗系数</th>
+<th style="text-align:left">潜在能效优势</th>
+<th style="text-align:left">公平对比必须纳入的因素</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>通用 CPU</strong></td>
+<td style="text-align:center">100 pJ/FLOP</td>
+<td style="text-align:left">灵活适配多样化通用负载</td>
+<td style="text-align:left">指令控制开销与实际利用率</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPU</strong></td>
+<td style="text-align:center">10 pJ/FLOP</td>
+<td style="text-align:left">大规模并行算术与数据复用</td>
+<td style="text-align:left">数值精度、占用率与内存流量</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>脉动阵列加速器（如 TPU）</strong></td>
+<td style="text-align:center">1 pJ/FLOP</td>
+<td style="text-align:left">规则数据通路上的高密度局部复用</td>
+<td style="text-align:left">支持的张量形状、精度与数据搬运</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>边缘加速器或固定功能 ASIC</strong></td>
+<td style="text-align:center">0.1 pJ/FLOP</td>
+<td style="text-align:left">极低功耗的专用执行通路</td>
+<td style="text-align:left">主机、内存、外设及工作占空比</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模拟或存内计算</strong></td>
+<td style="text-align:center">未纳入本模型</td>
+<td style="text-align:left">大幅削减支持算子的数据搬运</td>
+<td style="text-align:left">数模/模数转换、外围电路与实测精度</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：硬件架构与能耗测量建模系数。专业化能削减控制开销，但不同操作类型与系统边界的芯片规格不能直接排出端到端能效高下，必须在相同任务与达标质量下对比。</em></p>
+<p>数值精度通过具体实现的算术电路与数据搬运流量影响单操作能耗。更窄的数据格式能缩减芯片面积、降低开关电容并减少访存字节，但仅凭位宽绝不能推导出墙插总能耗；测量契约要求匹配相同任务、质量门禁以及一致的内存与外围系统边界。</p>
+<h4>每字节能耗</h4>
+<p>在算术强度偏低的 AI 工作负载中，跨越存储层级与互连边界搬运操作数的能耗，往往远超算术单元本身。下面这组覆盖寄存器、片上缓存、主存（DRAM）、固态硬盘（NVMe）与网络传输的说明性成本模型，直观揭示了跨越不同物理距离搬运数据的相对能耗代价。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/sustainable_ai_energy_per_byte_ladder.svg" alt="每字节数据搬运能耗阶梯：从片外 DRAM 读取一个 4 字节 FP32 操作数消耗 640 pJ，是 GPU 执行一次 10 pJ FLOP 运算能耗的 64 倍" loading="lazy" /><figcaption>每字节数据搬运能耗阶梯：从片外 DRAM 读取一个 4 字节 FP32 操作数消耗 640 pJ，是 GPU 执行一次 10 pJ FLOP 运算能耗的 64 倍</figcaption></figure>
+<p>按表中的建模系数，从 DRAM 取数的能耗足以压倒喂给算术单元的计算能耗。采用 GPU 的 10 pJ/FLOP 系数计算，从 DRAM 读取单个 FP32 操作数（4 字节 $\times$ 160 pJ/byte = <strong>640 pJ</strong>），其代价高达消耗该操作数那次运算能耗的 <strong>64 倍</strong>。</p>
+<p>将这些按字节计价的系数换算到比特口径，便能与芯片硬件层的物理数据搬运成本严格对账：片外 DRAM 约 20 pJ/bit 恰好等于表中的 <strong>160 pJ/byte</strong>（因此从 DRAM 取一个 2 字节 FP16 操作数耗能 320 pJ，而 4 字节 FP32 耗能 640 pJ）；硬件层约 1.5 pJ 的裸 FP16 乘加低于此处 10 pJ/FLOP 的有效 GPU 系数，是因为后者折入了控制与局部操作数馈送开销；同理，网络织网物理层（串行器、光模块与交换机）的链路能耗约 35 pJ/bit（280 pJ/byte），而本表中的网络行（$>10{,}000\text{ pJ/byte}$）是全系统口径系数，涵盖了端侧内存、主机协议栈软件与空闲网络功耗，故两者相差一个数量级以上。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">存储/互连层级</th>
+<th style="text-align:center">说明性能耗系数（pJ/byte）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>寄存器（Register）</strong></td>
+<td style="text-align:center">0.1 pJ/byte</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>L1 缓存（L1 Cache）</strong></td>
+<td style="text-align:center">1 pJ/byte</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>L2 缓存（L2 Cache）</strong></td>
+<td style="text-align:center">5 pJ/byte</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>主存（DRAM）</strong></td>
+<td style="text-align:center">160 pJ/byte</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>NVMe 固态存储</strong></td>
+<td style="text-align:center">1,000 pJ/byte</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>网络传输（全系统口径）</strong></td>
+<td style="text-align:center">&gt; 10,000 pJ/byte</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：说明性数据搬运能耗系数。真实平台数值取决于传输块大小、访存局部性、链路/器件工艺及配套子系统覆盖边界。</em></p>
+<p>由此导出的架构设计杠杆必须同时瞄准数据搬运与算术本身：利用片上 SRAM 与寄存器最大化操作数复用；借助脉动阵列在相邻处理单元间直接传递操作数与部分和，避免反复折返片外内存；当压缩或稀疏表示省下的有效载荷搬运量大于元数据与编解码开销时，才可切实削减能耗。因此，节能收益取决于<strong>实际发生的内存流量</strong>，而非名义参数量或峰值算力。</p>
+<h4>算术强度与能耗屋顶线</h4>
+<p><strong>算术强度（Arithmetic Intensity）</strong> 定义为运算量与数据搬运量之比，它将操作次数 $O$（FLOPs）与数据搬运体积 $D_{\text{vol}}$（字节）绑定在一起：</p>
+<p>\[I = \frac{O}{D_{\text{vol}}}\]</p>
+<p>结合每操作能耗 $E_{\text{compute}}$ 与每字节搬运能耗 $E_{\text{move}}$，算术强度即可直接判定在能耗模型中究竟是计算还是搬运占主导（注意：它本身并不单独决定执行速度的瓶颈）。在芯片加内存边界下，建模总动态能耗 $E_{\text{total}}$ 为两项之和，而屋顶线风格的主导项 $E_{\text{dominant}}$ 取两者较大值（若纳入静态功耗与支撑系统，则需追加相应项）：</p>
+<p>\[E_{\text{total}} = O \times E_{\text{compute}} + D_{\text{vol}} \times E_{\text{move}}\]</p>
+<p>\[E_{\text{dominant}} = \max\left(O \times E_{\text{compute}},\; D_{\text{vol}} \times E_{\text{move}}\right)\]</p>
+<p>取最大值仅用于识别占大头的能耗项，绝非总和——在两项势均力敌的平衡点附近，忽略另一项会导致建模能耗被严重低估（仅剩真实动态总能耗的一半）。当计算能耗与内存搬运能耗恰好相等时，即得到<strong>能耗交叉算术强度（Crossover Arithmetic Intensity）</strong>：</p>
+<p>\[I_{\text{crossover}} = \frac{E_{\text{move}}}{E_{\text{compute}}}\]</p>
+<p>代入 GPU 模型参数（$E_{\text{compute}} = 10\text{ pJ/FLOP}$，$E_{\text{move}} = 160\text{ pJ/byte}$）：</p>
+<p>\[I_{\text{crossover}} = \frac{160\text{ pJ/byte}}{10\text{ pJ/FLOP}} = 16\text{ FLOP/byte}\]</p>
+<p>由此构建的<strong>能耗屋顶线模型（Energy Roofline Model）</strong> 以算术强度（FLOP/byte）为横轴、能效（GFLOP/J）为纵轴，以 $16\text{ FLOP/byte}$ 为分界点：低于此值时，数据搬运（160 pJ/byte）是最大能耗项，能效随算术强度线性攀升；高于此值时，算术单元（10 pJ/FLOP）锁定了 <strong>100 GFLOP/J</strong> 的水平能效天花板。在交叉点处两项各占一半，因此真实总动态能效恰好是主导项屋顶线的一半（50 GFLOP/J）。必须特别指出，<strong>能耗交叉点回答的问题不同于性能屋顶线的脊点（Performance Ridge）</strong>——现代加速器的性能脊点（峰值算力除以显存带宽）往往远高于 16 FLOP/byte（例如 H100 FP16 达数百 FLOP/byte）。一个算术强度介于“能耗交叉点”与“性能脊点”之间的算子，在<strong>执行时间</strong>上依然受限于显存带宽，但在<strong>动态能耗</strong>构成上，算术计算其实已经超过了数据搬运。</p>
+<p>将这一交叉点应用于矩阵乘法，能直观看到仅靠问题尺寸如何翻转主导能耗项。</p>
+<div class="callout"><p><strong>计算笔记：矩阵乘法（MatMul）能耗分析</strong></p>
+<p><strong>问题</strong>：矩阵维度 $N$ 如何决定方阵乘法 $\mathbf{C} = \mathbf{A}\mathbf{B}$ 是由算术能耗 $E_{\text{compute}}$ 主导，还是由内存搬运能耗 $E_{\text{move}}$ 主导？</p>
+<p><strong>推导</strong>：</p>
+<ol>
+<li><strong>计算量与访存量</strong>：在 FP32 精度且理想片上复用假设下（两个输入矩阵各读一次、输出矩阵写一次，共 $3N^2$ 个 4 字节元素），总运算量为 $2N^3$ FLOPs，总访存量为 $12N^2$ 字节（实际受分块与片上容量限制可能增大）。</li>
+<li><strong>算术强度</strong>：$I = \frac{2N^3}{12N^2} = \frac{N}{6}\text{ FLOP/byte}$。因此当 $N = 96$ 时，$I = 96/6 = 16\text{ FLOP/byte}$，恰好落在能耗交叉点上。</li>
+<li><strong>三类负载对照</strong>：小稠密矩阵处于均衡交叉点，大稠密矩阵由算术能耗主导，而逐元素操作几乎完全被内存搬运能耗吞噬（见下表）。</li>
+</ol>
+<p><strong>系统洞察</strong>：能耗优化遵循与延迟优化相同的瓶颈分析逻辑——大稠密矩阵乘法应优先提升算术能效，而逐元素算子必须通过算子融合（Kernel Fusion）削减内存往返。</p>
+</div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">工作负载</th>
+<th style="text-align:left">算术强度</th>
+<th style="text-align:left">计算能耗</th>
+<th style="text-align:left">内存搬运能耗</th>
+<th style="text-align:left">首要优化方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>小稠密矩阵（$N = 96$）</strong></td>
+<td style="text-align:left">$I = 96/6 = 16\text{ FLOP/byte}$</td>
+<td style="text-align:left">$2 \times 96^3 \times 10\text{ pJ} = 0.0177\text{ mJ}$</td>
+<td style="text-align:left">$3 \times 96^2 \times 4 \times 160\text{ pJ} = 0.0177\text{ mJ}$</td>
+<td style="text-align:left">处于交叉平衡点，计算与访存并重</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>大稠密矩阵（$N = 1000$）</strong></td>
+<td style="text-align:left">$I = 1000/6 \approx 167\text{ FLOP/byte}$</td>
+<td style="text-align:left">$2 \times 10^9 \times 10\text{ pJ} = 20\text{ mJ}$</td>
+<td style="text-align:left">$3 \times 10^6 \times 4 \times 160\text{ pJ} = 1.92\text{ mJ}$</td>
+<td style="text-align:left">提升算术执行能效</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>向量加法（$N_{\text{vec}} = 1000$）</strong></td>
+<td style="text-align:left">$I = 1000/12000 = 0.083\text{ FLOP/byte}$</td>
+<td style="text-align:left">$1000 \times 10\text{ pJ} = 0.00001\text{ mJ}$</td>
+<td style="text-align:left">$12000 \times 160\text{ pJ} = 0.00192\text{ mJ}$</td>
+<td style="text-align:left">通过算子融合削减数据搬运</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：不同工作负载的主导能耗瓶颈对比。</em></p>
+<p>能耗屋顶线阐明了为何不同负载必须采取截然不同的节能手段：算术主导的大矩阵适合压低单操作能耗；搬运主导的逐元素算子适合数据布局优化、算子融合与片上缓存驻留。由于“跑得更快”本身并不自动保证省电，验证模型预测的节能收益必须跨越硬件栈同时实测平均功耗与执行时间。</p>
+<h3 id="能耗测量技术">能耗测量技术</h3>
+<p>训练期间只读 <code>nvidia-smi</code> 会漏掉主机内存、NVMe 存储、网络交换机与机房冷机；反过来只读变电站总电表，又会把同机房混布的所有作业糊成一团。要精确量化 AI 系统能耗，必须在硬件栈的多个层级按需选用测量工具：片上计数器提供细粒度归因，移动端剖析器暴露子系统功耗，外部边缘仪器捕捉睡眠-唤醒占空比动态，系统级工具则把芯片测量无缝衔接到设施额外开销上。</p>
+<h4>硬件功耗计数器</h4>
+<p>现代处理器普遍内置厂商功耗遥测接口。这些计数器在其覆盖的电源轨与采样窗口内给出与负载相关的估算值，但并非墙插总能耗的绝对真值——其刷新频率、校准精度与覆盖组件因平台而异。当对比需要可溯源总能耗或极高时间分辨率时，仍需外部测量仪器。</p>
+<p>Intel 的 <strong>运行平均功耗限制（RAPL）</strong> 接口提供受支持电源域的累计能耗计数器。受控测量在任务起止点采样计数器差值并除以耗时即可反推平均功耗。RAPL 适用于核算主机侧 CPU 与部分内存域功耗，但必须明确声明所读电源域、妥善处理计数器溢出回绕，且严禁将封装总域（Package）与已被其包含的子域重复相加。RAPL 不测量独立 GPU 能耗，且在 Linux 上读取常需特权权限。</p>
+<p>NVIDIA GPU 通过 NVML（由 <code>nvidia-smi</code> 或编程 API 访问）暴露功耗读数。GPU 功耗监控必须严格区分<strong>瞬时读数</strong>与<strong>传感器窗口均值</strong>（不同代际芯片与查询接口行为各异）：对经过硬件平滑的均值信号高频轮询，并不能还原被平均掉的短时功耗尖峰。受支持的累计能耗计数器可简化区间积分，但仍需核查其覆盖范围与分辨率，且单靠 NVML 永远无法提供完整设施能耗。</p>
+<p>边缘设备与微控制器通常缺乏内置功耗计数器，必须借助外部仪器测量，按待测任务的活跃与深度休眠区间合理配置电流量程、电压同步采样、采样率与模拟带宽。板级监测器适合积分推理能耗，捕捉短脉冲事件则需要充足的仪器带宽并妥善防范滤波失真与混叠，而高采样率本身并不能直接把能量归因到单条指令。</p>
+<h4>移动平台能耗剖析</h4>
+<p>移动端能耗测量取决于宿主操作系统开放的子系统归因粒度：部分平台暴露 CPU、GPU、NPU 与射频模块的分轨功耗，能直定位耗电大户；另一些平台仅给出相对能耗评分或温控状态，只可用于开发期回归检测而不能支撑绝对能耗声明。厂商剖析器将功耗轨迹与算子执行时间轴对齐，居中折中。核心问题不在于选哪款软件，而在于其报告量是否完整覆盖本次对比所需的电气边界；若未覆盖，必须上外部仪器。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">仪器类别</th>
+<th style="text-align:left">测量角色</th>
+<th style="text-align:left">必查校准要素</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>板级电流监测器</strong></td>
+<td style="text-align:left">对指定电源轨做能耗积分</td>
+<td style="text-align:left">实际电压、采样间隔、分流电阻压降与事件时长</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>多轨同步监测器</strong></td>
+<td style="text-align:left">在各硬件子系统间做能耗归因</td>
+<td style="text-align:left">多通道时间同步与电源轨覆盖完整性</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>宽量程外部功耗分析仪</strong></td>
+<td style="text-align:left">同时精准捕获深度休眠与峰值脉冲</td>
+<td style="text-align:left">模拟带宽、自动量程切换瞬态与校准精度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>自动化功耗测试仪</strong></td>
+<td style="text-align:left">重复执行占空比与电池续航测试</td>
+<td style="text-align:left">硬件触发同步、积分窗口与供电电源特性</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：边缘端功耗测量仪器选型与核查清单。</em></p>
+<h4>边缘测量方法学</h4>
+<p>边缘端测量只有在真实反映部署态<strong>占空比（Duty cycle）</strong>、而非理想化的纯活跃推理脉冲时才具有工程价值。同步记录电流与电压必须同时横跨活跃态与静态休眠态（避免仅凭电流乘以标称电压忽略压降波动）。持续稳态对比需要等待热稳态与频率稳定，而冷启动或周期突发任务则必须在真实状态切换过程中测量。由于边缘设备绝大多数服役时间处于等待事件的低功耗休眠态，真实平均功耗遵循如下占空比方程：</p>
+<p>\[P_{\text{avg}} = P_{\text{active}} \times \alpha_{\text{duty}} + P_{\text{idle}} \times (1 - \alpha_{\text{duty}})\]</p>
+<p>其中 $\alpha_{\text{duty}}$ 为执行活跃推理的时间占比。为了分析加速器本身，实验室阶段可以隔离或扣除无线电与传感器功耗；但在出具真实部署估算时，必须把交付服务所需的全部外设负载加回账本。</p>
+<h4>系统级能耗剖析</h4>
+<p>完整的系统能耗核算需要把片上测量与机房设施开销拼合起来。各组件项必须<strong>互斥且完备</strong>：例如 GPU 整板遥测若已包含板载显存（HBM），就绝不可再额外叠加独立显存功耗；同时必须覆盖存储与服务器外围支撑负载。设施总能耗表示为互斥 IT 组件能耗之和乘以 PUE：</p>
+<p>\[E_{\text{facility}} = (E_{\text{CPU}} + E_{\text{GPU}} + E_{\text{memory}} + E_{\text{network}}) \times \text{PUE}\]</p>
+<p>没有任何单一传感器能覆盖整条电力链路，因此 Intel VTune、NVIDIA Nsight Systems 及开源工具 PowerJoular 会聚合多组件遥测；机柜级配电单元（PDU）则提供下游 IT 总负荷的独立校验。然而机柜 PDU 依然测不到中央冷水机组、水泵、机房照明与上游变压器损耗，因此设施总能耗必须读取设施级电表，或在实测 IT 负荷上乘以时间匹配的 PUE（且 PUE 只乘一次）。</p>
+<p>开发期碳追踪工具（如 CarbonTracker 与 CodeCarbon）的价值，在于让能耗与碳估测<strong>在设计仍可调整时就实时可见</strong>——即在模型尺寸、训练周期、运行区域与调度窗口尚未锁死前，就把基于计数器与当地电网强度的排放估算绑定到实验元数据中，而非等到成百上千兆瓦时电已经烧完后再写一份事后报告。即便如此，设施用电依然不是完整足迹：把电量转化为碳排放需要电网因子，而运行任务的硬件背后还压着电表永远测不到的制造隐含碳。</p>
+<h2 id="碳足迹计算">碳足迹计算</h2>
+<p>假设一座数据中心由水电主导的电网供电。它的运营碳强度远低于煤电电网，但水力发电并非全生命周期零碳（水库建设与运维均有排放），整套 AI 系统更不是“零碳”的——在服务器第一次通电开机之前，开采硅矿、光刻制造 GPU 以及浇筑机房混凝土早已向大气排放了海量温室气体。完整的碳足迹核算必须同时计入运营用电、制造隐含碳，以及纯碳指标所遗漏的生态代价。</p>
+<h3 id="碳问责与生命周期阶段">碳问责与生命周期阶段</h3>
+<p>不同研究对“单次聊天提示词耗电多少”的估算竟能相差一个数量级，根源就在于各自统计的服务栈组件边界不一，而剥离了前提假设的粗略估算往往在传播中异化为“定论”。没有统一固定边界的工作负载核算模型，工程团队就无法审计换用小模型、低功耗芯片、清洁区域或延迟调度究竟有没有真正降低环境影响。</p>
+<p>碳足迹分析把可持续性从抽象道德义务转化为可审计的工程约束，其技术桥梁在于<strong>可追溯性（Traceability）</strong>——即弥补“缺少单模型能耗、碳排与水耗实测记录”这一透明鸿沟。工程团队应能建立如同延迟、准确率与可靠性一样严密的证据链，将模型版本、训练任务、线上推理负载、所在区域、电源结构与全生命周期估算精确串联到日志与电表上，而非仅靠公司级的宏观减排口号。</p>
+<h4>三阶段生命周期评估框架</h4>
+<p>工程实践的首要问题是：<strong>对于当前工作负载，究竟哪个生命周期阶段占主导？</strong> 因为答案直接决定优化杠杆。有效的碳足迹测量将环境影响拆分为三个物理活动阶段：<strong>训练（Training）</strong>、<strong>推理（Inference）</strong> 与 <strong>硬件制造（Manufacturing）</strong>。（后文的“排放范围”与“硬件生命周期四阶段”只是分别按报告主体与时间轴对同一批物理排放进行重新分组，绝非额外新增排放，见下表映射。）</p>
+<p>对于训练密集的科研型负载，由于优化器需持续驱动大规模并行计算，训练阶段往往主导运营碳。<button type="button" class="fn-ref" id="fnref-7" data-fn="7">[7]</button><span class="fn-inline" id="fn-inline-7" hidden><strong>[注 7]</strong> <strong>优化器状态内存即能耗成本</strong>：不同于普通 SGD，Adam 优化器为每个参数额外维护一阶矩与二阶矩估计。以 FP32 精度训练 70B 参数模型为例，仅两份矩缓存就占约 560 GB，连同参数共约 840 GB（尚未计入梯度）。这直接转化为每步更新时庞大的片外内存流量；按 DRAM 约 160 pJ/byte 计算，参数更新阶段的访存搬运足以主导步长能耗。</span> 此时地理选址对运营碳具有决定性影响。<button type="button" class="fn-ref" id="fnref-8" data-fn="8">[8]</button><span class="fn-inline" id="fn-inline-8" hidden><strong>[注 8]</strong> <strong>电网碳强度差异</strong>：区域年度均值与逐时动态因子回答不同问题。单种发电技术的全生命周期因子既不是实测区域电网均值，也不是电网面对新增负荷时的边际排放响应。调度系统必须按决策类型选用匹配信号，并完整保留来源、时段与核算边界。</span> 相反，对于高流量线上生产服务，训练结束后的持续推理按请求量日积月累，推理阶段极易反超成为生命周期绝对大头。衡量标准是将整个部署期内的累积推理排放与包含全部前置探索实验在内的训练总排放对比：服务越普及、上线越久，推理就越可能占主导。</p>
+<p>制造阶段则贡献了原料开采、半导体制造、封装组装与物流运输带来的<strong>隐含碳</strong>。<button type="button" class="fn-ref" id="fnref-9" data-fn="9">[9]</button><span class="fn-inline" id="fn-inline-9" hidden><strong>[注 9]</strong> <strong>隐含碳运营追平周期</strong>：隐含碳涵盖制造、运输与报废处置。按 NVIDIA HGX H100 基板碳足迹平摊得每卡约 164 kg $\text{CO}_2\text{e}$；若单卡按额定 700 W 在美国平均电网上满载连续运行，约 <strong>3 至 4 周</strong>的运营碳排放就会追平这一制造份额（该估算未计入主机与机房 PUE，且采用额定 TDP 而非实测负载轨迹）。更清洁的电网会拉长这一追平周期，但需注意“运营追平制造”本身并不足以决定换新硬件是否减排。</span> 在制造碳既定的前提下，在碳密集电网上运行越久，运营碳越大、隐含碳占比越低；换用清洁电力或降低运行时长则会推高隐含碳的相对占比，却并不会减少已经排放的制造碳。运营端提效无法抹去既往制造排放，唯有采购节制、架构设计、复用与延寿才能控制未来的隐含碳支出。</p>
+<h3 id="排放范围与开发边界">排放范围与开发边界</h3>
+<p>当一家 AI 公司租用云端 GPU 集群时，驱动训练的电力出现在云厂商的电费账单上，芯片光刻排放落在晶圆代工厂的盘查账本里，租户自己的电表上却滴水未动。物理活动三阶段按“做什么事”分类，而 <strong>温室气体核算体系（GHG Protocol）</strong> 定义的三个排放范围则按“由哪家机构报告”重新划界——两者是对同一物理事实的不同切面，切忌重复叠加。</p>
+<p>对于自建自营的数据中心：</p>
+<ul>
+<li><strong>范围 1（Scope 1，直接排放）</strong>：涵盖自有备用柴油发电机燃烧排放及制冷设备冷媒泄漏（外购电力驱动制冷或 IT 设备属于范围 2，不属于范围 1）。</li>
+<li><strong>范围 2（Scope 2，间接能源排放）</strong>：涵盖机构外购电力、蒸汽、热力与制冷产生的排放。在自营机房中，外购电力通常占比最大，且随地理位置与电网结构剧烈波动。需注意，云厂商购买的电力属于云厂商的 Scope 2，而客户向云厂商采购的算力服务一般记入客户的 <strong>Scope 3</strong> 价值链排放——物理电子分毫未变，变化的是报告主体的核算边界。</li>
+<li><strong>范围 3（Scope 3，价值链上下游排放）</strong>：涵盖硬件制造、云供应链、运输、报废处置以及下游终端使用，结构最为复杂。半导体先进制程极度耗能<button type="button" class="fn-ref" id="fnref-10" data-fn="10">[10]</button><span class="fn-inline" id="fn-inline-10" hidden><strong>[注 10]</strong> <strong>光刻与隐含能耗</strong>：先进半导体制造广泛使用极紫外（EUV）光刻等高耗能工序。单颗可用芯片的制造排放取决于完整工艺流程、晶圆厂电网结构、良率、裸片面积与分摊方法——单凭晶体管数量或名义工艺节点名称，都无法直接推算曝光步数与制造足迹。</span>，且同一笔制造排放同时出现在芯片制造商的自身范围与采购方的 Scope 3 中。从 700 W 满载美国均网的数周追平，到清洁电网或低利用率下的数月乃至数年，在企业级全价值链盘查中，即便单座自营机房由 Scope 2 主导，集团整体仍可能由 Scope 3 主导。下游终端推理（智能手机、物联网与边缘设备）同样进入 Scope 3<button type="button" class="fn-ref" id="fnref-11" data-fn="11">[11]</button><span class="fn-inline" id="fn-inline-11" hidden><strong>[注 11]</strong> <strong>边缘 AI 的能耗权衡</strong>：端侧推理能削减网络传输与响应延迟，同时将计算分散到占空比与功耗各异的海量终端上。它并不彻底消除网络与云端工作，且分散化的端侧耗电虽难归因，却仍属于完整核算边界。</span>。</li>
+</ul>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/ghg-protocol.svg" alt="温室气体核算体系（GHG Protocol）排放范围同心圆：从中心的数据中心直接控制向外依次扩展为范围 1（直接排放）、范围 2（外购能源）与范围 3（全价值链上下游）" loading="lazy" /><figcaption>温室气体核算体系（GHG Protocol）排放范围同心圆：从中心的数据中心直接控制向外依次扩展为范围 1（直接排放）、范围 2（外购能源）与范围 3（全价值链上下游）</figcaption></figure>
+<p>此外，仅核算最终那次成功训练与线上推理，会遗漏孕育该模型的<strong>开发期开销</strong>——包括失败实验、超参数搜索、持续集成、编译与评估。假设一次超参搜索以最终训练成本的 $f$ 倍试跑了 $k$ 个候选配置，在正式训练尚未启动前就已先消耗了 $kf$ 倍最终运行的开销：例如以 10% 规模试跑 50 个候选配置，仅搜索成本就高达最终报告训练的 <strong>5 倍</strong>。开发边界必须如实记录这些开销，再依据组织归属划入对应排放范围。</p>
+<p>下表将同一物理碳足迹的三种视角（活动阶段、生命周期阶段、报告范围）并排对照：任何列内的总计绝不可与另一列相加。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">活动阶段</th>
+<th style="text-align:left">生命周期阶段</th>
+<th style="text-align:left">自营设施方报告范围</th>
+<th style="text-align:left">云服务客户报告范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>训练</strong>（含开发期探索与最终运行）</td>
+<td style="text-align:left">设计与实验；使用</td>
+<td style="text-align:left">外购电为 Scope 2；自备发电为 Scope 1</td>
+<td style="text-align:left">Scope 3（外购服务）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>推理</strong>（线上服务）</td>
+<td style="text-align:left">使用</td>
+<td style="text-align:left">外购电为 Scope 2；自备发电为 Scope 1</td>
+<td style="text-align:left">Scope 3（外购服务）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>制造</strong>（隐含碳）</td>
+<td style="text-align:left">制造；报废处置</td>
+<td style="text-align:left">Scope 3（资本品与报废处置）</td>
+<td style="text-align:left">Scope 3（包含于外购服务内）</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：同一物理碳足迹的三种归类视图。排放范围随报告主体变化，而非随硬件物理属性变化。</em></p>
+<div class="callout"><p><strong>检查点：核算隐形碳（Accounting for Invisible Carbon）</strong></p>
+<p>审计某机器学习平台的碳足迹，先明确声明<strong>报告主体</strong>，再将以下四类排放源准确归入 Scope 1、Scope 2 或 Scope 3：</p>
+<ul>
+<li><strong>备用发电</strong>：自有机房在市电中断期间燃烧柴油发电机产生的排放。</li>
+<li><strong>租赁云集群</strong>：分别以“购电的云服务商”与“租用算力的客户”两个报告主体，归类该集群消耗的电力。</li>
+<li><strong>制造隐含碳</strong>：台积电（TSMC）制造采购 GPU 期间产生的隐含排放。</li>
+<li><strong>终端运行</strong>：部署后的移动端推理 App 在用户智能手机电池上运行时对应的电力排放。</li>
+</ul>
+</div>
+<h3 id="电网碳强度与区域差异">电网碳强度与区域差异</h3>
+<p>同样 1 MWh 的数据中心用电，两份报告给出的碳排放却可能相差数倍，根源在于选用了不同口径的排放因子。下表区分了三类必须先声明再引用的电力排放因子：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">因子类型</th>
+<th style="text-align:left">描述对象</th>
+<th style="text-align:left">适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>发电技术全生命周期因子</strong></td>
+<td style="text-align:left">单一发电技术涵盖燃料开采、建厂、运行与退役的全生命周期排放</td>
+<td style="text-align:left">在统一生命周期假设下横向比较不同发电技术</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>电网平均因子</strong></td>
+<td style="text-align:left">特定区域与时段内电网混合供电的归因排放</td>
+<td style="text-align:left">在声明运营或全生命周期边界下，对工作负载用电进行归因核算</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>电网边际因子</strong></td>
+<td style="text-align:left">电力需求发生增量或减量变动时，边际调峰机组导致的估算排放变化</td>
+<td style="text-align:left">评估转移或削减某项用电负载的真实减排后果</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：电力排放因子边界规范。比较或乘以工作负载电量前，必须记录年份、地域、跨区购电、温室气体种类与生命周期覆盖范围。</em></p>
+<p>Google 2024 年的数据中心披露生动展示了口径差异：按数据中心实际取电电网计算的<strong>位置法（Location-based）</strong> 碳强度为 <strong>345 g $\text{CO}_2\text{e}$/kWh</strong>，而在抵扣其采购的无碳电力合约后的<strong>市场法（Market-based）</strong> 碳强度降至 <strong>94 g $\text{CO}_2\text{e}$/kWh</strong>，两者相差 <strong>3.7 倍</strong>。同一条 Gemini 中位文本提示词，由此对应的用电碳排分别为约 <strong>0.08 g $\text{CO}_2\text{e}$</strong>（位置法）与 <strong>0.023 g $\text{CO}_2\text{e}$</strong>（市场法，即公司对外发布口径）。两者本身并无对错，但只有在双方采用完全一致的因子类型、时间窗与边界时，对比才有意义。</p>
+<p>在固定 10,000 MWh 设施用电的前提下，横向比较全球 9 个典型区域的年度参考电网因子（涵盖挪威 10 g/kWh、魁北克 20 g/kWh、美国均值 429 g/kWh 直至波兰 820 g/kWh），仅凭区域发电结构就能使同一任务的运营碳排放从挪威的 <strong>100 t $\text{CO}_2$</strong> 跨跃至波兰的 <strong>8,200 t $\text{CO}_2$</strong>，差距高达 <strong>82 倍</strong>（近两个数量级）。不过真实选址决策不能仅看年度均值，还需纳入时间匹配的电网数据、站点 PUE 差异以及数据与任务迁移本身的额外能耗。</p>
+<h3 id="运营碳计算">运营碳计算</h3>
+<p>直接把 GPU 额定 TDP 乘以时长和区域电网因子，一旦漏掉主机与冷机就会严重低估，一旦重复乘上 PUE 又会人为虚高。正确的运营碳公式以已计入 IT 支撑与单次 PUE 的设施总能耗 $E_{\text{facility}}$ 乘以电网碳强度 $\text{CO}_{2,\text{grid}}$：</p>
+<p>\[\text{CO}_{2,\text{operational}} = E_{\text{facility}} \times \text{CO}_{2,\text{grid}}\]</p>
+<div class="callout"><p><strong>计算笔记：中等规模训练排放核算</strong></p>
+<p><strong>问题</strong>：量化一个 7B 参数模型在 64 块 NVIDIA A100 GPU 上训练 14 天（336 小时）的运营碳足迹（假设加速器持续按 400 W 额定功率运行，并计入机柜支撑与设施 PUE）。</p>
+<p><strong>推导</strong>：</p>
+<ol>
+<li><strong>加速器能耗</strong>：$64 \times 400\text{ W} \times 336\text{ h} = 8{,}601.6\text{ kWh}$。</li>
+<li><strong>计入 IT 支撑与设施 PUE</strong>：借用后文 DGX H100 机柜画像中“IT 总功率 / 加速器功率 $\approx 1.38$”作为 A100 服务器支撑负载的建模代理系数，得 IT 能耗 $= 8{,}601.6 \times 1.38 = 11{,}827.2\text{ kWh}$；再乘以 PUE $1.12$，得设施总能耗 $= 11{,}827.2 \times 1.12 = 13{,}246.5\text{ kWh}$。</li>
+<li><strong>排放核算</strong>：
+<ul>
+<li>美国平均电网（429 g/kWh）：$13{,}246.5 \times 0.429 \approx 5{,}682.7\text{ kg} \approx \mathbf{5.7\text{ t }\text{CO}_2}$。</li>
+<li>魁北克水电电网（20 g/kWh）：$13{,}246.5 \times 0.020 = \mathbf{264.9\text{ kg }\text{CO}_2}$。</li>
+</ul>
+</li>
+</ol>
+<p><strong>系统洞察</strong>：模型架构一字未改，仅电网因子就造就了 <strong>21.4 倍</strong>的训练排放差距。</p>
+</div>
+<h3 id="隐含碳评估">隐含碳评估</h3>
+<p>将上述 64 卡 A100 训练从美国平均电网迁至魁北克水电电网，运营碳暴降一个多数量级，但晶圆厂制造这 64 块 GPU 时排放的碳却一克未少。当运营碳骤降时，分摊到此次任务的制造隐含碳在总排放中的占比从美国均网的约 <strong>1.6%</strong> 一跃飙升至魁北克的 <strong>25.8%</strong>。隐含碳究竟是微末修正项还是主导大头，取决于制造足迹、利用率与硬件服役年限。</p>
+<p>先进制程晶圆制造、HBM 高带宽显存生产与先进封装构成了 AI 硬件隐含碳的主体：单块 NVIDIA A100 约合 <strong>150 kg $\text{CO}_2\text{e}$</strong>，单块 H100 按 HGX 8 卡基板平摊约合 <strong>164 kg $\text{CO}_2\text{e}$</strong>。按使用寿命 $T_{\text{lifetime}}$（年）将制造碳均匀摊销至每一天：</p>
+<p>\[\text{CO}_{2,\text{embodied,daily}} = \frac{\text{CO}_{2,\text{manufacturing}}}{T_{\text{lifetime}} \times 365}\]</p>
+<p>切记：制造排放在硬件上线前早已真实进入大气，摊销只是将历史沉没碳成本分摊到使用时间上的核算手段，并不意味着硬件每天都在产生新的制造排放。利用率与服役年限决定了有多少有效工作来共同分担这笔前置碳债。</p>
+<div class="callout"><p><strong>工程视角：隐含碳摊销（Embodied Carbon Amortization）</strong></p>
+<p>租用一块 GPU 运行一小时，就在消耗一块已背负前置制造碳债的硬件。将日摊销公式细化到小时，即可写出单次作业的综合碳账本（$T_{\text{lifetime}}$ 为年，$T_{\text{job}}$ 为小时）：</p>
+<p>\[\text{CO}_{2,\text{total}} = \text{CO}_{2,\text{operational}} + \left(\frac{\text{CO}_{2,\text{manufacturing}}}{T_{\text{lifetime}} \times 365 \times 24} \times T_{\text{job}}\right)\]</p>
+<p><strong>场景</strong>：使用 8 块 NVIDIA H100 训练 10 小时（仅计加速器 TDP 恒定功耗与基板平摊制造碳，不含主机、网络与 PUE）。</p>
+<ul>
+<li><strong>运营碳</strong>：$8 \times 0.7\text{ kW} \times 10\text{ h} = 56\text{ kWh}$。在美国平均电网（0.429 kg/kWh）下排放 <strong>24 kg</strong>。</li>
+<li><strong>隐含碳总额</strong>：$8 \times 164\text{ kg} = 1{,}312\text{ kg}$。</li>
+<li><strong>按 3 年标准寿命（26,280 小时）摊销</strong>：每小时“碳租金” $= 1{,}312 / 26{,}280 \approx 0.050\text{ kg/h}$，本次 10 小时作业分摊 <strong>0.5 kg</strong>。</li>
+</ul>
+<p><strong>系统洞察</strong>：在高碳电网上，运营电耗占绝对主导（24 kg vs 0.5 kg）；但在水电清洁电网（0.020 kg/kWh）上，运营碳骤降至 <strong>1.1 kg</strong>，隐含碳份额瞬间跃升至总足迹的 <strong>约 30.8%</strong>。</p>
+</div>
+<p>回到前文 64 卡 A100、14 天的 7B 模型训练，若采用 <strong>4 年延长服役寿命</strong>，单块 A100（150 kg）日摊销约 $150 / (4 \times 365) \approx 0.103\text{ kg/天}$，64 卡运行 14 天共分摊 $64 \times 14 \times 0.103 \approx \mathbf{92.1\text{ kg }\text{CO}_2}$。与美国均网运营碳 5,682.7 kg 合并，隐含碳占比为 $92.1 / (5{,}682.7 + 92.1) \approx \mathbf{1.6\%}$；与魁北克运营碳 264.9 kg 合并，隐含碳占比则高达 $92.1 / (264.9 + 92.1) \approx \mathbf{25.8\%}$。制造碳分毫未增，是清洁电网把运营碳压扁后让隐含碳凸显了出来。</p>
+<h3 id="全生命周期碳核算">全生命周期碳核算</h3>
+<p>将运营碳拆分为训练与推理，并叠加上隐含碳（同时确保将开发期实验与辅助服务纳入盘查），即构成工作负载的完整全生命周期碳方程：</p>
+<p>\[\text{CO}_{2,\text{lifecycle}} = \text{CO}_{2,\text{training}} + \text{CO}_{2,\text{inference}} + \text{CO}_{2,\text{embodied}}\]</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/carbon-lifecycle.svg" alt="机器学习系统的碳生命周期：制造在上线前锁死隐含碳，训练一次性叠加集群运营碳，推理随请求量与 KV Cache 常驻持续累积；各项占比随服务规模、电网与寿命动态变化" loading="lazy" /><figcaption>机器学习系统的碳生命周期：制造在上线前锁死隐含碳，训练一次性叠加集群运营碳，推理随请求量与 KV Cache 常驻持续累积；各项占比随服务规模、电网与寿命动态变化</figcaption></figure>
+<p>三项各有其物理驱动因子：隐含碳 $\text{CO}_{2,\text{embodied}}$ 在开机前即已固定；训练碳 $\text{CO}_{2,\text{training}}$ 是一次性集中开销，由集群规模、PUE 与检查点 I/O 决定；推理碳 $\text{CO}_{2,\text{inference}}$ 则只要线上副本持续响应流量并维持 KV Cache 常驻就会源源不断累加。下面这则计算笔记演示了如何将各项拼装为一个可执行决策模型。</p>
+<div class="callout"><p><strong>计算笔记：部分全生命周期碳估算（70B 模型训练）</strong></p>
+<p><strong>问题</strong>：估算一个 70B 参数模型训练的设施运营碳加上加速器基板分摊隐含碳。参数：2,048 块 H100 GPU、运行 30 天、单卡 TDP 700 W、含 DGX H100 机柜支撑系数（1.375×）、PUE 1.12、电网碳强度 429 g $\text{CO}_2$/kWh。</p>
+<p><strong>推导</strong>：</p>
+<ul>
+<li><strong>运营碳</strong>：裸加速器功率 $= 2{,}048 \times 0.7\text{ kW} = 1{,}433.6\text{ kW}$；计入主机、内存、网络与转换损耗的机柜支撑系数后 IT 负荷 $= 1{,}971.2\text{ kW}$；设施总功率 $= 1{,}971.2 \times 1.12 \approx 2{,}207.7\text{ kW}$。30 天总能耗 $= 2{,}207.7 \times 24 \times 30 \approx 1{,}589{,}575.7\text{ kWh}$，运营排放 $\approx \mathbf{681.9\text{ t }\text{CO}_2}$。</li>
+<li><strong>隐含碳</strong>（按时间占 3 年标准寿命的比例分摊）：$(2{,}048 \times 164\text{ kg}) \times (1\text{ 月} / 36\text{ 月}) \approx \mathbf{9.3\text{ t }\text{CO}_2}$。</li>
+<li><strong>合计</strong>：$681.9\text{ t} + 9.3\text{ t} \approx \mathbf{691.3\text{ t }\text{CO}_2}$。</li>
+</ul>
+<p><strong>系统洞察</strong>：在此部分生命周期账本中，运营碳占据绝对大头。但需注意，该核算仅包含设施用电与 HGX 基板制造，尚未计入主机服务器、网络交换机、存储阵列与机房土建的制造排放；完整足迹必须将盘查延伸至这些边界。</p>
+</div>
+<p>时间占比只是合理分摊基准之一，并非唯一标准。共享集群还可按加速器-小时、预留资源配额或有效计算量占比分摊隐含碳（例如 Google Cloud 的碳核算结合了客户资源预留与逐时实测用量）。分母选择必须公开且前后一致，否则低利用率任务可能因为闲置算力被其他租户吸收而显得虚假“低碳”。此外，采购决策必须同时审视<strong>未分摊的舰队总制造排放</strong>，因为摊销只改变了账本上的归属，并未减少大气中一克 $\text{CO}_2$。</p>
+<p>鉴于平均功耗、PUE、电网强度、寿命与制造足迹均存在测量或建模误差，每一份生命周期估算都应附带<strong>不确定度区间</strong>与<strong>敏感性分析</strong>——检验在清洁电网 vs 高碳电网、3 年 vs 5 年寿命、低流量 vs 高流量等可能逆转结论的边界变动下，首选架构是否依然胜出。算术上的小数点精度永远弥补不了摇摆不定的系统边界。</p>
+<p>将上述核算逻辑直接嵌入编排与实验平台，才能使其成为日常工程工具。以下 Python 实现复现了 64 卡 A100 训练的局部生命周期碳核算：</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> mlsysim <span class="hljs-keyword">import</span> Hardware, Infrastructure, ReferenceStats, Systems
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">calculate_carbon_footprint</span>(<span class="hljs-params">
+    gpu_power_watts: <span class="hljs-built_in">float</span>,
+    num_gpus: <span class="hljs-built_in">int</span>,
+    training_hours: <span class="hljs-built_in">float</span>,
+    it_power_multiplier: <span class="hljs-built_in">float</span>,
+    pue: <span class="hljs-built_in">float</span>,
+    grid_intensity_gco2_kwh: <span class="hljs-built_in">float</span>,
+    gpu_embodied_kg: <span class="hljs-built_in">float</span>,
+    gpu_lifetime_years: <span class="hljs-built_in">float</span>,
+</span>) -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-string">&quot;&quot;&quot;估算设施运营碳排放与按服役时间分摊的 GPU 制造隐含碳。&quot;&quot;&quot;</span>
+
+    <span class="hljs-comment"># 运营碳（瓦、小时、千瓦时、克）</span>
+    gpu_energy_kwh = gpu_power_watts * num_gpus * training_hours / <span class="hljs-number">1000</span>
+    it_energy_kwh = gpu_energy_kwh * it_power_multiplier  <span class="hljs-comment"># 含主机、网络与支撑负载</span>
+    facility_energy_kwh = it_energy_kwh * pue  <span class="hljs-comment"># 设施开销，仅乘一次</span>
+    operational_kg = (
+        facility_energy_kwh * grid_intensity_gco2_kwh / <span class="hljs-number">1000</span>
+    )
+
+    <span class="hljs-comment"># 隐含碳（按使用时长在硬件服役年限内线性摊销）</span>
+    daily_embodied = gpu_embodied_kg / (gpu_lifetime_years * <span class="hljs-number">365</span>)
+    training_days = training_hours / <span class="hljs-number">24</span>
+    embodied_kg = num_gpus * training_days * daily_embodied
+
+    <span class="hljs-keyword">return</span> {
+        <span class="hljs-string">&quot;energy_kwh&quot;</span>: facility_energy_kwh,
+        <span class="hljs-string">&quot;operational_carbon_kg&quot;</span>: operational_kg,
+        <span class="hljs-string">&quot;embodied_carbon_kg&quot;</span>: embodied_kg,
+        <span class="hljs-string">&quot;total_carbon_kg&quot;</span>: operational_kg + embodied_kg,
+        <span class="hljs-string">&quot;embodied_fraction&quot;</span>: embodied_kg
+        / (operational_kg + embodied_kg),
+    }
+
+<span class="hljs-comment"># 示例：7B 模型在 64 卡 A100 集群上训练 14 天</span>
+_rack = Systems.Racks.DGX_H100_4Node  <span class="hljs-comment"># 代理机柜支撑负载比例</span>
+_facility = Infrastructure.FacilityCooling.BestAir  <span class="hljs-comment"># PUE 1.12</span>
+_grid = Infrastructure.Grids.US_Avg  <span class="hljs-comment"># 美国年度平均电网因子</span>
+_run = ReferenceStats.MidScaleTrainingCarbonProfile
+result = calculate_carbon_footprint(
+    gpu_power_watts=Hardware.Cloud.A100.tdp.m_as(<span class="hljs-string">&quot;W&quot;</span>),  <span class="hljs-comment"># 400 W</span>
+    num_gpus=Systems.Clusters.Lab_64_A100.total_accelerators,  <span class="hljs-comment"># 64</span>
+    training_hours=_run.TrainingDays.m_as(<span class="hljs-string">&quot;h&quot;</span>),  <span class="hljs-comment"># 336 h</span>
+    it_power_multiplier=(
+        _rack.it_power / _rack.accelerator_power
+    ).m_as(<span class="hljs-string">&quot;&quot;</span>),
+    pue=_facility.pue,
+    grid_intensity_gco2_kwh=_grid.carbon_intensity_g_kwh,
+    gpu_embodied_kg=Hardware.Cloud.A100.embodied_carbon_kg,
+    gpu_lifetime_years=(  <span class="hljs-comment"># 4 年延长服役寿命</span>
+        Infrastructure.Pricing.Capital
+        .AcceleratorExtendedServiceLifeYears.rate
+    ),
+)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;总碳足迹：<span class="hljs-subst">{result[<span class="hljs-string">&#x27;total_carbon_kg&#x27;</span>]:<span class="hljs-number">.0</span>f}</span> kg CO2&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;隐含碳占比：<span class="hljs-subst">{result[<span class="hljs-string">&#x27;embodied_fraction&#x27;</span>]:<span class="hljs-number">.1</span>%}</span>&quot;</span>)
+</code></pre>
+<h2 id="数据中心能源与资源消耗">数据中心能源与资源消耗</h2>
+<p>一个训练集群或许满足了芯片功耗预算，却可能把主机支撑与制冷计入后瞬间撞穿设施总容量。机房能否容纳该集群是可行性问题，而优化供配电或冷却能否在不破坏可行运行包络的前提下压低全生命周期代价，才是可持续性问题。完整的设施视角必须视为一条<strong>约束链</strong>：持续兆瓦级负荷决定电网与排放敞口，电力输送决定进站电力有多少能真正成为有效 IT 负荷，制冷系统决定设施额外开销与耗水量，而流域水资源可用性最终判定一座技术高效的机房在当地是否真正可持续。</p>
+<h3 id="数据中心能源与-ai-工作负载">数据中心能源与 AI 工作负载</h3>
+<p>即便工程师把单个模型的能耗砍掉一半，只要数据中心新增容量与线上流量的扩张速度快于单任务能效进步，园区总用电量依然会节节攀升。IEA《能源与 AI》报告估算，全球数据中心用电在 2024 年约为 <strong>415 TWh</strong>（占全球电力约 1.5%），对应排放约 <strong>180 Mt $\text{CO}_2$</strong>，并在基准情景下预计到 2035 年增至约 <strong>300 Mt</strong>（仍低于全球能源部门总排放的 1.5%）。<button type="button" class="fn-ref" id="fnref-12" data-fn="12">[12]</button><span class="fn-inline" id="fn-inline-12" hidden><strong>[注 12]</strong> <strong>数据中心排放规模</strong>：最大的超大规模 AI 园区单座持续用电即可突破 100 MW，相当于数万户家庭的同时用电负荷。</span></p>
+<p>在园区层面，起决定作用的是长达数年的<strong>持续兆瓦级负荷</strong>，而非某个模型代号。<button type="button" class="fn-ref" id="fnref-13" data-fn="13">[13]</button><span class="fn-inline" id="fn-inline-13" hidden><strong>[注 13]</strong> <strong>超大规模园区基础设施锁定</strong>：大型园区在变电站与输电线路上投入的资本周期长达数十年。算法提效虽能降低单位能耗，却无法撤销已建成的电力设施沉没成本；运营商只能在物理并网条件许可下灵活调整购电合同与运行调度。</span> 历史回顾（Masanet 等人，2020）曾显示，2010 年代凭借虚拟化、高效芯片与 PUE 下降，全球数据中心算力产出暴增数倍而总用电量几乎走平；但持续膨胀的 AI 算力需求正在打破这一平衡。同时，传统风冷机房中制冷可能吞噬 30% 至 40% 的设施用电（这是传统设计区间的范围，而非现代超大规模液冷机房的常数）。</p>
+<p>将算力与制冷负荷汇总至国家级电网，美国的数据极具警示意义：根据劳伦斯伯克利国家实验室（LBNL）的追踪与预测，美国数据中心用电量从 2014 年的 <strong>58 TWh</strong> 暴增三倍以上至 2024 年的 <strong>192 TWh</strong>（占全美供电 <strong>4.7%</strong>）；2030 年参考情景预测飙升至 <strong>649 TWh</strong>（占全美用电 <strong>11.8%</strong>），情景区间为 <strong>521 至 843 TWh</strong>——在高增长情景下，数据中心将吞噬全美 <strong>15.3%</strong> 的电力。每一度进入国家级统计的电能，都始于送入单座机柜的电力、终于从机柜排出的废热。向单个 GB200 NVL72 机柜交付 <strong>120 kW</strong> 电力始于变电站，而从电网到硅片之间的每一级转换都在层层抽税。</p>
+<h3 id="电力输送">电力输送</h3>
+<p>只按加速器 TDP 做容量规划必然踩坑，因为变压器、UPS、机柜配电与板级稳压器会在电能抵达晶体管前把相当比例转化成废热。第一道硬门槛甚至在机房围墙之外：大规模并网 AI 设施必须拿到足够的变电站与公用事业并网额度，任何机房内部配电优化都无法突破外部馈线导入上限。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/sustainable_ai_grid_interconnection_ladder.svg" alt="变电站建设周期与 GPU 采购周期的错配：10+ MW 变电站并网可达 24 个月，是 6 个月 GPU 采购周期的 4 倍" loading="lazy" /><figcaption>变电站建设周期与 GPU 采购周期的错配：10+ MW 变电站并网可达 24 个月，是 6 个月 GPU 采购周期的 4 倍</figcaption></figure>
+<div class="callout"><p><strong>工程视角：并网排队（The Interconnection Queue）</strong></p>
+<p>采购 10,000 块 GPU 与建设为其 IT 负荷（7 MW 裸 GPU 加上机柜支撑后达 <strong>9.6 MW</strong>）供电的变电站，完全不在同一条时间轴上。在典型规划中，GPU 采购周期约 <strong>6 个月</strong>，而新建一座 10+ MW 变电站的审批、工程设计、设备采购、土建施工与电网并网往往长达 <strong>24 个月</strong>——电力基础设施周期是算力芯片采购周期的 <strong>4 倍</strong>。</p>
+<p><strong>系统教训</strong>：电力输送进度决定了算力舰队何时能真正开始产出有效功。采购必须严格锚定具体场地的供电交付排期，否则如期到货的昂贵硅片只能陷入“电力搁浅（Electrically stranded）”，躺在仓库或空机柜里等待变压器与并网审批。</p>
+</div>
+<p>进入机房后，每一级电能转换都会损耗部分功率化作热量：市电变压器损耗约 <strong>1%–2%</strong>，在线双变换 UPS 损耗 <strong>3%–5%</strong>（节能模式下 1%–2%），配电单元（PDU）损耗 <strong>2%–3%</strong>，板级稳压模块（VRM）损耗 <strong>5%–8%</strong>。层层叠加下来，在电能抵达晶体管之前已有约 <strong>9%–17%</strong> 消散，服务器电源（PSU）还会在其上叠加自身损耗。核算边界决定了每项损耗记在何处：IT 边界上游的变压器、UPS 与机房配电损耗直接推高 <strong>PUE</strong>；而服务器电源与板级 VRM 位于实测 IT 负荷内部，其产生的废热同样必须由制冷系统排走。</p>
+<p><strong>高压直流配电</strong>是少数能直接削减传输损耗的架构改动：同等功率下提高电压可降低电流，从而让导线电阻损耗 $I^2 R$ 按电流平方骤降。机柜内采用 <strong>48 V 直流配电</strong>正是该物理原理的工程落地。在 AI 高密机柜尺度下，配电效率从 95% 提升至 98% 的收益极为可观：以 33 kW 典型机柜负荷计，3% 的一阶效率差相当于每机柜省下约 <strong>0.99 kW</strong>；扩展至 300 个机柜就是 <strong>297 kW</strong>（相当于释放出约 36 台 8 卡 GPU 服务器节点或 9 座四节点机柜的功率额度）；按 0.07 美元/kWh 计算，3 年硬件周期内可省电费约 <strong>546,361 美元</strong>（注意：如果把省下的电力额度立即用于增插新节点，便不再保留这笔电费节省）。</p>
+<p>以四节点 DGX H100 机柜（共 32 块 700 W GPU）为例，完整的机柜功率预算清晰拆解了 IT 负荷与设施开销的边界：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">机柜组件</th>
+<th style="text-align:center">功率（kW）</th>
+<th style="text-align:center">占机柜总功率比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>GPU 计算单元（32 × 700 W）</strong></td>
+<td style="text-align:center">22.4 kW</td>
+<td style="text-align:center">67%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>主机 CPU 与 DRAM</strong></td>
+<td style="text-align:center">3.2 kW</td>
+<td style="text-align:center">10%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>NVSwitch 互连织网</strong></td>
+<td style="text-align:center">1.6 kW</td>
+<td style="text-align:center">5%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>InfiniBand 网卡（HCA）</strong></td>
+<td style="text-align:center">0.8 kW</td>
+<td style="text-align:center">2%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>IT 设备侧转换损耗（PSU / VRM）</strong></td>
+<td style="text-align:center">2.8 kW</td>
+<td style="text-align:center">8%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>IT 负荷小计</strong></td>
+<td style="text-align:center"><strong>30.8 kW</strong></td>
+<td style="text-align:center">—</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>分摊非 IT 设施开销（PUE ≈ 1.09）</strong></td>
+<td style="text-align:center">2.7 kW</td>
+<td style="text-align:center">8%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>机柜归因总计</strong></td>
+<td style="text-align:center"><strong>33.5 kW</strong></td>
+<td style="text-align:center"><strong>100%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：四节点 DGX H100 机柜功率预算。裸 GPU 仅占归因总功率的三分之二，主机、织网与设备侧转换损耗将 IT 小计推升至 30.8 kW（较裸 GPU 高出 38%）。套用不同机房 PUE 时，必须以 30.8 kW 的 IT 小计为基准，绝不可对 33.5 kW 重复乘以 PUE。</em></p>
+<p>由此可见，仅按 GPU TDP 规划配电的基建团队会低估近 50% 的总电力需求，极易在机房调试阶段惨遭容量不足。与此同时，大规模同步训练引发的<strong>同步瞬态（Synchronous transients）</strong> 也会穿透配电链：成千上万张芯片在通信与计算间齐步切换，会在负载侧产生高达吉瓦/秒量级的功率爬坡率。在机柜或设施级配置按实测“能量缺口”（负载阶跃超出电网瞬时供给的能量积分）精准定容的<strong>能量缓冲</strong>，能显著平滑并网波形——可控、平顺的电力负荷不仅更容易获得并网审批，也更易于响应电网碳感知调度。</p>
+<div class="callout"><p><strong>检查点：电力输送物理（Power Delivery Physics）</strong></p>
+<p>核查数据中心供电链路的关键物理关系：</p>
+<ul>
+<li><strong>负荷相关性</strong>：解释为何同步分布式 ML 训练在设施并网点产生的负载波动远比独立 Web 流量更具相关性。</li>
+<li><strong>损耗归属</strong>：指出配电链路中哪些转换损耗推高 PUE，哪些落在实测 IT 负荷内部。</li>
+<li><strong>功率预算</strong>：结合上表说明为何一台搭载 8 块 700 W GPU（裸卡 5.6 kW）的服务器节点，其功率预算必须大幅高于 5.6 kW。</li>
+<li><strong>交直流转换对比</strong>：列举在同等交付 IT 负荷下，对比机柜级集中整流与服务器级独立整流所需核查的转换效率、配电损耗、负载曲线与可靠性约束。</li>
+</ul>
+</div>
+<p>在超大型集群尺度上，数据中心功耗已占当地电网的显著份额。一个 <strong>100,000 卡 GPU 集群</strong>（约为本书 1,024 卡参考集群的 100 倍），单卡 700 W 对应 <strong>70 MW</strong> 裸加速器功耗；计入机柜支撑后 IT 负荷攀升至 <strong>96.2 MW</strong>；叠加 PUE 后整座设施总功耗逼近 <strong>107.8 MW</strong>，堪比一座小型城市。此类设施需要专属变电站与高压输电专线，24 个月的变电站交付周期使其成为 AI 基建最长的关键路径。更严峻的是，算力最优分配（Chinchilla 律）要求参数量与训练 Token 数同步增长，总训练计算量随模型尺寸的平方攀升。一座 100 MW 满载运行一年的训练中心耗电 <strong>876 GWh</strong>；相比之下，一座 100 MW 风电场按 30% 容量因子计算年发电量仅约 <strong>262.8 GWh</strong>，意味着单座 AI 训练中心就需匹配约 <strong>3.3 座</strong>同等装机容量的大型风电场。</p>
+<h3 id="冷却能耗排热与水资源">冷却能耗、排热与水资源</h3>
+<p>送入服务器机柜的几乎每一瓦电能最终都会化作废热，高密机柜本质上是一台持续满载的电加热器——若不能以与耗电同等的速度排走热量，硅片便会瞬间过热降频乃至宕机。从可持续性视角看，核心问题是：<strong>把热量排向室外大气，需要额外付出多少机房电力与当地水资源？</strong></p>
+<p>机房级冷机、风机与设施配电损耗体现在 PUE 的额外项 $(\text{PUE} - 1)$ 中（例如制冷耗电占 IT 功率的 3%–8% 即贡献 0.03–0.08 的 PUE）。但<strong>服务器内部风扇属于 IT 负荷本身</strong>，其耗电同时进入分母与分子，因此降低服务器风扇功耗会减少 IT 总电耗，却未必像预期那样拉低 PUE。因此，冷却方案的优劣必须用<strong>完成同等有效计算下的设施总能耗</strong>来评判，而非单看 PUE。热力学可行性决定液冷还是风冷能压住芯片结温，而全生命周期经济性则需综合对比资本支出、水泵与风机寄生功耗、水耗、运维与设备寿命。</p>
+<div class="callout"><p><strong>计算笔记：冷却开销的账本（The Cooling Overhead）</strong></p>
+<p><strong>问题</strong>：估算一个 1,024 块 H100（单卡 700 W）集群从典型风冷（PUE 1.55）切换至直接液冷（PUE 1.06）带来的设施功率与电费节省（为隔离冷却影响，此处简化将裸 GPU 视作全部 IT 负荷，并将全部非 IT 开销归于制冷；真实采购估算需补回主机、内存与网络负荷）。</p>
+<p><strong>推导</strong>：</p>
+<ul>
+<li><strong>简化 IT 功率</strong>：$1{,}024 \times 700\text{ W} = 716.8\text{ kW}$。</li>
+<li><strong>削减的持续开销</strong>：$716.8\text{ kW} \times (1.55 - 1.06) = \mathbf{351.2\text{ kW}}$。</li>
+<li><strong>电费节省</strong>：按 0.07 美元/kWh 计，年省约 <strong>215,375 美元</strong>，3 年硬件周期共省 <strong>646,126 美元</strong>。</li>
+</ul>
+<p><strong>系统洞察</strong>：这笔 64.6 万美元的 3 年运营节余，正是评估液冷歧管、冷却液分配单元（CDU）与机房管网额外资本投入回收期的预算上限。</p>
+</div>
+<p>冷却链条的最后一环是<strong>排热（Heat rejection）</strong>——将机房水循环中的热量释放到室外环境。<strong>蒸发式冷却塔</strong>将温水喷淋到填料上增大气液接触面积，利用水蒸发带走热量。蒸发 1 kg 水吸收的<strong>汽化潜热高达 2,260 kJ/kg</strong>，而液态水不蒸发时的显热比热容仅 <strong>4.18 kJ/(kg·K)</strong>。因此蒸发冷却能以极小的水质量流量带走海量热负荷，但蒸发掉的水必须由当地水源持续补充。</p>
+<p>按前文 1.8 L/kWh 的蒸发 WUE 估算，一座 10 MW 持续运行的数据中心年耗水量可达约 <strong>1.58 亿升</strong>（约合 350–415 户美国家庭全年用水量）；当 AI 园区迈向 100 MW 甚至更高规模时，水资源足迹在水资源紧张地区已成为社区级冲突焦点。</p>
+<p><strong>干冷器（Dry cooler）</strong> 通过风机驱动空气吹过散热翅片排热，完全不消耗现场蒸发冷却水。但天下没有免费的午餐：更高的风机耗电会推高发电厂的冷却水消耗，只不过把水耗从机房所在流域转移到了发电厂所在流域（如下图所示）。此外，干冷器排热依赖冷却液与环境空气的温差，高温天气下散热能力骤降或需剧增风机功率。<strong>混合冷却</strong>则在气候凉爽时启用干冷、酷热时辅以蒸发，在现场耗水、电力负荷与热裕量之间动态权衡。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/datacenter-water-accounts.svg" alt="直接与间接水耗账本：（a）蒸发式冷却塔消耗机房当地流域水源；（b）干冷器免除现场蒸发耗水，却因额外风机用电而在发电厂所在流域消耗间接水资源" loading="lazy" /><figcaption>直接与间接水耗账本：（a）蒸发式冷却塔消耗机房当地流域水源；（b）干冷器免除现场蒸发耗水，却因额外风机用电而在发电厂所在流域消耗间接水资源</figcaption></figure>
+<p><strong>余热回收（Waste heat reuse）</strong> 将排热转化为可用资源：通过<strong>区域供热（District heating）</strong> 接入市政供暖管网，或通过<strong>工业耦合（Industrial coupling）</strong> 供给温室农业与工业制程。直接液冷回路返回 <strong>50–65 °C</strong> 的低品位温水，常需借助电热泵提温至市政管网要求的 <strong>70 °C 以上</strong>（热泵耗电需单独记账）。需特别澄清：对外输出余热<strong>不能把 PUE 压低到 1.0 以下</strong>，因为 PUE 仅衡量机房的输入电能与 IT 电能之比，出口热量并未减少机房从电网买进的电量；余热回收应通过<strong>能源复用效率（ERE，将复用热能从设施总能耗中扣除后再除以 IT 能耗）</strong> 或独立净能量平衡表披露。余热回收的经济性高度依赖热用户距离——北欧城市中心的数据中心虽然地价与电价高于偏远荒野，但凭借紧邻居民区供热管网获得的余热收益，净运营成本反而可能更低。</p>
+<p>最后，一旦冷却回路发生故障触发宕机，还会带来另一笔隐形能源浪费：训练作业被迫回滚至上一个检查点重算。以 10,000 卡集群满载重算 30 至 60 分钟计，仅裸加速器就白白重烧约 <strong>3.5 至 7 MWh</strong>（尚未计入主机、设施 PUE 以及故障停机期间的待机功耗）。ML 有效吞吐（Goodput）会把重复计算剔除出有效产出，但电网电表与大气碳账本却照单全收。供配电损耗与排热效率共同决定了每一度进站电力的设施乘数；接下来，我们将解剖这份电力预算如何在一次性训练与持续性推理之间分配。</p>
+<h2 id="训练与推理的能耗分析">训练与推理的能耗分析</h2>
+<p>训练一个大语言模型是高度浓缩、万众瞩目的能耗巨震，在数周或数月内鲸吞数千乃至数十万兆瓦时电力；而将同一个模型部署上线、每天响应十亿次请求，则是形态截然相反的负荷——细水长流，逐条查询、年复一年地持续消耗。</p>
+<p>训练与推理都能通过削减计算、数据搬运与空闲功耗来节能，但两者的成功判据迥异：训练必须在规定时间与算力预算内收敛至目标模型质量，推理则必须在约定的输出质量与尾延迟（SLO）下承接真实线上流量。全生命周期能耗账本指明哪一阶段占大头，而各自的业务约束决定了哪些优化手段可以在不牺牲有效功的前提下真正落地。</p>
+<h3 id="跨-ai-工作负载的碳基准">跨 AI 工作负载的碳基准</h3>
+<p>针对同一次神经架构搜索（NAS）任务，两篇经典文献给出的碳排放估算竟能相差数个数量级：Strubell 等人基于旧代 GPU、行业平均 PUE 与偏高碳电网估算出约 284,000 kg $\text{CO}_2\text{e}$，而 Patterson 等人采用专用 TPU、高效云设施、清洁电网并核实代理小任务规模后，数字断崖式回落。<button type="button" class="fn-ref" id="fnref-14" data-fn="14">[14]</button><span class="fn-inline" id="fn-inline-14" hidden><strong>[注 14]</strong> <strong>神经架构搜索（NAS）的碳边界教训</strong>：搜索、超参调优与失败实验理应纳入开发期碳账本，但可复用的基础架构搜索成本应当摊销到所有采用该架构的下游部署之上。</span> 这再次印证，碳基准的可靠性完全取决于其背后的边界纪律。</p>
+<p>生产环境实测数据进一步表明，训练与推理的能耗占比因业务形态而异：根据 Meta 公开的大规模 ML 运营碳剖析（Wu 等人，2022），其核心推荐模型（RM-1 至 RM-5）在统计周期内的运营碳大致在<strong>训练与推理之间五五开</strong>，而语言模型（LM）则由<strong>推理占据绝对主导</strong>；相比之下，公开文献中的 GPT-3、Switch Transformer 等基线仅披露了单次训练足迹，并不能推导出其上线后的生命周期训练/推理比。对于高并发推荐系统（原型 B），必须把持续线上推理与高频模型更新一并纳入账本，才能判断优化重心。</p>
+<h3 id="训练能耗需求">训练能耗需求</h3>
+<p>单次大模型训练本身即是巨型集中用电事件。早在 2020 年，微软为 OpenAI 建造的超算集群就已集结了 285,000 个 CPU 核心与 10,000 块 GPU 连续运转数月，而此后数年的前沿集群规模又在此基础上翻了数倍。更何况，前文所有的单次运行账本（从 GPT-3 到 70B 模型）都只核算了“最终胜出的那一次运行”——开发期探索常将其放大数倍（如前文 50 组 10% 规模搜索带来的 5 倍放大），而模型上线后的周期性重训还会反复支付这笔开销。</p>
+<h4>分布式系统能耗优化</h4>
+<p>将训练任务扩展到大规模分布式集群，除了本地算术计算外，还引入了梯度、参数与激活值的跨卡通信，以及同步屏障处的空闲等待功耗。<button type="button" class="fn-ref" id="fnref-15" data-fn="15">[15]</button><span class="fn-inline" id="fn-inline-15" hidden><strong>[注 15]</strong> <strong>并行策略的能耗代价</strong>：数据并行需归约梯度、张量并行需高频交换部分激活值、流水线并行存在气泡空转。公平对比不同并行策略必须在“达到相同模型质量与完成时限”的约束下，实测完整运行时间与系统总能耗（含通信与等待），绝不可靠固定训练时长假设来掩盖差异。</span> 尤其是某些 AllToAll 路由模式（如 MoE 专家并行），随着参与节点规模扩大，通信流量增速可能超过有效计算增速。</p>
+<p>舰队定律（Fleet Law）将分布式执行时间直接翻译为步长能耗账本：若 $N$ 卡集群在单步迭代期间的平均舰队总功率为 $P_{\text{avg}}$，则单步能耗约为：</p>
+<p>\[E_{\text{step}} \approx P_{\text{avg}} \times T_{\text{step}}(N) = P_{\text{avg}} \left(\frac{T_{\text{compute}}}{N} + T_{\text{comm}}(N) + T_{\text{sync}}(N) - T_{\text{overlap}}\right)\]</p>
+<p>式中的计算项代表本地有效数学运算，而未被掩盖的通信时间 $T_{\text{comm}}(N)$ 与同步等待时间 $T_{\text{sync}}(N)$ 则延长了整座集群（加速器、主机与交换机）的通电时长，在 C³ 的通信与协调轴上凭空增加能耗。需注意精准核算功耗轨迹：通信阻塞期间加速器功耗通常低于满载矩阵乘，因此不能简单认为“25% 的步长时间在等通信就等于消耗 25% 的步长能耗”，必须结合实测功耗曲线积分。计算-通信重叠、压缩通信量与消除慢节点（Straggler）都能缩短步长时间，只要缩短时长带来的节能未被更高平均功耗或额外收敛步数抵消，分布式并行策略选择本身就是强有力的可持续性优化。</p>
+<p>除通信项外，集群协同资源管理还提供四大杠杆：</p>
+<ul>
+<li><strong>动态负载整合</strong>：在集群级合并兼容作业，让闲置整机进入低功耗休眠态（节能必须经设施电表核实，而非仅凭关机节点数推算）。</li>
+<li><strong>碳感知调度</strong>：在不改变总能耗的前提下，将弹性任务移向清洁电网窗口，同时严守数据搬运开销、截止时间与可靠性约束。</li>
+<li><strong>节点内多租户共享</strong>：提升活跃节点上的计算与显存占用率，但需防范资源争抢拖慢单任务执行、反而抬高单任务能耗。</li>
+<li><strong>自适应批处理</strong>：在延迟 SLO 内动态聚合并发推理请求以摊薄权重读取；而在训练中调整批大小必须重新检验达到同等收敛质量所需的总样本步数。</li>
+</ul>
+<p>能耗感知训练框架则直接从源头削减步长能耗：例如 <strong>Zeus</strong> 自动探索批大小与 GPU 功率上限（Power Limit）的帕累托最优组合，在评估负载上实现了 <strong>15.3% 至 75.8%</strong> 的训练能效提升；<strong>Perseus</strong> 则针对流水线并行与慢节点导致的“能量膨胀（Energy bloat——即非关键路径上的加速器全速跑完后只能空转干等慢阶段）”动态降频限功，将大模型训练能耗最高削减 <strong>30%</strong>。但无论训练能耗有多高，训练一旦结束便不再累加；对于全民级线上服务，真正源源不断累积的大头往往在部署之后。</p>
+<h3 id="推理能耗成本">推理能耗成本</h3>
+<p>一个只训练一次的模型，在上线后一年的高并发服务中消耗的电力，完全可能远超训练本身。单次推理耗电虽不足一瓦时，却随每一次搜索、推荐打分与对话生成无限重复。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/sustainable_ai_inference_crossover.svg" alt="累积推理碳排放超越一次性训练成本的交叉点：随着服务日活与运行天数累积，推理碳迅速反超并主导全生命周期足迹" loading="lazy" /><figcaption>累积推理碳排放超越一次性训练成本的交叉点：随着服务日活与运行天数累积，推理碳迅速反超并主导全生命周期足迹</figcaption></figure>
+<p>以一个每天服务 <strong>1,000 万次查询</strong>、单次查询归因设施能耗为 <strong>0.001 kWh</strong>（1 Wh，含分摊闲置容量与支撑系统）的线上服务为例：日耗电达 $10{,}000\text{ kWh}$，年耗电达 $3{,}650{,}000\text{ kWh}$。按美国平均电网碳强度（0.429 kg/kWh）计算，仅年度推理排放就高达 <strong>1,565.9 吨 $\text{CO}_2$</strong>（1,565,850 kg）。按此速率，只需上线约 <strong>1.3 天</strong>，累积推理排放就会超过前文 7B/64-A100 训练（5.7 吨）的全部运营排放！（两者虽为不同模型，却直观揭示了高并发吞吐下交叉点来得多快；对于更大规模的训练，交叉点会移至数周或数月。）由此确立了明确的生命周期优先级：<strong>面向广泛部署的模型优先猛攻推理能效，面向频繁重训与实验迭代的模型优先猛攻训练能效。</strong></p>
+<p>在线服务必须常年在线并预留应对突发流量的冗余容量以守住尾延迟与可用性，因此推理账本必须囊括查询总量、负载结构与闲置预留机器。Google 在 2025 年 5 月对服务 Gemini 助手的全球生产舰队进行了全栈实测，精准揭示了测量边界对单次推理能耗的巨大冲击：</p>
+<ul>
+<li><strong>全栈口径（Full-stack boundary）</strong>：中位文本提示词归因能耗为 <strong>0.24 Wh</strong>。其中活跃加速器仅占 <strong>58%</strong>，主机 CPU 与主存占 <strong>25%</strong>，为保障延迟与高可用而预留的闲置机器加上数据中心 PUE 开销合计占 <strong>17%</strong>。</li>
+<li><strong>仅计活跃加速器口径</strong>：如果只统计利用率最高机器上的活跃加速器（许多公开估算惯用的窄边界），数值骤降至 <strong>0.10 Wh</strong>——足足低估了 <strong>2.4 倍</strong>！之所以连全栈中 58% 的加速器份额（0.14 Wh）都不到，是因为全栈口径对全舰队所有机器（含低利用率时段与机器）取平均，而窄边界只挑了利用率最高的那批机器。</li>
+</ul>
+<p>值得注意的是，实测的 0.24 Wh 仅为前文估算示例 1 Wh 的约四分之一，且同一研究报告显示，依托软件栈与利用率持续优化，Google 在<strong>短短一年内将中位提示词能耗压降了 33 倍</strong>——可见“单次查询能耗”绝非恒定物理常数，而是一个紧绑定具体模型、软件栈、利用率与时间戳的动态指标。</p>
+<div class="callout"><p><strong>检查点：训练与推理的翻转（The Training-Inference Flip）</strong></p>
+<p>考虑一个视觉模型：训练需 2,000 GPU-小时，平均加速器功耗 300 W。上线后连续服务 730 天（2 年），每天处理 100 万次请求，每次请求独占一块加速器 50 ms、平均功耗 100 W（纯活跃加速器口径，暂不含闲置容量、主机、网络与设施 PUE）。</p>
+<ul>
+<li><strong>训练能耗</strong>：计算训练阶段的加速器能耗。</li>
+<li><strong>推理能耗</strong>：计算整个产品生命周期内活跃请求的加速器能耗小计。</li>
+<li><strong>优化重心判断</strong>：求推理与训练小计之比并判断优先排查哪一阶段；同时说明为何要选出“可实现的最大全生命周期减排方案”，还必须补齐被省略的堆栈能耗项以及各候选手段的实际降幅。</li>
+</ul>
+</div>
+<h4>解码阶段的能耗低效</h4>
+<p>深入单次大语言模型提示词的内部执行，<strong>预填充（Prefill）</strong> 与 <strong>解码（Decode）</strong> 两个阶段对内存与算术通路的压榨方式截然不同（如下图所示）：预填充把加载进来的权重一次性复用于整个输入提示词的所有 Token 位置，易于跑满高算术利用率；而自回归解码每步仅逐个生成一个新 Token，每次加载全套模型权重只能复用于当前活跃批次中的 $B$ 条序列，同时还要持续读写不断膨胀的 KV Cache。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/prefill-decode-energy.svg" alt="预填充（Prefill）与解码（Decode）阶段的数据复用对比：Prefill 跨提示词全部位置高度复用权重；小批量 Decode 每步仅生成单 Token，权重与 KV Cache 搬运导致算术单元大面积空转" loading="lazy" /><figcaption>预填充（Prefill）与解码（Decode）阶段的数据复用对比：Prefill 跨提示词全部位置高度复用权重；小批量 Decode 每步仅生成单 Token，权重与 KV Cache 搬运导致算术单元大面积空转</figcaption></figure>
+<p>用前文的<strong>能耗屋顶线</strong>给解码低效精准定价：在 <strong>Batch Size = 1</strong> 时，自回归解码每步为每个 FP16 权重（2 字节）仅执行 2 次 FLOPs（一次乘加），算术强度低至 <strong>1 FLOP/byte</strong>——远低于 16 FLOP/byte 的能耗交叉点！代入本章模型系数，从 DRAM 搬运一个 2 字节参数耗能 <strong>320 pJ</strong>，对其执行 2 次运算仅耗能 <strong>20 pJ</strong>——<strong>数据搬运能耗高达计算能耗的 16 倍，吞噬了单生成 Token 建模动态能耗的约 94%</strong>，且这尚未计入 KV Cache 的访存流量！（即便采用片上封装高带宽显存 HBM 压低每字节搬运成本，该比例有所收窄，但 Batch = 1 时搬运主导的本质绝不逆转。）</p>
+<p>将 $B$ 条并发序列合批（Batching）可把每次权重加载复用 $B$ 次，算术强度线性提升至 $B\text{ FLOP/byte}$，直至 <strong>Batch ≈ 16</strong> 附近计算与搬运能耗才趋于平衡。因此，<strong>连续批处理（Continuous Batching）</strong> 是解码阶段的首要节能杠杆，其天花板受限于 KV Cache 显存容量与端到端延迟 SLO。与此同时，通电算术单元在等待数据期间持续消耗<strong>静态功耗</strong>；评估优化方案必须在相同硬件边界、同等输出质量、上下文长度与延迟下实测，切忌将 Prefill Token 与 Decode Token 按 1:1 混为一谈。</p>
+<h3 id="边缘执行与舰队能耗账本">边缘执行与舰队能耗账本</h3>
+<p>把推理从云端机房搬到十亿部智能手机或自动驾驶汽车上，并不会让能耗凭空消失，而是将其转移到了终端电池、本地散热与手机芯片制造上。端侧本地推理与占空比休眠只有在“省下的无线通信与云端算力能耗，严格大于端侧新增计算、待机功耗以及若需换新设备所带来的制造隐含碳”时，才能实现净减排。由于单台轻度使用的边缘设备分摊到每次推理的制造隐含碳可能远超被省下的网络传输排放，整个对比必须在固定任务质量与服务可用性下完成。</p>
+<p>在自动驾驶汽车中，强实时感知与控制必须在断网下依然满足安全死线，车载算力成为刚性预算；Sudhakar 等人的研究展示了如果全球大规模普及高算力自动驾驶车队，单车功率乘以海量运行小时在宏观上同样会累积出惊人的舰队碳排。智能手机、可穿戴设备与物联网传感器遵循同样逻辑：单机微小的平均功耗乘以数十亿设备总量，依然构成庞大能耗，而准确归因需将 AI 增量负载从设备原有功能中剥离。</p>
+<h4>边缘与移动端功率预算</h4>
+<p>边缘设备的功率边界由电池容量、密闭散热与供电环境决定，横跨五个数量级：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">平台类别</th>
+<th style="text-align:center">休眠/空闲功耗</th>
+<th style="text-align:center">活跃运行功耗</th>
+<th style="text-align:center">峰值功耗</th>
+<th style="text-align:left">典型代表设备</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>TinyML（微控制器 MCU）</strong></td>
+<td style="text-align:center">1–100 $\mu\text{W}$</td>
+<td style="text-align:center">1–50 mW</td>
+<td style="text-align:center">100 mW</td>
+<td style="text-align:left">Arduino Nano 33、STM32H7、Nordic nRF5340</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>移动端 NPU</strong></td>
+<td style="text-align:center">10–100 mW</td>
+<td style="text-align:center">0.5–5 W</td>
+<td style="text-align:center">10 W</td>
+<td style="text-align:left">Google Pixel Tensor、Apple Neural Engine、Snapdragon NPU</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>边缘 GPU / TPU</strong></td>
+<td style="text-align:center">1–5 W</td>
+<td style="text-align:center">5–30 W</td>
+<td style="text-align:center">75 W</td>
+<td style="text-align:left">NVIDIA Jetson Orin NX（10–25 W）/ AGX Orin（15–60 W）、Google Edge TPU</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>自动驾驶计算平台</strong></td>
+<td style="text-align:center">10–50 W</td>
+<td style="text-align:center">50–200 W</td>
+<td style="text-align:center">500 W</td>
+<td style="text-align:left">Tesla FSD Computer、Mobileye EyeQ、NVIDIA Drive</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：边缘 AI 功率预算分级。可持续部署的核心在于将工作负载精准匹配到满足精度与延迟的最低功耗层级。</em></p>
+<h4>TinyML 功耗状态动态</h4>
+<p>微型机器学习（TinyML）处于边缘舰队的最底端，其超低功耗高度依赖深度休眠与短暂活跃交替的占空比机制（$\alpha_{\text{duty}} = t_{\text{inference}} / T_{\text{period}}$）。以 Cortex-M4 微控制器持续执行关键词唤醒为例：每 1 秒周期内活跃推理 20 ms（功耗 15 mW），其余 980 ms 处于深度休眠（3.3 V 下 10 $\mu\text{A}$，即 33 $\mu\text{W}$）。代入占空比方程：</p>
+<p>\[P_{\text{avg}} = 15\text{ mW} \times 0.02 + 0.033\text{ mW} \times 0.98 = 0.30 + 0.032 \approx 0.33\text{ mW}\]</p>
+<p>一块 250 mAh、3 V 标称电压的纽扣电池储能 750 mWh，在此理想计算预算下可续航约 <strong>2,260 小时（约 94 天）</strong>。但工程部署必须补回持续监听期间保持通电的麦克风传感器、模拟前端、稳压损耗与电池容量衰减。</p>
+<h4>端侧学习与电池墙</h4>
+<p>在终端设备上执行基于梯度的训练，计算量与显存开销远高于纯推理：一次稠密梯度更新需消耗约 <strong>2–3 倍</strong>前向算术量，且需额外开辟激活值、梯度与优化器状态内存。在手机典型的热与电池包络（持续 2–3 W、短时脉冲 5–10 W）下，电池容量直接筑起了一道硬墙。</p>
+<div class="callout"><p><strong>计算笔记：端侧学习的能量极限（The Energy of Learning）</strong></p>
+<p><strong>问题</strong>：考虑在用户智能手机上趁夜间微调一个 10 亿（1B）参数的小型语言模型，在 5% 电池电量预算内是否可行？</p>
+<p><strong>推导</strong>：</p>
+<ol>
+<li><strong>手机电池总储能</strong>：典型容量约 $15\text{ Wh} = 54{,}000\text{ J}$。</li>
+<li><strong>5% 电量预算</strong>：$54{,}000\text{ J} \times 5\% = \mathbf{2{,}700\text{ J}}$。</li>
+<li><strong>单 Token 训练能耗</strong>（锚定本章 Batch-1 FP16 权重模型）：每个参数前向传播需 320 pJ DRAM 搬运加 20 pJ 算术（$0.34\text{ nJ/param}$）；反向传播需同时求激活与权重梯度，约合 2 倍前向（$0.68\text{ nJ/param}$），故单步约合 3 倍前向（尚未计入激活重算、优化器状态读写与整机静态功耗）：
+<ul>
+<li>前向：$\approx 0.34\text{ nJ/param}$；反向：$\approx 0.68\text{ nJ/param}$。</li>
+<li>单 Token 总耗能：$1.02\text{ nJ/param} \times 10^9\text{ params} = \mathbf{1.02\text{ J/token}}$。</li>
+</ul>
+</li>
+<li><strong>电量上限容量</strong>：$2{,}700\text{ J} / 1.02\text{ J/token} \approx \mathbf{2{,}647\text{ tokens}}$。</li>
+</ol>
+<p><strong>系统洞察</strong>：即便尚未扣减优化器状态流量与整机静态功耗，5% 的手机电量也仅够对 1B 模型做区区两千余个 Token 的 Batch-1 全量微调。若业务适配所需 Token 数超过电池墙，就必须转向参数高效微调（PEFT，如 LoRA）或稀疏更新，并通过实测能耗与收敛质量验证其能否弥合缺口。</p>
+</div>
+<p>决定数据该“本地处理”还是“上传云端”，本质上是一笔计算能耗与无线通信能耗的物理对账。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/vol2_sustainable_ai_margin_004.svg" alt="无线发射能耗远超本地算术计算：发射单比特数据消耗的能量高出本地浮点运算数万倍" loading="lazy" /><figcaption>无线发射能耗远超本地算术计算：发射单比特数据消耗的能量高出本地浮点运算数万倍</figcaption></figure>
+<div class="callout"><p><strong>工程视角：能耗层级（The Energy Hierarchy）</strong></p>
+<p>典型单操作能耗量级对比：</p>
+<ul>
+<li><strong>32 位整数加法</strong>：$0.1\text{ pJ}$</li>
+<li><strong>32 位浮点乘法</strong>：$3.7\text{ pJ}$</li>
+<li><strong>无线发射 1 bit（蓝牙/Wi-Fi）</strong>：$100{,}000\text{–}500{,}000\text{ pJ}$（换算为每字节高达 <strong>80 万至 400 万 pJ/byte</strong>，比前文有线网络全系统下限还高出约两个数量级！）</li>
+</ul>
+<p><strong>系统洞察</strong>：无线发射单比特的能耗把本地算术甩开数万倍，这是推动“计算下沉边缘”的物理原点。但这本身并不自动构成卸载阈值：完整端云决策必须同时把本地访存、射频启动与协议开销、待机功耗以及云端推理能耗全部拉平对比，只有完整账本胜出时本地执行才更节能。</p>
+</div>
+<h4>自主边缘 AI 的能量收集</h4>
+<p>当环境能量收集（Energy Harvesting）的长期功率供给覆盖完整设备预算，并辅以储能电容与间歇暂停机制应对暗光/无振窗口时，TinyML 即可实现无电池自治运行：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">能量收集来源</th>
+<th style="text-align:center">典型输出功率密度</th>
+<th style="text-align:left">可行的 TinyML 应用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>室内光伏（$1\text{ cm}^2$）</strong></td>
+<td style="text-align:center">$10\text{–}100\;\mu\text{W}$</td>
+<td style="text-align:left">周期性传感器分类</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>室外光伏（$1\text{ cm}^2$）</strong></td>
+<td style="text-align:center">$1\text{–}10\text{ mW}$</td>
+<td style="text-align:left">持续关键词唤醒</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>温差发电（人体体温）</strong></td>
+<td style="text-align:center">$10\text{–}100\;\mu\text{W}$</td>
+<td style="text-align:left">可穿戴手势识别</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>射频收集（Wi-Fi RF）</strong></td>
+<td style="text-align:center">$1\text{–}10\;\mu\text{W}$</td>
+<td style="text-align:left">超低占空比传感节点</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>压电振动收集</strong></td>
+<td style="text-align:center">$100\;\mu\text{W}\text{–}1\text{ mW}$</td>
+<td style="text-align:left">工业设备状态监测</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：环境能量收集功率预算。注意：一个 0.5 mW 的关键词检测模型仅在照度上限附近才匹配约 $5\text{ cm}^2$ 室内光伏的标称输出，且仍需覆盖传感器、转换损耗与暗期储能；同时免去外购电并不免除制造、维护与报废的生命周期碳账。</em></p>
+<h4>级联推理架构</h4>
+<p>跨越端云边界的<strong>级联架构（Cascade Architecture）</strong> 在边缘部署轻量过滤模型处理常规样本，仅将低置信度疑难样本按上报概率 $p_{\text{escalate}}$ 发往云端大模型：</p>
+<p>\[E_{\text{cascade}} = E_{\text{local}} + p_{\text{escalate}} \times (E_{\text{transmit}} + E_{\text{cloud}})\]</p>
+<p>以视觉质检为例：端侧 MobileNetV3-Small 每次分类耗能 0.5 mJ，蜂窝上行传图 10 mJ，云端 ResNet-152 推理 50 mJ。若 90% 的样本在端侧直接结案、仅 $p_{\text{escalate}} = 10\%$ 上报云端，则单图平均能耗为：</p>
+<p>\[E_{\text{cascade}} = 0.5 + 0.10 \times (10 + 50) = 6.5\text{ mJ/图}\]</p>
+<p>相比“全量上云”的 60 mJ/图，级联架构将建模能耗直降 <strong>89%</strong>（需单独考核本地误判与漏报对端到端精度的影响）。</p>
+<h4>唤醒词触发系统</h4>
+<p>全天候监听设备采用<strong>多级唤醒漏斗</strong>逐级过滤：模拟前端以 $10\;\mu\text{W}$ 持续监测语音活动；检测到语音（假设时间占比 5%）才唤醒功耗 $100\;\mu\text{W}$ 的微型神经网络唤醒词检测器；确认唤醒（假设频率 $0.001\text{ 次/秒}$，即每 1,000 秒一次）才启动功耗 $10\text{ mW}$、持续 50 ms（0.05 s）的完整模型推理。平均功耗为：</p>
+<p>\[P_{\text{avg}} = 0.01 + 0.05 \times 0.1 + 0.001 \times 10 \times 0.05 = 0.0155\text{ mW} = 15.5\;\mu\text{W}\]</p>
+<p>相较于 $10\text{ mW}$ 常开完整模型，分层唤醒将功耗狂降约 <strong>645 倍</strong>（实际部署需额外计入误唤醒、漏检与状态切换损耗）。</p>
+<h4>联邦学习能耗分析</h4>
+<p>联邦学习（如原型 C 联邦 MobileNet）将原始数据留在端侧，却以多轮模型下发与梯度上传作为代价。在固定 $N_{\text{clients}}$ 参与节点连续执行 $R$ 轮联邦平均的基线下，联邦训练总能耗与集中式训练总能耗的对账公式如下：</p>
+<p>\[E_{\text{federated}} = R \left[ N_{\text{clients}} \left( E_{\text{client}} + E_{\text{download}} + E_{\text{upload}} \right) + E_{\text{aggregation}} \right]\]</p>
+<p>\[E_{\text{centralized}} = N_{\text{clients}} \times E_{\text{raw}} + E_{\text{cloud,train}}\]</p>
+<p>在跨设备抽样场景下，集中式基线的原始数据上传需覆盖全部贡献用户池而非单轮抽样队列。联邦学习只有在“多轮模型收发 + 端侧训练 + 聚合”总能耗低于“原始数据上传 + 云端集中训练”且达到同等模型质量时才更节能——仅仅“原始数据比单次梯度大”远不足以证明省电，因为模型收发会重复 $R$ 轮。此外，隐私保护与节能各自需要独立证据，差分隐私或安全聚合往往会额外推高能耗账本。</p>
+<h2 id="硬件生命周期与电子垃圾">硬件生命周期与电子垃圾</h2>
+<p>AI 加速器的环境代价远在它算出第一个 FLOP 之前就已铸成。单块 H100 约 164 kg $\text{CO}_2\text{e}$ 的前置制造碳，意味着一座数千卡训练集群在首次开机前便已背负与“美国均网上跑完一次 GPT-3（约 552 吨）”同量级的制造碳债。</p>
+<p>遵循 ISO 14040/14044 标准的<strong>全生命周期评估（Life Cycle Assessment, LCA）</strong> 沿时间轴追踪<strong>设计、制造、使用与报废</strong>四个阶段。<button type="button" class="fn-ref" id="fnref-16" data-fn="16">[16]</button><span class="fn-inline" id="fn-inline-16" hidden><strong>[注 16]</strong> <strong>ISO 14040/14044 LCA</strong>：将隐含制造排放与运营能耗显式分离，使硬件换代周期与寿命延长成为运营端提效无法替代的一等可持续性杠杆。</span> Google 发布的业界首份 AI 加速器跨五代 TPU 完整 LCA 提出了<strong>计算碳强度（Compute Carbon Intensity）</strong>——即单位计算量分摊的全生命周期（含制造）碳排放。不同于仅看运行能耗的每瓦性能，该指标要求每代芯片为自身的制造碳买单；按此口径，TPU v6e 较 TPU v4i 实现了约 <strong>3 倍</strong>的全生命周期碳效提升。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/ai-lca.svg" alt="AI 系统硬件全生命周期四阶段：设计决定后续负载格局，制造锁定隐含碳、水与化学品代价，使用叠加电网运营碳，退役经回收与再制造闭环或沦为电子垃圾" loading="lazy" /><figcaption>AI 系统硬件全生命周期四阶段：设计决定后续负载格局，制造锁定隐含碳、水与化学品代价，使用叠加电网运营碳，退役经回收与再制造闭环或沦为电子垃圾</figcaption></figure>
+<p>跨完整时间轴审视往往会揭示反直觉的结论：仅仅为了微幅的运营能效提升就淘汰尚能正常工作的旧硬件，新增的制造隐含碳可能远超其省下的运营电费碳排，反而造成净环境恶化。</p>
+<h3 id="设计与实验阶段">设计与实验阶段</h3>
+<p>公开论文几乎只报告最终产出的那一次训练能耗，而将此前长达数月的失败实验、超参扫描与神经架构搜索（NAS）排除在账外。即使剔除搜索开销，单看各著名大模型的最终训练足迹，也绝不能简单以“参数量”排碳排放高下：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">模型名称</th>
+<th style="text-align:center">参数量</th>
+<th style="text-align:center">最终运行能耗（MWh）</th>
+<th style="text-align:center">运营排放（t $\text{CO}_2\text{e}$）</th>
+<th style="text-align:center">有效电网因子（t $\text{CO}_2\text{e}$/MWh）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>T5</strong></td>
+<td style="text-align:center">11B</td>
+<td style="text-align:center">86</td>
+<td style="text-align:center">47</td>
+<td style="text-align:center">0.55</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Meena</strong></td>
+<td style="text-align:center">2.6B</td>
+<td style="text-align:center">232</td>
+<td style="text-align:center">96</td>
+<td style="text-align:center">0.41</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GShard-600B</strong></td>
+<td style="text-align:center">619B</td>
+<td style="text-align:center">24</td>
+<td style="text-align:center">4.3</td>
+<td style="text-align:center">0.18</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Switch Transformer</strong></td>
+<td style="text-align:center">1.5T</td>
+<td style="text-align:center">179</td>
+<td style="text-align:center">59</td>
+<td style="text-align:center">0.33</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-3</strong></td>
+<td style="text-align:center">175B</td>
+<td style="text-align:center">1,287</td>
+<td style="text-align:center">552</td>
+<td style="text-align:center">0.43</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：五大模型最终训练运行的能耗与运营排放对比（数据源：Patterson 等人，2021）。仅含最终运行，不含前期探索、失败实验与评估，且各机房电网因子差异显著。</em></p>
+<p>令人瞩目的是，6,190 亿参数的 GShard-600B 最终运行排放竟不到 110 亿参数 T5 的十分之一。关键原因之一在于<strong>稀疏激活架构</strong>：GShard-600B 与 1.5 万亿参数的 Switch Transformer 均为混合专家（MoE）模型，每个 Token 仅激活极小比例的专家参数，而不像稠密模型 T5、Meena、GPT-3 那样每个 Token 动用全部参数。同时，五次运行的有效电网因子也相差约 3 倍，加之训练 Token 预算与芯片代际不同，因此参数量完全不能用来预测碳足迹。降低设计阶段足迹依赖稀疏训练、低精度算术、权重共享高效 NAS 以及复用预训练表征的迁移学习与微调。</p>
+<h3 id="水资源化学品与关键材料">水资源、化学品与关键材料</h3>
+<p>纯能源账本看不见硅片制造背后庞大的超纯水、高危工艺化学品与关键矿产消耗，而这些负担高度集中在采矿、精炼、晶圆厂与封装地。</p>
+<p>科学的水资源核算不能止步于单一 WUE 比值，必须严格区分<strong>取水量（Water withdrawal，从水源抽取的总量）</strong> 与 <strong>耗水量（Water consumption，因蒸发等原因未能以可用形态返回同一流域的净损耗）</strong>，并同时追踪直接冷却水、发电间接水与芯片制造水，最后按<strong>所在流域与季节的水稀缺度加权</strong>——丰水期湿润流域消耗 1 升水，与旱季缺水农业盆地消耗 1 升水绝不等价。同样，宣称“中水回用率 X%”必须声明分母，因为内部循环只能压低新鲜水取水量，无法消除冷却塔的蒸发耗水。</p>
+<p>半导体制造在化学机械平坦化（CMP）、湿法刻蚀与晶圆清洗中大量消耗超纯水。<button type="button" class="fn-ref" id="fnref-17" data-fn="17">[17]</button><span class="fn-inline" id="fn-inline-17" hidden><strong>[注 17]</strong> <strong>晶圆厂水账本</strong>：必须分别审计进水、内部回用、达标排放与蒸发耗水；单颗可用芯片水耗取决于完整工艺流程、良率、分摊方式与场地条件，工艺节点越小并不自动对应统一的每芯片水耗乘数。</span></p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/water-cycle.svg" alt="半导体制造水循环示意：进水供给工艺用水，净化处理将部分水流循环回用（压低新鲜水取水量），而蒸发与其他未返还水流决定真实流域耗水量" loading="lazy" /><figcaption>半导体制造水循环示意：进水供给工艺用水，净化处理将部分水流循环回用（压低新鲜水取水量），而蒸发与其他未返还水流决定真实流域耗水量</figcaption></figure>
+<p>晶圆制造还消耗氢氟酸、硫酸等强酸，有机溶剂以及砷化氢（胂）、磷化氢等剧毒掺杂气体；其环境威胁源自高毒性、强反应性与废水废气处理难度，绝非能耗数字所能刻画。此外，AI 硬件供应链高度依赖多种<strong>关键材料（Critical materials）</strong>，其脆弱性往往来自伴生开采约束、地缘高度集中或冲突矿产，而非单纯的地壳丰度：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">关键材料</th>
+<th style="text-align:left">在 AI 半导体与硬件中的应用</th>
+<th style="text-align:left">核心供应与环境风险</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>硅（Si）</strong></td>
+<td style="text-align:left">芯片、晶圆与晶体管核心衬底</td>
+<td style="text-align:left">高纯提炼加工瓶颈；地缘政治风险</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>镓（Ga）</strong></td>
+<td style="text-align:left">氮化镓（GaN）功率放大器与高频器件</td>
+<td style="text-align:left">供应有限；高度依赖铝、锌冶炼副产物</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>锗（Ge）</strong></td>
+<td style="text-align:left">高速晶体管、光电探测器与光互连</td>
+<td style="text-align:left">资源稀缺；产地高度地理集中</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>铟（In）</strong></td>
+<td style="text-align:left">氧化铟锡（ITO）与光电器件</td>
+<td style="text-align:left">储量有限；严重依赖回收循环</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>钽（Ta）</strong></td>
+<td style="text-align:left">高稳定片式电容与集成无源元件</td>
+<td style="text-align:left">冲突矿产风险；供应链脆弱</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>稀土元素</strong></td>
+<td style="text-align:left">永磁体、传感器与高性能电子元件</td>
+<td style="text-align:left">高度地缘政治风险；开采生态破坏严重</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>钴（Co）</strong></td>
+<td style="text-align:left">边缘计算与移动终端锂电池</td>
+<td style="text-align:left">产地高度集中（刚果）与人权合规隐患</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>钨（W）</strong></td>
+<td style="text-align:left">芯片接触孔、通孔塞与扩散阻挡层</td>
+<td style="text-align:left">产能高度集中；地缘风险</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>铜（Cu）</strong></td>
+<td style="text-align:left">片上互连布线与散热均热板</td>
+<td style="text-align:left">高纯铜源有限；地缘供应链风险</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>氦（He）</strong></td>
+<td style="text-align:left">半导体工艺冷却、等离子刻蚀与 EUV 光刻</td>
+<td style="text-align:left">不可再生；逸散至大气即永久流失；提取产能受限</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：AI 硬件供应链中的关键材料清单。任何单一材料的断供都可能在能源与碳预算达标的情况下锁死硬件产能。</em></p>
+<p>晶圆厂与数据中心建设还会通过栖息地破坏、流域水压以及含重金属和微量元素的工业废水沉积直接冲击周边自然生态系统。</p>
+<h3 id="制造阶段">制造阶段</h3>
+<p>现代 AI 加速器的两大结构特征成倍放大了单颗可用芯片的制造资源投入：</p>
+<ol>
+<li><strong>光罩极限（Reticle Limit）大芯片与良率指数衰减</strong>：为了塞入极致算力，旗舰 AI 加速器裸片面积紧贴单次光刻曝光极限，每片晶圆能切出的候选芯片数远少于手机处理器。由于芯片避开随机晶圆缺陷的概率随面积大致呈指数下降，同等缺陷密度下小芯片或许仅报废 5%，光罩极限大芯片却可能报废 <strong>20% 以上</strong>——每一颗报废芯片消耗的超纯水、化学品与 EUV 电力，全都必须摊在幸存的可用芯片头上。</li>
+<li><strong>2.5D/3D 先进封装（如 TSMC CoWoS）</strong>：为喂饱显存带宽，现代加速器需通过硅中介层（Interposer）将逻辑大芯片与多颗 HBM 高带宽显存堆叠集成。制造碳与水账本必须完整计入 HBM 堆叠、大尺寸硅中介层与额外封装测试工序，远非单看逻辑裸片面积所能覆盖。</li>
+</ol>
+<h3 id="使用阶段">使用阶段</h3>
+<p>GPT-3 级别的训练在数周内持续吞噬 1,287 MWh，不仅总量惊人，其用电发生的具体时段与电网碳强度同样决定大气排放（前文已详述训练与推理能耗，后文将展开碳感知调度）。当活跃服役结束，最后的生命周期关口便落在物理设备的归宿上。</p>
+<h3 id="报废电子垃圾与嵌入式-ai">报废、电子垃圾与嵌入式 AI</h3>
+<p>数据中心通常在 <strong>3 至 4 年</strong>后便成批淘汰依然完好运行的 AI 服务器——不是硅片坏了，而是新一代芯片的容量与能效让旧机柜在前沿任务中失去商业竞争力。这种由性能代差驱动的淘汰周期，把 AI 算力直接推入了庞大的全球电子垃圾（e-waste）洪流：2019 年全球电子垃圾高达约 <strong>5,400 万吨</strong>，其中有据可查经正式回收处理的仅占 <strong>17.4%</strong>。</p>
+<p>在设备落入垃圾流之前，内存容量、带宽与互连兼容性决定了旧机柜能否原位升级：高度紧耦合的专有基板常迫使整机报废，而标准化 PCIe 形态则提供了模块化升级空间；即便从前沿训练退役，完好节点依然可以降级服务于批处理、开发测试或中小规模推理。</p>
+<p>在数据中心之外，<strong>嵌入式 AI（Embedded AI）</strong> 正将推理推入消费电子与工业物联网。全球活跃联网物联网节点与网关（不含 PC、手机、平板与无源标签）从 2019 年的 <strong>100 亿台</strong>增至 2023 年的 <strong>166 亿台</strong>，预计 2030 年将达 <strong>411 亿台</strong>。胶合机身、不可更换电池、专有组件与过早终止软件支持，会让微小局部故障演变为整机报废。可持续生命周期核算必须一路追踪退役设备的真实去向，严防“移出本企业资产负债表”变成向欠发达社区转嫁电子垃圾污染。</p>
+<h3 id="硬件寿命延长">硬件寿命延长</h3>
+<p>将一台 AI 服务器的有效服役年限从 <strong>3 年延长至 5 年</strong>，每年分摊的制造隐含碳立减 <strong>40%</strong>。打破线性“开采-制造-丢弃”模式、迈向<strong>循环经济（Circular Economy）</strong> 依托四大工程支柱：</p>
+<ol>
+<li><strong>维修权（Right to repair）</strong>：开放替换备件、工具与维修手册，消除人为维修壁垒。</li>
+<li><strong>模块化设计</strong>：解耦易升级子系统，让加速器或网卡升级无需丢弃整座机箱。</li>
+<li><strong>延长软件支持周期</strong>：持续提供驱动更新与安全补丁，保障旧硬件安全可用。</li>
+<li><strong>二级利用项目（Secondary-use programs）</strong>：将前沿训练退役节点精准匹配至离线批处理、研发测试与高校科研等次级负载。</li>
+</ol>
+<p>硬件“继续用旧卡”还是“换新卡”的真实环境决策，本质上是<strong>比较两种交付未来同等算力服务的路径</strong>：旧卡制造碳已是沉没成本，新卡则立即新增一笔制造碳债，唯有靠新卡在剩余服役期内省下的运营碳将其偿清，换代才算净减排。</p>
+<p>以一块制造碳同为 <strong>164 kg $\text{CO}_2\text{e}$</strong>、但完成同等任务<strong>能耗直降 50%</strong> 的换代新卡为例，替换一块 700 W 满载运行的旧卡：</p>
+<ul>
+<li>在 <strong>美国平均电网</strong>（429 g/kWh）上，新卡每小时省电 0.35 kWh（省碳 0.15 kg），仅需约 <strong>6.5 周</strong>即可还清 164 kg 制造碳债，此后全为净减排。</li>
+<li>在 <strong>魁北克水电电网</strong>（20 g/kWh）上，新卡每小时仅省碳 0.007 kg，需要连续满载 <strong>约 2.7 年</strong>才能回本——几乎耗尽整整 3 年标准寿命！如果利用率低于 100%，回本周期还会按比例拉长，一旦提前退役便沦为净增碳的亏本买卖！</li>
+</ul>
+<h2 id="缓解策略">缓解策略</h2>
+<p>当数据中心撞上绝对电力天花板时，运营商绝不可能靠砸钱买更多 GPU 破局。要支撑更多有效计算，唯有削减单任务功耗、重构运行时间表，或扩容物理电力供给。算法优化削减运算与搬运量，基建改造压低设施额外开销，碳感知部署则在能耗不变时切换更清洁的电网因子。</p>
+<p>然而，一切技术缓解措施都必须直面<strong>杰文斯悖论（Jevons Paradox）</strong> 与 <strong>反弹效应（Rebound Effect）</strong>：当单次计算能耗与成本暴降，原本因太贵而不可行的新应用会被大规模解锁，任务总量的爆发完全可能抹平甚至反超单次效率提升。因此，<strong>仅靠比率型效率指标（如 FLOP/s per watt）远远不够，必须配以绝对资源与碳预算（Carbon Budget）作为硬治理护栏</strong>。</p>
+<h3 id="多层缓解框架">多层缓解框架</h3>
+<p>如果在煤电电网上无节制运行，或者模型压缩腾出的算力瞬间被新实验填满，把模型砍小一半也省不下一克碳。不同缓解杠杆作用于各自独立的核算层级（如下图所示）：在<strong>乘法链路</strong>上，工作量削减与执行效率提升降低 IT 能耗，设施 PUE 将其放大为机房总用电，区域电网因子再将其换算为运营碳；而在独立的<strong>加法边界</strong>上，硬件寿命延长分摊制造隐含碳。乘法各层级的降幅只有在<strong>同一完整配置与固定有效工作下协同实测</strong>才可相乘——因为削减 IT 负载本身就可能改变机房 PUE，绝不可将不同论文、不同基线上各自测得的乐观折扣率直接连乘出离谱的“百倍减排”。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/intervention-cascade.svg" alt="多层级可持续干预的核算边界：工作量削减、执行提效、设施 PUE 与电网因子构成运营碳乘法链，硬件生命周期隐含碳作为独立加法项入账" loading="lazy" /><figcaption>多层级可持续干预的核算边界：工作量削减、执行提效、设施 PUE 与电网因子构成运营碳乘法链，硬件生命周期隐含碳作为独立加法项入账</figcaption></figure>
+<p>需求反弹随时可能在任意层级吞噬节能红利：在价格弹性 $\epsilon_{\text{elast}} > 1$ 的弹性需求曲线上，单位成本从 $P_0$ 降至 $P_1$ 后，在原有业务量 $Q_0$ 上省下的支出（$(P_0 - P_1) Q_0$）会被暴涨的新增需求（$P_1 (Q_1 - Q_0)$）完全吞噬乃至反超。当单位成本与单操作能耗成正比且电网碳强度不变时，总能耗与总排放随之净增。</p>
+<div class="callout"><p><strong>检查点：效率陷阱（杰文斯悖论）</strong></p>
+<p>某团队将翻译服务的单次查询实测能耗压低 50%（能效翻倍，质量不变），并将节省按比例传导为降价，电网碳强度不变：</p>
+<ul>
+<li><strong>非弹性需求</strong>：若降价不改变使用量，计算总能耗变化。</li>
+<li><strong>弹性需求</strong>：若降价 50% 刺激查询量暴涨 300%（变为原来的 4 倍），计算总能耗的净变化。</li>
+<li><strong>反弹机制</strong>：阐明这一反弹效应如何颠覆“高能效模型自动等于绿色模型”的朴素假设。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>工程视角：效率与可持续性的边界</strong></p>
+<p>模型压缩与性能工程只有当收益在完整生命周期边界与真实部署流量下经得起实测检验时，才转化为可持续性收益。跑得更快只有当缩短的时长超过平均功耗抬升时才省电；占显存更少只有当它真正减少了通电硬件容量时才减碳。可持续 AI 工程与高效 AI 工程高度重合，却更进一步纳入了全生命周期核算、碳感知选址、绝对资源红线、水/材料约束与反反弹治理——<strong>可持续性是优秀系统工程的内生组成部分，而非“效率”的同义词。</strong></p>
+</div>
+<h3 id="生命周期感知开发">生命周期感知开发</h3>
+<p>如果一座服务的碳账本九成来自反复的架构搜索，却花几周时间给最终模型做量化；或全年推理耗电十倍于训练，却只顾着把训练挪去水电站，那就打偏了靶子。生命周期感知开发始终从<strong>实测最大的排放项</strong>切入，按瓶颈排序干预手段。</p>
+<h4>高能效算法设计</h4>
+<p>参数量本身不能代表冗余，删除权重只有当底层内核真正跳过算术或少搬字节时才省电。针对三类不同实测瓶颈，算法杠杆各有分工：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">优化技术</th>
+<th style="text-align:left">瞄准的实测瓶颈</th>
+<th style="text-align:left">节能物理机制</th>
+<th style="text-align:left">代表性工程证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>剪枝（Pruning）</strong></td>
+<td style="text-align:left">冗余模型结构</td>
+<td style="text-align:left">移除冗余权重，削减推理计算量与访存搬运</td>
+<td style="text-align:left">结构化剪枝可移除完整通道或块，需实测可执行模型的端到端能耗与质量</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>量化（Quantization）</strong></td>
+<td style="text-align:left">数值位宽冗余</td>
+<td style="text-align:left">降低数值精度，缩小算术单元并减少内存搬运比特数</td>
+<td style="text-align:left">Q8BERT 验证 8-bit 表示大幅压缩足迹并保持任务质量</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>知识蒸馏（Knowledge distillation）</strong></td>
+<td style="text-align:left">庞大线上推理规模</td>
+<td style="text-align:left">用一次性师生训练代价换取长期紧凑学生模型推理</td>
+<td style="text-align:left">DistilBERT 参数少 40%、推理提速 60%，同时保留 BERT 97% 精度</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：按实测瓶颈分类的算法节能杠杆。注意：蒸馏新增的教师与学生训练成本必须摊销到真实线上推理流量中核验净收益。</em></p>
+<h4>避免无用功的架构</h4>
+<p>在固定功率包络下，<strong>最便宜的一焦耳，就是硬件压根没花出去的那一焦耳</strong>。周期性稠密模型无论输入变没变都会以频率 $f_{\text{eval}}$ 反复执行单次能耗为 $E_{\text{eval}}$ 的计算，平均功耗 $f_{\text{eval}} E_{\text{eval}}$；而<strong>事件驱动（Event-driven）架构</strong>仅在相关信号变化（发生率 $r_{\text{event}}$）时触发能耗 $E_{\text{event}}$，外加事件监听电路的常驻功耗 $P_{\text{detect}}$。跳过无用功只有在满足以下不等式时才真正划算：</p>
+<p>\[r_{\text{event}} E_{\text{event}} + P_{\text{detect}} < f_{\text{eval}} E_{\text{eval}}\]</p>
+<p>一旦输入频繁变化或检测电路本身太耗电，事件驱动的优势就会缩水。受生物神经启发的<strong>脉冲神经网络（Spiking Neural Networks, SNNs）</strong> 通过离散脉冲通信——不发放脉冲的神经元既不计算也不通信，使电路翻转紧跟输入稀疏性而非固定时钟。但任何新架构（稠密、稀疏或脉冲）都必须在统一任务、精度、延迟与系统边界（含训练、传感与编码）下接受同等契约检验。</p>
+<h4>生命周期感知系统</h4>
+<p>持续维护线上服务质量所需的周期性模型更新，会不断叠加生命周期足迹——若每次更新都重演开发期 5 倍搜索开销，成本将迅速失控。迁移学习与微调通过复用预训练底座避免从头重训，而将 LCA 前置嵌入研发流水线，能帮助团队依据查询量、设备寿命、电网碳强度与重训频率，尽早判定“纯云、纯边还是端云级联”谁是真正赢家。</p>
+<h4>基准测试与运行指标</h4>
+<p>公开基准测试（如 <strong>ML.ENERGY Leaderboard</strong> 与 <strong>MLPerf Power</strong>）在采购与架构选型期将能效透明化。正确的效率指标必须紧贴服务模式（本质均为对应有效功单位下的舰队能量生产率）：</p>
+<ul>
+<li><strong>离线批处理</strong>：每焦耳正确样本数（Correct samples/J）。</li>
+<li><strong>低延迟在线服务</strong>：每焦耳满足延迟 SLO 的达标查询数（SLO-compliant queries/J）。</li>
+<li><strong>生成式服务</strong>：达到规定质量门禁下每接受输出 Token 消耗的焦耳数（J/accepted output token）。</li>
+</ul>
+<p>针对亚瓦级微控制器，<strong>MLPerf Tiny</strong> 基准覆盖视觉唤醒词、关键词检测、异常检测与图像分类，通过封闭赛道与开放赛道把精度、延迟与能耗锁定在同一把尺子上。为了防止方案靠“把延迟拖到极慢”来换取虚假低功耗，工程上常采用<strong>能量-延迟积（Energy-Delay Product, EDP）</strong> 综合权衡：</p>
+<p>\[\text{EDP} = E_{\text{total}} \times T = P_{\text{avg}} \times T^2\]</p>
+<p>延迟的平方项重罚“以牺牲响应速度换省电”的极端降频方案（前提是先筛除一切违反质量与死线 SLO 的不可行点）。与此同时，监管披露（如欧盟 AI 法案）正将能耗与测量溯源从性能报告的可选附注推向法定证据。</p>
+<h3 id="基础设施优化">基础设施优化</h3>
+<p>内核写得再极致，也管不到机柜外冷水机组与煤电电网的碳排。超大规模设施往往突破 100 MW，此时哪怕极小的 PUE 改进都对应数兆瓦的持续电力。</p>
+<p>采购清洁电力需警惕账面匹配与物理供电的鸿沟：购买可再生能源证书（RECs）能在年度账面上宣称绿电属性，却不会物理改变机房实时取电电网的发电结构。为此，行业正转向支持新增稳定低碳基荷电源——例如微软 2024 年与 Constellation 达成核电机组重启协议、Google 2023 年与 Fervo 合作在内华达电网投运增强型地热发电——并提出更具挑战性的 <strong>24/7 全天候无碳电力（CFE）</strong> 目标：力求<strong>逐小时</strong>而非仅按年度均值将用电负荷与本地无碳发电（含核能与可再生能源）精准匹配。<button type="button" class="fn-ref" id="fnref-18" data-fn="18">[18]</button><span class="fn-inline" id="fn-inline-18" hidden><strong>[注 18]</strong> <strong>24/7 无碳电力（CFE）</strong>：按小时匹配大幅提升了绿电采购的时间分辨率，但其真实物理减排仍取决于电网可交付性、新增清洁装机、储能与电网运行条件，且不能消除硬件制造隐含碳。</span> 叠加液冷改造与 DeepMind 式的智能运行控制，即构成基础设施层面的完整降碳工具箱。</p>
+<h3 id="碳感知部署与调度">碳感知部署与调度</h3>
+<p>消耗完全相同兆瓦时电力的批处理训练任务，若跑在傍晚燃气调峰高峰或煤电大省，其排放可能是大风午后或水电大省的数倍。<strong>碳感知部署（Placement）</strong> 选区域，<strong>碳感知调度（Scheduling）</strong> 选时段——两者在不改变任务能耗的前提下调制电网碳因子。</p>
+<h4>区域电网强度数据源</h4>
+<p>碳感知决策的上限受制于电网信号质量：</p>
+<ul>
+<li><strong>美国能源信息署（EIA）</strong>：按年更新的区域历史均值，适合年度盘查与粗略规划，无法支持逐时调度。</li>
+<li><strong>Electricity Maps</strong>：跨电网提供时间解析、潮流追踪的逐时平均与全生命周期碳强度，适用于归因核算。</li>
+<li><strong>WattTime</strong>：提供<strong>边际运行排放信号</strong>，估算增减一单位负荷引发的边际调峰机组排放响应，正是调度器做后果决策所需的信号。</li>
+</ul>
+<h4>跨区域与跨时段优化</h4>
+<p>真实选址决策必须在电价、设施 PUE 与内部碳价共同构成的总拥有成本（TCO）目标下综合求解。</p>
+<div class="callout"><p><strong>工程示例：自动碳感知部署（第三层优化器）</strong></p>
+<p><strong>场景</strong>：规划一次在 8,192 卡前沿集群上消耗 <strong>10,000 MWh</strong>（仅计加速器能耗边界）的大规模训练。按恒定 MFU 0.50、单卡 455 W 计，舰队功率 3.73 MW，运行约 112 天。三座候选站点电价均为 0.12 美元/kWh：魁北克（20 g/kWh，PUE 1.06）、美国均网（429 g/kWh，PUE 1.12）、高碳参考煤电网（680 g/kWh，PUE 1.12）。</p>
+<p><strong>诊断</strong>：引入 <strong>100 美元/吨 $\text{CO}_2$</strong> 的内部碳价后，优化器选中魁北克，总建模 TCO 为 <strong>2,530 万美元</strong>。由于硬件折旧与运维在三地相同，站点差异全由 PUE 与碳费决定：不征碳价时，魁北克凭更低 PUE 仅比另两地省约 72,000 美元；计入内部碳价后，美国均网与煤电网总成本分别暴增 <strong>50 万美元</strong> 与 <strong>80 万美元</strong>，绝大部分价差来自碳费。</p>
+<p><strong>系统教训</strong>：内部碳价直接把排放转化为舰队调度目标函数中的显式项；实盘部署时还需同步校核机房余量、数据跨区迁移、截止时间与可靠性约束。</p>
+</div>
+<h4>截止时间约束下的时间转移</h4>
+<p>碳感知时间调度是一个受死线约束的软件削峰填谷问题。Google 的碳智能计算平台通过发布逐时“虚拟容量上限”（在高碳时段收紧弹性计算配额），把可延迟负载推向清洁窗口。一次可行的时空转移必须在同一时间轴上同时满足<strong>电网碳信号 $\text{CO}_{2,\text{grid}}(t)$</strong>、<strong>作业执行状态</strong>与<strong>集群空闲余量 $N(t)$</strong> 三重约束（如下图所示）：任务在电网高碳峰值期保存检查点休眠，在既低碳又有集群余量的窗口全速运行，并在截止时间前留出安全裕量完工。只有当避开的电网碳排严格大于<strong>检查点 I/O + 待机空转 + 状态迁移</strong>自身带来的碳排时，等待才产生净减排（容错机制原本就定期写入的检查点恰好为碳感知暂停提供了低成本切入点）。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/carbon-scheduling-constraints.svg" alt="可行的碳感知调度三重约束：电网碳信号、作业执行态与集群可用余量共享同一时间轴；下方不等式要求避开的电网排放必须大于检查点、待机与迁移碳开销" loading="lazy" /><figcaption>可行的碳感知调度三重约束：电网碳信号、作业执行态与集群可用余量共享同一时间轴；下方不等式要求避开的电网排放必须大于检查点、待机与迁移碳开销</figcaption></figure>
+<p>光伏渗透率高的电网常出现经典的<strong>鸭子曲线（Duck Curve）</strong>：傍晚日落光伏出力骤降的同时叠加居民与商业晚高峰，导致净负荷（总负荷减风光出力）陡峭爬坡，电网被迫启动高排放快速调峰燃气轮机，推高边际碳强度。弹性训练任务在此窗口主动暂停，既能大幅压低自身碳排，又能减轻电网爬坡压力。但调度器切忌写死“每天固定时段停机”——实测 2023 年 11 月第 47 周（11 月 20–26 日）欧盟 27 国逐时发电结构显示：日用电峰值在 <strong>326 GW 至 367 GW</strong> 之间波动，核电几乎平直锚定在约 <strong>73 GW</strong>，晚秋光伏仅在午间微微凸起，而<strong>风电出力则呈现出跨天尺度的剧烈摇摆——从周日的 27 GW 骤升至周四的 111 GW</strong>，迫使燃煤与燃气机组按日大幅补缺。因此，碳感知调度必须实时对接当地短期电网预报，而非依赖静态日历假设。</p>
+<h3 id="案例研究google-可持续性框架4-ms">案例研究：Google 可持续性框架（4 Ms）</h3>
+<p>将上述模型、硬件、机房与电网四大杠杆有机串联，能释放出单一维度望尘莫及的乘数效应。Google 工程师在统一边界与兼容负载下，将基线 Transformer 训练与融合了稀疏架构、定制 TPU、超高效云机房与清洁电网的方案对比，实测实现了 <strong>83 倍能耗削减</strong>与 <strong>747 倍运营 $\text{CO}_2$ 削减</strong>，并将这一系统化方法提炼为著名的 <strong>“4 Ms” 框架</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">杠杆维度</th>
+<th style="text-align:left">干预措施</th>
+<th style="text-align:left">报告效率/减排效应</th>
+<th style="text-align:left">代表性机制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>模型（Model）</strong></td>
+<td style="text-align:left">选用稀疏架构（如 MoE）或 NAS 优化高效架构</td>
+<td style="text-align:left">在不损质量前提下将计算量压低 5–10×</td>
+<td style="text-align:left">Evolved Transformer、Primer、GLaM</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>机器（Machine）</strong></td>
+<td style="text-align:left">采用 AI 专用加速器替代通用硬件</td>
+<td style="text-align:left">每瓦性能提升 2–5×；TPU 较未优化 GPU 碳效高 5–13×</td>
+<td style="text-align:left">Tensor Processing Units（TPU）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>机房机械化（Mechanization）</strong></td>
+<td style="text-align:left">在高利用率超大规模云机房运行</td>
+<td style="text-align:left">较传统本地机房压低能耗 1.4–2×</td>
+<td style="text-align:left">显著低于行业均值的先进液冷/风冷 PUE</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>地图选址（Map）</strong></td>
+<td style="text-align:left">将数据中心与作业部署于低碳电力区域</td>
+<td style="text-align:left">运营总碳排直降 5–10×</td>
+<td style="text-align:left">全网实时可再生能源监控与碳感知调度</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：Google “4 Ms” 可持续 AI 框架。各因子仅在兼容工作负载与统一端到端核算边界下才可合成总效应。</em></p>
+<p>在该研究中，采用 MoE 架构的 GLaM 相对 GPT-3 实现了质量反超、训练算力大减与碳排骤降。需要冷静审视的是：报告指出研究期内 AI 负载在 Google 总能耗中占比低于 15%——这只是一个相对份额，当分母（公司总能耗）本身也在增长时，占比稳定绝不意味着绝对能耗没有攀升。</p>
+<div class="callout"><p><strong>检查点：脱碳策略优先级排序</strong></p>
+<p>现需为一款对延迟敏感的线上应用部署 70B 参数大语言模型：</p>
+<ul>
+<li><strong>测量清单</strong>：列出对 INT4 量化、非结构化剪枝、碳感知调度与知识蒸馏进行排序所需的实测数据，并明确区分“降低单位能耗”与“降低单位电力碳强度”。</li>
+<li><strong>系统论证</strong>：针对内存带宽受限（Decode 主导）且固定质量与延迟 SLO 的线上服务，结合硬件内核支持、预期推理总量、额外训练代价以及请求能否跨区/跨时转移，给出有条件的优先级排序。</li>
+</ul>
+</div>
+<h2 id="政策监管与未来方向">政策、监管与未来方向</h2>
+<p>市场电价或许能激励部分省电优化，却常常把流域水危机、硬件制造排放与机房周边社区污染排除在价格之外——追求电费最低的集群甚至可能主动迁往电价便宜但高碳的煤电区。对系统工程师而言，<strong>政策与监管本质上是重塑目标函数的控制平面</strong>：强制披露让隐形能耗与隐含碳浮出水面，碳定价把地理位置变成显式调度变量，采购标准把 LCA 写入架构准入门槛。</p>
+<h3 id="监管机制">监管机制</h3>
+<p>当机构训练超过 $10^{25}$ FLOPs 的前沿模型或在欧洲运营大型企业时，便触发了不同层级的法定披露义务：</p>
+<ul>
+<li><strong>欧盟《人工智能法案》（EU AI Act, 2024）</strong>：作用于<strong>模型层面</strong>。将训练算力超过 $10^{25}$ FLOPs 推定为具备高影响力的系统性风险通用模型，并在附件 XI 强制要求技术文档披露算力资源及已知或估算能耗（无系统性风险的合规开源模型可获豁免）；第 101 条规定重大违规最高可处全球年营业额 <strong>3%</strong> 或 <strong>1,500 万欧元</strong>（取较高者）罚款。</li>
+<li><strong>企业可持续发展报告指令（CSRD）</strong>：作用于<strong>企业与价值链层面</strong>。经欧盟指令（EU）2026/470 修订后，适用门槛收窄至超过 1,000 名员工且年净营业额超 4.5 亿欧元（成员国须于 2027 年 3 月 19 日前完成国内法转化），要求按欧洲可持续发展报告准则（ESRS）披露涵盖电力、采购与价值链的可追溯环境数据。</li>
+</ul>
+<p>政策还可以引入定价硬约束：例如借鉴<strong>碳排放交易体系（ETS）</strong> 逻辑为 AI 运算设定以吨 $\text{CO}_2\text{e}$ 计的总量配额并允许交易（切勿将碳配额与兆瓦功率帽或兆瓦时电量预算混为一谈）；而欧盟<strong>碳边境调节机制（CBAM）</strong> 目前针对特定进口商品与电力的隐含碳，通常不直接按算力所在地对 AI 服务征税。此外，政府研发资助与公共采购合同正越来越多地要求提供可验证的能耗与 LCA 证据（需恪守 Scope 3 边界，避免买卖双方重复计算同一物理排放）。</p>
+<h3 id="行业自律与标准">行业自律与标准</h3>
+<p>云厂商完全可以在宣称“100% 年度可再生能源匹配”的同时，每晚太阳落山后照常大量燃烧化石电力。因此评估自愿承诺必须审视其时间分辨率（年度匹配 vs 24/7 逐时匹配）与实测结果，而非标语。<strong>内部影子碳价</strong>让工程立项在财务之外显式计入碳成本；<strong>CodeCarbon</strong> 与 <strong>ML CO₂ Impact</strong> 把碳估算前置到开发工作流；<strong>MLCommons（MLPerf Power）</strong> 绑定性能与系统功耗测量协议，而绿色软件基金会的 <strong>软件碳强度（SCI）</strong> 规范则将运营碳与摊销隐含碳合并到单个功能单元之上。但无论基准还是规范本身都不是独立审计，问责依然要求核查输入假设与边界是否与对外宣称严丝合缝。</p>
+<h3 id="公众参与与透明度">公众参与与透明度</h3>
+<p>一份大肆宣扬“单次查询能耗下降 50%”、却只字不提“集群总规模扩张 4 倍”或干脆把芯片制造 Scope 3 踢出账本的报告，就是典型的<strong>洗绿（Greenwashing）</strong>。<button type="button" class="fn-ref" id="fnref-19" data-fn="19">[19]</button><span class="fn-inline" id="fn-inline-19" hidden><strong>[注 19]</strong> <strong>AI 领域的洗绿试金石</strong>：典型手法包括一面疯狂扩容数据中心、一面靠碳抵消宣称“碳中和”，或只报单次查询降耗而隐瞒总算力暴增。对 ML 工程师而言，最直接的技术试金石在于报告是否完整覆盖 GHG Protocol 全部三个范围，还是刻意藏匿了占 AI 碳排大头的 Scope 3。</span> 如同最初由机构投资者发起的<strong>蒙特利尔碳承诺（Montréal Carbon Pledge）</strong> 一样，承诺本身的价值不在于公关姿态，而在于倒逼出经得起外部审计的真实工作负载级测量数据。</p>
+<h3 id="环境正义与负责任发展">环境正义与负责任发展</h3>
+<p>当超大规模数据中心选址在干旱农业盆地或燃气调峰电厂毗邻社区时，当地居民默默承受水资源枯竭与空气污染，而模型服务与商业利润却流向千里之外。透明度建立事实底座，<strong>环境正义（Environmental Justice）</strong> 则直面收益与环境代价在人群间的分配公平问题，把 ML 系统工程师的责任从模型算法行为延伸至生态托管。<button type="button" class="fn-ref" id="fnref-20" data-fn="20">[20]</button><span class="fn-inline" id="fn-inline-20" hidden><strong>[注 20]</strong> <strong>机房选址中的环境正义</strong>：纯财务选址模型会漏算周边居民承担的水资源挤占与基础设施压力，低地价/低电价绝不等同于低社区负担，选址评估必须引入受影响社区的知情参与。</span></p>
+<figure class="book-figure"><img src="../assets/images/vol2-15-sustainable-ai/ethical-concerns.svg" alt="AI 基础设施引发的四大伦理与分配关切：环境正义、代际公平与资源竞争三大上层议题全部建立在底层“透明层”之上——唯有工程遥测填平单模型能耗、碳与水的数据鸿沟，上层议题才具备评估可能" loading="lazy" /><figcaption>AI 基础设施引发的四大伦理与分配关切：环境正义、代际公平与资源竞争三大上层议题全部建立在底层“透明层”之上——唯有工程遥测填平单模型能耗、碳与水的数据鸿沟，上层议题才具备评估可能</figcaption></figure>
+<p>如上图所示，AI 基础设施引发的分配关切归为四层：<strong>环境正义</strong>聚焦局部取水与电网挤占，<strong>代际公平</strong>追踪大气 $\text{CO}_2$ 长期滞留与高碳基建锁定，<strong>资源竞争</strong>权衡农业/民生与算力对土地、水源和矿产的争夺；而托起这一切的底座，正是因缺乏单模型实测记录而形成的<strong>透明鸿沟</strong>。工程技术最直接的发力点正是这一底层——本章建立的可持续性测量契约与可审计遥测，为上层所有社会与伦理评判提供坚实的事实输入。</p>
+<h3 id="未来研究方向">未来研究方向</h3>
+<p>即便穷尽本章所有的调度、液冷与压缩手段，传统加速器依然把绝大部分动态能耗花在内存总线来回搬运权重与激活值上，同时绝大多数团队仍缺乏实时、作业级的碳遥测。未来研究沿着与缓解框架相同的工程逻辑推进三大方向：</p>
+<ol>
+<li><strong>突破冯·诺依曼瓶颈的新架构</strong>：<strong>非冯·诺依曼计算架构</strong>（包括<strong>神经形态计算</strong>与<strong>存内计算 In-memory computing</strong>）将计算推入存储单元内部以根除选定路径的数据搬运。<button type="button" class="fn-ref" id="fnref-21" data-fn="21">[21]</button><span class="fn-inline" id="fn-inline-21" hidden><strong>[注 21]</strong> <strong>冯·诺依曼瓶颈的能耗上限</strong>：若数据搬运占系统总能耗比例为 $q$，在其余项不变前提下，即便彻底消除数据搬运，整机能耗最多压降至原来的 $1/(1-q)$——对于搬运占 60%–80% 的典型负载，理论加速/节能上限约为 2.5–5 倍，且仍需扣除新型外围与转换电路开销。</span> 评估新型架构必须在同等精度下计入残余算术、数模转换、控制与外围总能耗。</li>
+<li><strong>弥合“测量鸿沟（Measurement Gap）”</strong>：彻底告别“GPU-小时乘以年度均值”的粗糙代理估算，构建标准化、细粒度、实时的工作负载级能耗与碳排遥测基础设施，同步满足合规审计与在线动态优化。</li>
+<li><strong>源头削减冗余计算</strong>：通过更聪明的数据精选、主动学习（Active learning）与数据估值（Data valuation），在数据送进加速器之前就剔除低价值冗余样本，以实测收敛质量验证全生命周期净减排。</li>
+</ol>
+<h2 id="谬误与陷阱">谬误与陷阱</h2>
+<p>可持续 AI 充满反直觉的物理与经济耦合：单点提效可能推高总能耗，地理位置选型常常完胜数月的底层内核调优。以下八条谬误与陷阱浓缩了工程实践中最易导致算力预算与地球资源双双浪费的典型误区。</p>
+<div class="callout"><p><strong>谬误 1：把模型搬上公有云就自动变得更环保可持续。</strong></p>
+<p>工程师常默认云厂商既高效又绿色。公有云确实能提升利用率与设施 PUE，却绝不会把物理碳足迹或客户的核算责任凭空变没。前文 64 卡 A100 训练 7B 模型的计算表明，仅美均网与魁北克水电网之差就高达 21.4 倍，且水电因子仅是运营口径而非全生命周期零碳。云端对比必须完整披露区域、能耗边界、利用率、隐含碳分摊，以及该用电归属于云厂商 Scope 2 还是客户 Scope 3。</p>
+</div>
+<div class="callout"><p><strong>陷阱 1：只盯住运营能耗，忽视隐含碳与全生命周期影响。</strong></p>
+<p>在清洁电网上，制造隐含碳足以主导舰队级碳账本。单块 A100 制造碳约 150 kg，64 卡集群未摊销的前置碳债高达 9.6 吨；按 4 年寿命摊销给 14 天训练作业的份额约 92 kg。单次作业对比必须用摊销份额，舰队生命周期对比则应用全量制造碳对比整个服役期的全量运营碳——拿整批硬件的制造碳去和一次短任务的电费对比属于混淆边界。硬件延寿从 3 年至 5 年可使年摊销隐含碳直降 40%，但采购决策必须同时权衡留用旧卡的运营能耗代价。</p>
+</div>
+<div class="callout"><p><strong>谬误 2：把芯片热设计功耗（TDP）等同于真实运行功耗。</strong></p>
+<p>TDP 是散热设计规格上限，而非具体工作负载的实测功耗。真实功耗受功限设置、硬件利用率、访存比例、时钟频率与空闲间隔共同影响。基于 TDP 的计算只是标称容量情景，不能作为线上推理能耗或设施账单的依据；支撑选址与碳核算的数据必须来自工作负载区间内的实测功耗并覆盖声明边界内的全部支撑系统。</p>
+</div>
+<div class="callout"><p><strong>陷阱 2：把 PUE 当成衡量环境表现的完整得分。</strong></p>
+<p>PUE 仅度量设施总电耗与 IT 电耗之比。一座 PUE 更低的机房若接在更脏的煤电电网上，造成的用电排放可能远高于高 PUE 清洁机房；而且 PUE 既不管硬件制造隐含碳，也看不见流域水资源枯竭。选址必须对比口径统一的排放因子与完整生命周期边界，绝不可单凭 PUE 排名。</p>
+</div>
+<div class="callout"><p><strong>谬误 3：提升单次效率会自动降低总环境影响。</strong></p>
+<p>杰文斯悖论警示效率进步会通过降本撬动需求暴涨。假设单次查询在同等长度与质量下实现 30 倍能效提升（成本从每千 Token 0.06 美元降至 0.002 美元），若随之刺激查询量暴涨 100 倍，总能耗反而上升 <strong>3.3 倍</strong>，在电网不变时总碳排同倍上涨。因此，单次提效必须叠加绝对碳预算与容量治理。</p>
+</div>
+<div class="callout"><p><strong>陷阱 3：把购买碳抵消（Carbon Offsets）当成削减物理排放的替代品。</strong></p>
+<p>未经严格验证额外性、持久性、独立审计与防重复计算的碳抵消，丝毫不会改变工作负载消耗的物理电力与即时大气排放。团队必须将真实物理减排与抵消声明严格分栏披露，并公开抵消边界与不确定度；合理的地理选址能减少真实电网排放，而一纸抵消证书或“绿色”标签永远不能替代严谨的工程计算。</p>
+</div>
+<div class="callout"><p><strong>谬误 4：局部组件优化必然带来全生命周期改善。</strong></p>
+<p>压低训练成本却抬高了线上推理单次能耗，一旦推理流量越过交叉点就会导致全生命周期净增碳；迁移至边缘若需新购海量设备，其制造与换代碳排可能盖过省下的网络与云端能耗；盲目拉长旧卡服役也可能因超高运营电耗得不偿失。没有任何放之四海而皆准的“查询数阈值”或“换代年限”，一切权衡必须回归全生命周期账本。</p>
+</div>
+<div class="callout"><p><strong>陷阱 4：在局部组件边界、而非全生命周期边界上评估可持续性。</strong></p>
+<p>剪枝后的稀疏模型参数更少，却可能因索引与不规则访存开销反而在硬件上更耗电。同样的边界盲视随处可见：芯片团队只报算力能效不报采购隐含碳，机房团队只报 PUE 不报电网强度，模型团队只报单次训练碳排不报上线流量。只有把训练、推理、隐含碳、电网结构、硬件寿命与需求增长合盘统筹，才能称一项变更为真正的可持续优化。</p>
+</div>
+<h2 id="本章总结">本章总结</h2>
+<p>全生命周期边界将模型训练、线上推理、硬件隐含碳、区域电网结构、设备服役年限与业务需求增长紧密相连。可持续 AI 追问的是一个根本性的存在问题：即便模型与基础设施已经过极致优化，整支机器学习舰队是否仍能在地球与局部社区可供给的电力、水资源与关键材料上限内持久运转？</p>
+<p>可持续性测量契约通过锁定功能单元、质量门禁、系统边界、归因规则、时空坐标与不确定度，赋予碳与能耗声明真正的可比性。运营碳与隐含碳核算则精准定位出哪一项生命周期成本占主导。数据搬运、空闲预留、制冷排热与供配电转换都在有效算术之外持续抽走能量，因此 FLOPs 下降本身绝不等同于环境足迹下降。</p>
+<p>舰队定律将执行时间与舰队能耗直接贯通：单步能耗约等于平均舰队功耗乘以步长时间 $T_{\text{step}}(N)$，暴露在外的通信与同步开销延长了整套集群的通电窗口，而故障回滚则凭空增加有效吞吐之外的废功。因此，C³ 的三个维度同时决定了性能与可持续性。PUE 将 IT 能耗扩展至设施边界，电网因子将电量映射为运营碳排，而隐含碳作为独立加法项计入硬件制造债。</p>
+<p>一切缓解手段必须紧跟诊断结果：算法与硬件改动需在守住精度、延迟与可靠性的同时实测压低资源消耗；碳感知调度需核验减排净值是否覆盖迁移与待机开销；硬件换代需权衡新制造碳债与未来运营节能；机房选址则必须正视水资源稀缺与环境负担的社区分配。</p>
+<div class="callout"><p><strong>核心工程启示：仅有高效率远远不够</strong></p>
+<ul>
+<li><strong>电力是物理硬天花板</strong>：舰队绝不可能超越场地能供给的兆瓦电力、制冷、水资源与电网容量——可持续性是决定模型规模能否存在的物理红线，而非事后公关外衣。</li>
+<li><strong>足迹可信度取决于边界纪律</strong>：唯有声明功能单元、系统边界、归因规则、碳信号与时空坐标，能耗与碳排数字才具备可比性；仅测量边界一项就足以让同一条提示词的报告能耗翻倍以上。</li>
+<li><strong>需求增长能跑赢效率进步</strong>：单次查询省电并不保证舰队总耗电下降；当业务量增幅大于单次能耗降幅时总能耗净增，因此效率指标必须配套绝对资源预算。</li>
+<li><strong>内存搬运主导解码能耗</strong>：在带宽受限的自回归解码阶段，加速器绝大多数动态能耗花在搬运权重与状态上；量化、批处理与高带宽架构唯有在守住质量、延迟与可靠性前提下实测省能才真正有效。</li>
+<li><strong>碳债始于首次开机之前</strong>：硬件制造在首条查询执行前即已产生排放，并在清洁电网与低利用率下占比大增；留旧还是换新必须对比新增制造碳与未来同等服务的运营节碳。</li>
+<li><strong>地理与时间选址重塑排放</strong>：跨区或跨时迁移弹性负载只有在避开的电网排放超过传输、重启与待机碳排、且满足死线与可靠性约束时才净减排。</li>
+<li><strong>水资源拥有独立账本</strong>：蒸发冷却以当地耗水换省电，干冷器以电厂异地耗水换机房零水耗；水核算必须同时区分取水/耗水、直接/间接，并按各自流域稀缺度加权。</li>
+</ul>
+</div>
+<p>可持续性从根本上重塑了评判效率的尺度。单次查询节能只是局部结果，舰队全局结果取决于总请求量、运行地点与背后支撑的硬件更替。两股力量不断把需求推过效率防线：第一股是<strong>扩展驱动增长</strong>（扩展定律以乘数算力换取精度爬坡），第二股是 <strong>AI 杰文斯悖论</strong>（算力越便宜，触发的应用总量越庞大）。两者共同决定了为什么部署决策必须同时握紧<strong>有效功效率目标</strong>与<strong>绝对资源总量红线</strong>两把标尺。</p>
+<div class="callout"><p><strong>章节衔接：从可持续性走向负责任 AI</strong></p>
+<p>一支安全、稳健且严守电力与碳预算的算力舰队，依然未必自动具备部署正当性。安全、鲁棒与可持续各自回答了生产系统在物理与技术上“能否撑住”的问题。而环境正义一节已经揭示，完全物理可行的舰队仍可能把水资源枯竭、电网负荷与电子垃圾转嫁给几乎享受不到红利的周边社区；模型决策同样面临这一追问——一个精准、迅捷的模型仍可能将误判系统性地集中在缺乏申诉能力的群体身上。因此，下一章“负责任 AI（Responsible AI）”将把视角进一步拓展至算法公平、治理护栏与问责机制：追问谁享有系统收益、谁承担系统代价，以及受影响者如何申诉；而本章建立的全生命周期碳账本与可审计遥测，正是支撑这份系统保证论证（Assurance Case）的硬核实证输入。</p>
+</div>
+</article>
+      <section class="endnotes-section" id="footnotes"><h2>本节注释</h2><ol><li id="fn-1"><strong>焦耳能量尺度（Joule energy scale）</strong>：按额定热设计功耗（TDP）建模，一块 NVIDIA A100 每秒消耗 400 焦耳能量（400 W），而真实工作负载的功耗必须依靠实测。大型模型训练并不存在单一通用的焦耳区间：模型规模、芯片数量、实测功耗、硬件利用率与训练时长中任意一项变动，都可能使总能耗改变数个数量级。工程核心在于理解“单次微小操作开销如何累积为设施级巨额能耗”，因此本章采用实测或明确建模的工作负载能耗，而非套用固定区间。 <a class="fn-back" href="#fnref-1">↩ 返回正文</a></li><li id="fn-2"><strong>数据中心的工业级用电规模</strong>：IEA 的 945 TWh 预测属于电力需求指标，不能直接等同于航空业或水泥业在全球温室气体排放中的占比。AI 基础设施与其他社会负荷争夺可交付电力；扩容需要依赖富余电网容量、新增发电与输电供给，或通过削减/转移竞争性负荷来实现，而未必总能在同一区域内新建电厂。 <a class="fn-back" href="#fnref-2">↩ 返回正文</a></li><li id="fn-3"><strong>GPU 制造隐含碳</strong>：NVIDIA HGX H100 产品碳足迹报告显示，一块 8 卡 H100 基板的制造隐含碳为 1,312 kg $\text{CO}_2\text{e}$（二氧化碳当量，即将其他温室气体按同等增温潜势折算为 $\text{CO}_2$ 质量），均匀分摊到 8 块 GPU 上约为每卡 164 kg $\text{CO}_2\text{e}$。此外，先进制程晶圆制造还消耗海量超纯水、特种气体与高危化学品，这些均无法从纯能耗账本中看到，因此仅看单卡碳数字仍会低估制造环节的完整生态足迹。 <a class="fn-back" href="#fnref-3">↩ 返回正文</a></li><li id="fn-4"><strong>AI 硬件电子垃圾</strong>：淘汰加速器并不必然制造电子垃圾，设备可通过降级复用、二手转售或专业材料回收延续价值。评估报废影响必须依据真实设备清单、材料成分与末端处置去向。延长有效服役年限可以推迟新制造与报废周期，而合规拆解处理能有效阻断电子废弃物中有毒重金属与化学物质的泄漏。 <a class="fn-back" href="#fnref-4">↩ 返回正文</a></li><li id="fn-5"><strong>登纳德缩放定律与可持续性</strong>：Robert Dennard 于 1974 年指出，按比例降低供电电压可使更小的晶体管维持恒定功率密度。该规律在 2005 年前后因静态漏电流剧增而终结。对数据中心而言，这意味着每次硬件换代都必须严卡既有机房供电与散热包络；对 AI 可持续性而言，这意味着制程微缩不再免费赠送能效红利，迫使系统转向 GPU、TPU 等通过架构并行性与数据复用换取能效的专用加速器。 <a class="fn-back" href="#fnref-5">↩ 返回正文</a></li><li id="fn-6"><strong>训练通信能耗开销</strong>：分布式训练将网络数据传输、同步等待停顿与检查点 I/O 均带入能耗账本。通信能耗占比高度依赖具体负载与集群拓扑：并行策略、张量尺寸、互联链路技术、利用率损失以及额外收敛迭代步数，共同决定通信究竟是次要开销还是主导能耗项。因此必须针对实际运行实测或建模，绝不能套用固定百分比。 <a class="fn-back" href="#fnref-6">↩ 返回正文</a></li><li id="fn-7"><strong>优化器状态内存即能耗成本</strong>：不同于普通 SGD，Adam 优化器为每个参数额外维护一阶矩与二阶矩估计。以 FP32 精度训练 70B 参数模型为例，仅两份矩缓存就占约 560 GB，连同参数共约 840 GB（尚未计入梯度）。这直接转化为每步更新时庞大的片外内存流量；按 DRAM 约 160 pJ/byte 计算，参数更新阶段的访存搬运足以主导步长能耗。 <a class="fn-back" href="#fnref-7">↩ 返回正文</a></li><li id="fn-8"><strong>电网碳强度差异</strong>：区域年度均值与逐时动态因子回答不同问题。单种发电技术的全生命周期因子既不是实测区域电网均值，也不是电网面对新增负荷时的边际排放响应。调度系统必须按决策类型选用匹配信号，并完整保留来源、时段与核算边界。 <a class="fn-back" href="#fnref-8">↩ 返回正文</a></li><li id="fn-9"><strong>隐含碳运营追平周期</strong>：隐含碳涵盖制造、运输与报废处置。按 NVIDIA HGX H100 基板碳足迹平摊得每卡约 164 kg $\text{CO}_2\text{e}$；若单卡按额定 700 W 在美国平均电网上满载连续运行，约 <strong>3 至 4 周</strong>的运营碳排放就会追平这一制造份额（该估算未计入主机与机房 PUE，且采用额定 TDP 而非实测负载轨迹）。更清洁的电网会拉长这一追平周期，但需注意“运营追平制造”本身并不足以决定换新硬件是否减排。 <a class="fn-back" href="#fnref-9">↩ 返回正文</a></li><li id="fn-10"><strong>光刻与隐含能耗</strong>：先进半导体制造广泛使用极紫外（EUV）光刻等高耗能工序。单颗可用芯片的制造排放取决于完整工艺流程、晶圆厂电网结构、良率、裸片面积与分摊方法——单凭晶体管数量或名义工艺节点名称，都无法直接推算曝光步数与制造足迹。 <a class="fn-back" href="#fnref-10">↩ 返回正文</a></li><li id="fn-11"><strong>边缘 AI 的能耗权衡</strong>：端侧推理能削减网络传输与响应延迟，同时将计算分散到占空比与功耗各异的海量终端上。它并不彻底消除网络与云端工作，且分散化的端侧耗电虽难归因，却仍属于完整核算边界。 <a class="fn-back" href="#fnref-11">↩ 返回正文</a></li><li id="fn-12"><strong>数据中心排放规模</strong>：最大的超大规模 AI 园区单座持续用电即可突破 100 MW，相当于数万户家庭的同时用电负荷。 <a class="fn-back" href="#fnref-12">↩ 返回正文</a></li><li id="fn-13"><strong>超大规模园区基础设施锁定</strong>：大型园区在变电站与输电线路上投入的资本周期长达数十年。算法提效虽能降低单位能耗，却无法撤销已建成的电力设施沉没成本；运营商只能在物理并网条件许可下灵活调整购电合同与运行调度。 <a class="fn-back" href="#fnref-13">↩ 返回正文</a></li><li id="fn-14"><strong>神经架构搜索（NAS）的碳边界教训</strong>：搜索、超参调优与失败实验理应纳入开发期碳账本，但可复用的基础架构搜索成本应当摊销到所有采用该架构的下游部署之上。 <a class="fn-back" href="#fnref-14">↩ 返回正文</a></li><li id="fn-15"><strong>并行策略的能耗代价</strong>：数据并行需归约梯度、张量并行需高频交换部分激活值、流水线并行存在气泡空转。公平对比不同并行策略必须在“达到相同模型质量与完成时限”的约束下，实测完整运行时间与系统总能耗（含通信与等待），绝不可靠固定训练时长假设来掩盖差异。 <a class="fn-back" href="#fnref-15">↩ 返回正文</a></li><li id="fn-16"><strong>ISO 14040/14044 LCA</strong>：将隐含制造排放与运营能耗显式分离，使硬件换代周期与寿命延长成为运营端提效无法替代的一等可持续性杠杆。 <a class="fn-back" href="#fnref-16">↩ 返回正文</a></li><li id="fn-17"><strong>晶圆厂水账本</strong>：必须分别审计进水、内部回用、达标排放与蒸发耗水；单颗可用芯片水耗取决于完整工艺流程、良率、分摊方式与场地条件，工艺节点越小并不自动对应统一的每芯片水耗乘数。 <a class="fn-back" href="#fnref-17">↩ 返回正文</a></li><li id="fn-18"><strong>24/7 无碳电力（CFE）</strong>：按小时匹配大幅提升了绿电采购的时间分辨率，但其真实物理减排仍取决于电网可交付性、新增清洁装机、储能与电网运行条件，且不能消除硬件制造隐含碳。 <a class="fn-back" href="#fnref-18">↩ 返回正文</a></li><li id="fn-19"><strong>AI 领域的洗绿试金石</strong>：典型手法包括一面疯狂扩容数据中心、一面靠碳抵消宣称“碳中和”，或只报单次查询降耗而隐瞒总算力暴增。对 ML 工程师而言，最直接的技术试金石在于报告是否完整覆盖 GHG Protocol 全部三个范围，还是刻意藏匿了占 AI 碳排大头的 Scope 3。 <a class="fn-back" href="#fnref-19">↩ 返回正文</a></li><li id="fn-20"><strong>机房选址中的环境正义</strong>：纯财务选址模型会漏算周边居民承担的水资源挤占与基础设施压力，低地价/低电价绝不等同于低社区负担，选址评估必须引入受影响社区的知情参与。 <a class="fn-back" href="#fnref-20">↩ 返回正文</a></li><li id="fn-21"><strong>冯·诺依曼瓶颈的能耗上限</strong>：若数据搬运占系统总能耗比例为 $q$，在其余项不变前提下，即便彻底消除数据搬运，整机能耗最多压降至原来的 $1/(1-q)$——对于搬运占 60%–80% 的典型负载，理论加速/节能上限约为 2.5–5 倍，且仍需扣除新型外围与转换电路开销。 <a class="fn-back" href="#fnref-21">↩ 返回正文</a></li></ol></section>
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol2-14-robust-ai/"><span class="pager-dir">← 上一章 (V2·C14)</span><span class="pager-title">鲁棒 AI 与抗分布偏移</span></a>
+        <a class="pager-card next" href="../vol2-16-responsible-ai/"><span class="pager-dir">下一章 (V2·C16) →</span><span class="pager-title">规模化负责任 AI 治理</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章目标">本章目标</a></li><li class="toc-h2"><a href="#能源天花板">能源天花板</a></li><li class="toc-h2"><a href="#环境影响的规模">环境影响的规模</a></li><li class="toc-h2"><a href="#指数级增长与物理约束">指数级增长与物理约束</a></li><li class="toc-h3"><a href="#功率包络与能源墙">功率包络与能源墙</a></li><li class="toc-h3"><a href="#数据中心电网动态">数据中心电网动态</a></li><li class="toc-h3"><a href="#训练规模的能源集中度">训练规模的能源集中度</a></li><li class="toc-h2"><a href="#能耗测量与建模">能耗测量与建模</a></li><li class="toc-h3"><a href="#功耗建模基础">功耗建模基础</a></li><li class="toc-h3"><a href="#系统化能耗指标">系统化能耗指标</a></li><li class="toc-h3"><a href="#能耗测量技术">能耗测量技术</a></li><li class="toc-h2"><a href="#碳足迹计算">碳足迹计算</a></li><li class="toc-h3"><a href="#碳问责与生命周期阶段">碳问责与生命周期阶段</a></li><li class="toc-h3"><a href="#排放范围与开发边界">排放范围与开发边界</a></li><li class="toc-h3"><a href="#电网碳强度与区域差异">电网碳强度与区域差异</a></li><li class="toc-h3"><a href="#运营碳计算">运营碳计算</a></li><li class="toc-h3"><a href="#隐含碳评估">隐含碳评估</a></li><li class="toc-h3"><a href="#全生命周期碳核算">全生命周期碳核算</a></li><li class="toc-h2"><a href="#数据中心能源与资源消耗">数据中心能源与资源消耗</a></li><li class="toc-h3"><a href="#数据中心能源与-ai-工作负载">数据中心能源与 AI 工作负载</a></li><li class="toc-h3"><a href="#电力输送">电力输送</a></li><li class="toc-h3"><a href="#冷却能耗排热与水资源">冷却能耗、排热与水资源</a></li><li class="toc-h2"><a href="#训练与推理的能耗分析">训练与推理的能耗分析</a></li><li class="toc-h3"><a href="#跨-ai-工作负载的碳基准">跨 AI 工作负载的碳基准</a></li><li class="toc-h3"><a href="#训练能耗需求">训练能耗需求</a></li><li class="toc-h3"><a href="#推理能耗成本">推理能耗成本</a></li><li class="toc-h3"><a href="#边缘执行与舰队能耗账本">边缘执行与舰队能耗账本</a></li><li class="toc-h2"><a href="#硬件生命周期与电子垃圾">硬件生命周期与电子垃圾</a></li><li class="toc-h3"><a href="#设计与实验阶段">设计与实验阶段</a></li><li class="toc-h3"><a href="#水资源化学品与关键材料">水资源、化学品与关键材料</a></li><li class="toc-h3"><a href="#制造阶段">制造阶段</a></li><li class="toc-h3"><a href="#使用阶段">使用阶段</a></li><li class="toc-h3"><a href="#报废电子垃圾与嵌入式-ai">报废、电子垃圾与嵌入式 AI</a></li><li class="toc-h3"><a href="#硬件寿命延长">硬件寿命延长</a></li><li class="toc-h2"><a href="#缓解策略">缓解策略</a></li><li class="toc-h3"><a href="#多层缓解框架">多层缓解框架</a></li><li class="toc-h3"><a href="#生命周期感知开发">生命周期感知开发</a></li><li class="toc-h3"><a href="#基础设施优化">基础设施优化</a></li><li class="toc-h3"><a href="#碳感知部署与调度">碳感知部署与调度</a></li><li class="toc-h3"><a href="#案例研究google-可持续性框架4-ms">案例研究：Google 可持续性框架（4 Ms）</a></li><li class="toc-h2"><a href="#政策监管与未来方向">政策、监管与未来方向</a></li><li class="toc-h3"><a href="#监管机制">监管机制</a></li><li class="toc-h3"><a href="#行业自律与标准">行业自律与标准</a></li><li class="toc-h3"><a href="#公众参与与透明度">公众参与与透明度</a></li><li class="toc-h3"><a href="#环境正义与负责任发展">环境正义与负责任发展</a></li><li class="toc-h3"><a href="#未来研究方向">未来研究方向</a></li><li class="toc-h2"><a href="#谬误与陷阱">谬误与陷阱</a></li><li class="toc-h2"><a href="#本章总结">本章总结</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>

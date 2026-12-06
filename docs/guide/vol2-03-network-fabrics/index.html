@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol II · 第 3 章：AI 网络织物——NVLink、InfiniBand、RoCE 与 Fat-Tree · 交互精学版 · Harvard MLSysBook</title>
+  <meta name="description" content="纵向 Scale-Up vs 横向 Scale-Out、Clos/Dragonfly/Torus 拓扑与拥塞控制" />
+  <link rel="stylesheet" href="../../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>交互精学版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="./" class="active">交互精学版</a>
+        <a href="../../vol2-03-network-fabrics/" class="">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link active" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V2·C3 · 交互精学版</div>
+        <h1 class="chapter-title">Vol II · 第 3 章：AI 网络织物——NVLink、InfiniBand、RoCE 与 Fat-Tree</h1>
+        <p class="chapter-subtitle">纵向 Scale-Up vs 横向 Scale-Out、Clos/Dragonfly/Torus 拓扑与拥塞控制</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../../vol2-03-network-fabrics/">切换至完整译文版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/cover_network_fabrics_blueprint_labeled.webp" alt="网络织物五层全景蓝图：从物理链路信号完整性到生产级集群梯度总线的垂直协同设计" loading="lazy" /><figcaption>网络织物五层全景蓝图：从物理链路信号完整性到生产级集群梯度总线的垂直协同设计</figcaption></figure>
+<div class="callout"><p><strong>本节工程定位（C³ 框架视角）</strong>：在单节点内，性能由 Roofline 算术强度与 HBM 带宽主导；跨出节点边界后，机群定律（Fleet Law）将单步执行时间拆解为：
+\[
+T_{\text{step}}(N) = T_{\text{comp}} + \max\!\big(0,\; T_{\text{comm}}(N) - T_{\text{overlap}}\big) + T_{\text{sync}}(N)
+\]
+网络织物（Network Fabric）直接决定了 $T_{\text{comm}}(N)$ 的物理下界、能否通过流水线/梯度桶实现 $T_{\text{overlap}}$，以及尾延迟如何通过同步屏障转化为 $T_{\text{sync}}(N)$。本章围绕<strong>五层网络模型</strong>，给出从物理层分贝（dB）预算到万卡级集群路由与排障的全套定量工程方法。</p>
+</div>
+<h2 id="1-同步骨干与节点边界的-9-带宽悬崖">1. 同步骨干与节点边界的 9× 带宽悬崖</h2>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/network_fabrics_gpu_fanout.svg" alt="单条慢速链路在同步屏障处阻塞全体对等 GPU" loading="lazy" /><figcaption>单条慢速链路在同步屏障处阻塞全体对等 GPU</figcaption></figure>
+<p>在分布式训练中，网络织物扮演着集群级<strong>梯度总线（Gradient Bus）</strong>的角色。以基准硬件 <strong>DGX H100 节点</strong>（8 卡、每卡独享 1 块 400 Gb/s NDR InfiniBand 网卡）运行 <strong>175B 稠密 Transformer（FP16 混合精度，全模型梯度 $350\;\text{GB}$）</strong> 为定量锚点，单卡单向带宽在不同物理层级间存在断崖式跌落：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">物理互联层级</th>
+<th style="text-align:left">典型硬件实现（H100 基准）</th>
+<th style="text-align:center">单卡单向有效带宽</th>
+<th style="text-align:center">相对片内 NVLink 落差</th>
+<th style="text-align:left">对应的 3D 并行切分边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>片上寄存器 / SRAM</strong></td>
+<td style="text-align:left">Tensor Core / Shared Mem</td>
+<td style="text-align:center">$> 30\;\text{TB/s}$</td>
+<td style="text-align:center">—</td>
+<td style="text-align:left">算子内分块（Tiling）与融合</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>片外显存（HBM3）</strong></td>
+<td style="text-align:left">H100 80GB HBM3</td>
+<td style="text-align:center">$3{,}350\;\text{GB/s}$</td>
+<td style="text-align:center">—</td>
+<td style="text-align:left">单卡前向/反向权重与激活读写</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>节点内互联（Scale-Up）</strong></td>
+<td style="text-align:left">NVLink 4.0 + NVSwitch</td>
+<td style="text-align:center"><strong>$450\;\text{GB/s}$</strong>（双向 900）</td>
+<td style="text-align:center">$1\times$（基准）</td>
+<td style="text-align:left"><strong>张量并行（TP）</strong>：每层两次高频率 AllReduce</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>跨节点互联（Scale-Out）</strong></td>
+<td style="text-align:left">单口 400 Gb/s NDR IB / RoCE</td>
+<td style="text-align:center"><strong>$50\;\text{GB/s}$</strong>（双向 100）</td>
+<td style="text-align:center"><strong>$9\times$ 带宽悬崖</strong></td>
+<td style="text-align:left"><strong>流水线并行（PP）</strong>与<strong>数据并行（DP）</strong>（辅以梯度累积与重叠）</td>
+</tr>
+</tbody>
+</table></div>
+<p>一旦未重叠的跨节点通信暴露在计算阶段之间，就会在单步时间轴上撕开直接吞噬集群 MFU 的红色停顿区间。如下示意对比所示（前向、反向各 100 ms），仅将 AllReduce 从单机内 1 ms 拉长至跨节点 30 ms，计算时间占比便从 <strong>99.5%</strong> 跌至 <strong>87.0%</strong>（13% 的暴露通信直接按比例摊薄整个训练生命周期的卡时投入）：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/bandwidth-cliff-gantt.svg" alt="训练步中的带宽悬崖：相同计算耗时下，未重叠的跨节点 AllReduce 将时间轴上的暴露通信占比推升至 13%，直接转化为全集群卡时浪费" loading="lazy" /><figcaption>训练步中的带宽悬崖：相同计算耗时下，未重叠的跨节点 AllReduce 将时间轴上的暴露通信占比推升至 13%，直接转化为全集群卡时浪费</figcaption></figure>
+<p>物理织物向上层承载三大基础集合原语，其流量形态直接决定底层拓扑与拥塞控制需求：</p>
+<ul>
+<li><strong>AllReduce</strong>：全局梯度归约并回传，考验<strong>对分带宽 $\text{BW}_{\text{bisect}}$</strong> 与最慢路径尾延迟；</li>
+<li><strong>AllGather</strong>：聚合分片参数重建完整张量（如 ZeRO-3 / FSDP），持续打满下行聚合带宽；</li>
+<li><strong>AllToAll</strong>：MoE 专家并行与 DLRM Embedding 路由的核心，形成 $P(P-1)$ 规模的稠密对偶交换，极度考验<strong>路径多样性与自适应路由</strong>。</li>
+</ul>
+<h2 id="2-ml-流量对传统数据中心假设的五重颠覆">2. ML 流量对传统数据中心假设的五重颠覆</h2>
+<p>传统云数据中心面向数百万条异步独立 Web 请求，依赖<strong>统计复用（Statistical Multiplexing）</strong>与低成本超额订阅；而<strong>批量同步并行（BSP）</strong>训练在反向传播结束瞬间齐步释放少量持久化、强相关的梯度流，彻底击穿传统假设：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">维度</th>
+<th style="text-align:left">传统云数据中心</th>
+<th style="text-align:left">同步 ML 训练集群</th>
+<th style="text-align:left">工程后果与架构约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>流量到达模型</strong></td>
+<td style="text-align:left">泊松/独立异步到达，错峰复用</td>
+<td style="text-align:left">BSP 屏障前齐步爆发，强时间相关</td>
+<td style="text-align:left">统计复用失效，超额订阅直接线性放大通信时间</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>流尺寸分布</strong></td>
+<td style="text-align:left">海量短命“老鼠流（Mice）”</td>
+<td style="text-align:left">极少数持久“大象流（Elephant）”</td>
+<td style="text-align:left">静态 ECMP 5-元组哈希引发<strong>哈希极化</strong>与持续热点</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>关键绩效指标</strong></td>
+<td style="text-align:left">单流平均吞吐 / 单请求时延</td>
+<td style="text-align:left">集合完成时间（CCT）与最慢节点（最大值 / p99）</td>
+<td style="text-align:left">单点降速放大为全局 $N-1$ 颗 GPU 屏障空等</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>丢包恢复代价</strong></td>
+<td style="text-align:left">仅影响单条 TCP 流</td>
+<td style="text-align:left">RNIC Go-Back-N 触发在途窗口整段重传</td>
+<td style="text-align:left">必须构建物理无损链路或高阶选择性重传端点</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>拥塞形态</strong></td>
+<td style="text-align:left">瞬态偶发排队</td>
+<td style="text-align:left">周期性同步扇入（Incast）与共享割面打满</td>
+<td style="text-align:left">需在时间、空间、优先级三维系统治理</td>
+</tr>
+</tbody>
+</table></div>
+<p>为避免“只升级网卡却卡在 PCIe 或 ECMP”的局部优化谬误，必须沿数据包物理轨迹建立<strong>五层耦合分析框架</strong>：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/five-level-model.svg" alt="五层网络模型：从物理线缆（Level 1）到集群集成（Level 5）的逐层因果链，每一层都受下方物理约束限定并向上层传导性能上限" loading="lazy" /><figcaption>五层网络模型：从物理线缆（Level 1）到集群集成（Level 5）的逐层因果链，每一层都受下方物理约束限定并向上层传导性能上限</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">流量类型</th>
+<th style="text-align:left">织物核心承压点</th>
+<th style="text-align:left">性能预测指标</th>
+<th style="text-align:left">主导优化层级与对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>全局梯度归约（AllReduce）</strong></td>
+<td style="text-align:left">集群割面持续高带宽</td>
+<td style="text-align:left">实测 $\text{BW}_{\text{bisect}}$、最慢路径耗时</td>
+<td style="text-align:left">L3 无阻塞拓扑 / 轨道对齐 + L4 自适应路由</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>流水线激活交接（PP P2P）</strong></td>
+<td style="text-align:left">关键路径串联时延</td>
+<td style="text-align:left">$\alpha + n/\beta$、跳数</td>
+<td style="text-align:left">L1/L3 短路径直连放置 + L2 RDMA 硬件卸载</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>专家路由（MoE AllToAll）</strong></td>
+<td style="text-align:left">全互联并发与出端口队列</td>
+<td style="text-align:left">路径均衡度、p99 尾延迟</td>
+<td style="text-align:left">L3 高对分脊层 + L4 逐包喷洒/自适应路由</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Checkpoint / 多租户流量</strong></td>
+<td style="text-align:left">与训练流争抢共享脊/缓冲</td>
+<td style="text-align:left">分流类带宽保障、PFC 暂停时长</td>
+<td style="text-align:left">L2/L4 虚拟通道（VL）/ ETS / SR-IOV 限速</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-第一层wire-amp-linkpam4-物理极限介质距离与功耗账本">3. 第一层（Wire &amp; Link）：PAM4 物理极限、介质距离与功耗账本</h2>
+<h3 id="31-pam4-调制噪声容限与-fec-时延下限">3.1 PAM4 调制、噪声容限与 FEC 时延下限</h3>
+<p>单个 400 Gb/s NDR 端口由 <strong>4 条 100 Gb/s 并行串行通道（Lane）</strong>聚合而成。由于铜缆高频衰减随频率急剧攀升，无法无限拉高符号率（Symbol Rate），高速互联普遍用 <strong>PAM4（4 电平，2 bit/符号）</strong>取代 <strong>NRZ（2 电平，1 bit/符号）</strong>：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/pam4-vs-nrz.svg" alt="NRZ 与 PAM4 对比：相同电压摆幅与符号率下，PAM4 将比特率翻倍，但相邻电平间距缩水至 1/3，迫使高速链路引入物理层 FEC" loading="lazy" /><figcaption>NRZ 与 PAM4 对比：相同电压摆幅与符号率下，PAM4 将比特率翻倍，但相邻电平间距缩水至 1/3，迫使高速链路引入物理层 FEC</figcaption></figure>
+<ul>
+<li><strong>信噪比惩罚</strong>：总电压摆幅不变时，相邻电平间距从 $V$ 缩水至 $V/3$，对应眼高衰减：
+\[
+  20 \log_{10}\!\left(\frac{1}{3}\right) \approx -9.54\;\text{dB}
+  \]</li>
+<li><strong>FEC 编码与跳数累积</strong>：为弥补近 10 dB 噪声容限损失，高速链路强制开启物理层 <strong>Reed-Solomon RS(544,514)（KP4）前向纠错</strong>（校验冗余占比 $(544-514)/514 \approx 5.84\%$）。每台交换机逐跳解码再重编码，按每跳 $100\text{--}200\;\text{ns}$ 计，两层胖树（Leaf–Spine–Leaf，3 台交换机）仅 FEC 单向就贡献 <strong>$300\text{--}600\;\text{ns}$</strong>（往返 $600\text{--}1{,}200\;\text{ns}$），构成 $\alpha$ 启动时延不可突破的物理硬底。</li>
+</ul>
+<h3 id="32-链路预算db铜光介质与距离经济学">3.2 链路预算（dB）、铜光介质与“距离经济学”</h3>
+<p>无源铜缆的插入损耗随频率飙升，单通道典型总链路预算为 <strong>$30\;\text{dB}$</strong>：一段 3 m DAC 铜缆损耗 $18\;\text{dB}$ + 两端连接器损耗 $2\;\text{dB}$，仅余 $10\;\text{dB}$ 裕量。一旦链路迈出机柜，必须切换为昂贵且耗电的光互联：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">介质类型</th>
+<th style="text-align:center">物理可达距离</th>
+<th style="text-align:center">单条成本（参考）</th>
+<th style="text-align:left">功耗与时延特征</th>
+<th style="text-align:left">部署边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>DAC（无源铜缆）</strong></td>
+<td style="text-align:center">$1\text{--}3\;\text{m}$（随单道速率升高而缩水）</td>
+<td style="text-align:center">约 50 美元</td>
+<td style="text-align:left">无光模块功耗；最低介质时延（仍含 FEC）</td>
+<td style="text-align:left">机柜内（节点到 ToR）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>AOC（有源光缆）</strong></td>
+<td style="text-align:center">$3\text{--}30\;\text{m}$</td>
+<td style="text-align:center">约 500 美元</td>
+<td style="text-align:left">光电转换叠加于 FEC；光模块固定不可单独更换</td>
+<td style="text-align:left">邻柜 / 机列级</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>可插拔光模块</strong></td>
+<td style="text-align:center">$> 30\;\text{m}$</td>
+<td style="text-align:center">最高</td>
+<td style="text-align:left">约 20 W/模块（400G）；模块与光纤可独立热插拔运维</td>
+<td style="text-align:left">脊层 / 核心层 / 跨 Pod</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>距离成本账本</strong>：10,000 卡集群按每卡 2 条脊层光链计，需 20,000 条光链 $\Rightarrow$ 仅布线即 <strong>1,000 万美元</strong>；仅单侧 20,000 个光模块（20 W/个）即耗电 <strong>400 kW</strong>。这就是为何 AI 集群被迫把单机柜功率密度推向 <strong>70–100 kW</strong>——用极端物理密度换取最大化的短距铜缆覆盖。</li>
+<li><strong>SerDes 端口功耗账本</strong>：1,024 卡无阻塞集群约 3,000 条高速链路，仅统计单侧交换机 400G 端口（含 SerDes 与光模块，计 25 W/口），即达 <strong>$75\;\text{kW}$</strong>，相当于集群内所有 GPU 总 TDP 的 <strong>10.5%</strong>。</li>
+</ul>
+<h2 id="4-第二层transportrdma-旁路丢包恢复与-alpha-beta-性能模型">4. 第二层（Transport）：RDMA 旁路、丢包恢复与 $\alpha$-$\beta$ 性能模型</h2>
+<h3 id="41-gpudirect-rdma-与协议栈旁路">4.1 GPUDirect RDMA 与协议栈旁路</h3>
+<p>传统内核态 TCP 路径需陷入系统调用、由 CPU 执行协议状态机并在用户态/内核态间多次拷贝；且若无 GPUDirect，GPU 显存数据必须先中转至主机内存再交由网卡读出，每发送 $n$ 字节即制造约 <strong>$2n$ 字节主机内存折返带宽开销</strong>，严重挤压数据加载（DataLoader）带宽。<strong>GPUDirect RDMA</strong> 经由 PCIe Switch 点对点 DMA 直读显存，彻底消除主机内存折返；同时集合通信库（NCCL）经由用户态 <strong>Verbs API</strong> 直投工作请求至 RNIC 硬件，将端到端消息启动时延从内核 TCP 的数十微秒压至低个位数微秒。</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/gpudirect-data-path.svg" alt="GPUDirect RDMA 数据通路：实线为经 PCIe Switch 直连网卡的零拷贝点对点路径，彻底消除虚线所示的 2n 字节主机内存折返流量" loading="lazy" /><figcaption>GPUDirect RDMA 数据通路：实线为经 PCIe Switch 直连网卡的零拷贝点对点路径，彻底消除虚线所示的 2n 字节主机内存折返流量</figcaption></figure>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/networking-stacks.svg" alt="传统 TCP/IP 与 RDMA Verbs 协议栈对比：RDMA 将协议处理与显存读取全面卸载至网卡硬件，绕过内核拷贝与中断瓶颈" loading="lazy" /><figcaption>传统 TCP/IP 与 RDMA Verbs 协议栈对比：RDMA 将协议处理与显存读取全面卸载至网卡硬件，绕过内核拷贝与中断瓶颈</figcaption></figure>
+<h3 id="42-infiniband-vs-rocev2-与丢包恢复窗口推导">4.2 InfiniBand vs. RoCEv2 与丢包恢复窗口推导</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">对比维度</th>
+<th style="text-align:left">InfiniBand（IB）</th>
+<th style="text-align:left">RoCEv2（基于 PFC）</th>
+<th style="text-align:left">RoCEv2（无 PFC / 容损设计，如 IRN / UEC）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>底层封装</strong></td>
+<td style="text-align:left">专用 IB 链路/网络/传输栈</td>
+<td style="text-align:left">IB 传输头封装于 UDP/IP</td>
+<td style="text-align:left">面向 AI 演进的以太网传输栈</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>防溢出机制</strong></td>
+<td style="text-align:left">链路层原生<strong>信用流控（Credit）</strong></td>
+<td style="text-align:left">链路层 <strong>PFC PAUSE</strong> + 端到端 <strong>ECN</strong></td>
+<td style="text-align:left">不开 PFC，依赖端到端拥塞控制 + 选择性恢复</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>隔离与管控</strong></td>
+<td style="text-align:left">集中式子网管理器 + 最多 16 个 <strong>VL</strong></td>
+<td style="text-align:left">分布式路由 + DSCP/TC/ETS 队列策略</td>
+<td style="text-align:left">端点多路径喷洒 + 灵活保序</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>核心风险</strong></td>
+<td style="text-align:left">单厂商生态锁定、采购成本高</td>
+<td style="text-align:left">PFC 阈值脆弱、PFC 风暴与循环缓冲死锁</td>
+<td style="text-align:left">需高阶 RNIC 选择性重传与乱序处理能力</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Go-Back-N 重传窗口定量公式</strong>：对于不支持乱序缓存的传统 RNIC，一旦发生单包丢失，发送端必须重传从丢失序号起、直至收到接收端 NACK（耗时约一个检测往返 $\text{RTT}_{\text{detect}}$）之间发出的全部在途数据：</p>
+<p>\[
+W_{\text{resent}} = \min\!\big(W_{\text{in-flight,max}},\; \beta \cdot \text{RTT}_{\text{detect}}\big)
+\]</p>
+<p>代入 400 Gb/s（$\beta = 50\;\text{GB/s}$）与 $\text{RTT}_{\text{detect}} = 5\;\mu\text{s}$：</p>
+<p>\[
+W_{\text{resent}} = 50\;\text{GB/s} \times 5\;\mu\text{s} = \mathbf{250\;\text{KB}}
+\]</p>
+<p>若未触发快速 NACK 而坠入发送端重传超时（RTO），停顿时间将放大至毫秒级。更关键的是：<strong>在触及最大未确认窗口之前，提高链路速率只会让每次丢包重传更多字节，而不能缩短超时检测停顿</strong>。因此，同步集群必须要么用信用/PFC 压低丢包率，要么用选择性恢复把重传窗口压回单个缺失报文。</p>
+<h3 id="43-alpha-beta-模型拐点分析与实测偏差">4.3 $\alpha$-$\beta$ 模型、拐点分析与实测偏差</h3>
+<p>单消息传输时间模型 $T(n) = \alpha + n/\beta$ 以拐点 $n^* = \alpha \cdot \beta$ 将消息空间切为两半：</p>
+<ul>
+<li><strong>$n \ll n^*$（延迟受限区）</strong>：$T(n) \approx \alpha$，翻倍链路速率几乎无效（例如 4 KB 控制消息在 NDR 上 $1.5 + 0.08 = 1.58\;\mu\text{s}$，传输项仅占 5.1%；10 KB 消息从 200G 升至 400G 仅从 $1.90\;\mu\text{s}$ 降至 $1.70\;\mu\text{s}$，降幅仅 <strong>10.5%</strong>）；</li>
+<li><strong>$n \gg n^*$（带宽受限区）</strong>：$T(n) \approx n/\beta$，350 MB 梯度分片在 400G NDR 与 400G RoCE 上均为 <strong>7.00 ms</strong>，两者仅差 $3.5\;\mu\text{s}$ 的 $\alpha$。</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">路径建模参数</th>
+<th style="text-align:center">$\alpha$</th>
+<th style="text-align:center">$\beta$</th>
+<th style="text-align:center">拐点 $n^* = \alpha\beta$</th>
+<th style="text-align:center">4 KB 控制消息耗时</th>
+<th style="text-align:center">350 MB 梯度分片耗时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>400G NDR InfiniBand</strong></td>
+<td style="text-align:center">$1.5\;\mu\text{s}$</td>
+<td style="text-align:center">$50\;\text{GB/s}$</td>
+<td style="text-align:center"><strong>75 KB</strong></td>
+<td style="text-align:center"><strong>$1.58\;\mu\text{s}$</strong></td>
+<td style="text-align:center"><strong>$7.00\;\text{ms}$</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>100G RoCEv2</strong></td>
+<td style="text-align:center">$5.0\;\mu\text{s}$</td>
+<td style="text-align:center">$12.5\;\text{GB/s}$</td>
+<td style="text-align:center"><strong>62.5 KB</strong></td>
+<td style="text-align:center">$5.32\;\mu\text{s}$（慢 3.4×）</td>
+<td style="text-align:center">$28.01\;\text{ms}$（慢 4.0×）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>400G RoCEv2（同线速）</strong></td>
+<td style="text-align:center">$5.0\;\mu\text{s}$</td>
+<td style="text-align:center">$50\;\text{GB/s}$</td>
+<td style="text-align:center"><strong>250 KB</strong></td>
+<td style="text-align:center">$5.08\;\mu\text{s}$（慢 3.2×）</td>
+<td style="text-align:center"><strong>$7.00\;\text{ms}$（持平）</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>实测集合通信的“中段偏离”陷阱</strong>：在单机 8× H100 NVLink（无外部交换）实测 <code>nccl-tests</code> AllReduce（8 B 至 16 GB）时，两端与模型高度吻合（极小消息 $\alpha \approx 17\;\mu\text{s}$，极大消息算法带宽 $\text{AlgBW} \approx 274\;\text{GB/s}$，按 Ring 归一化系数 $2(P-1)/P = 1.75$ 换算的总线带宽 $\text{BusBW} = 1.75 \times 274 = 480\;\text{GB/s}$，超出 450 GB/s 单向物理上限是因为归一化公式未扣除 NVLink SHARP 网内归约减少的发送量）；但在 <strong>$1\;\text{MB}\text{--}1\;\text{GB}$ 中段区间</strong>（恰是数据并行梯度桶常见尺寸），实测耗时最高可达双参数模型预测值的 <strong>1.7 倍</strong>——因为中等分块尚不足以同时填满所有并行通道并摊销多轮协议开销。工程估算时切忌盲信渐近拐点。</p>
+<h2 id="5-第三层switch-amp-topology对分带宽超额订阅经济学与拓扑光谱">5. 第三层（Switch &amp; Topology）：对分带宽、超额订阅经济学与拓扑光谱</h2>
+<h3 id="51-胖树k-ary-fat-tree组合计数与超额订阅公式">5.1 胖树（$k$-ary Fat-Tree）组合计数与超额订阅公式</h3>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/fat-tree-detail.svg" alt="三层无阻塞胖树（k=4）：16 颗 GPU、4 个 Pod，每层截面恒为 16 条链路；跨 Pod 穿越 5 台交换机，拥有 (k/2)^2 = 4 条等价路径" loading="lazy" /><figcaption>三层无阻塞胖树（k=4）：16 颗 GPU、4 个 Pod，每层截面恒为 16 条链路；跨 Pod 穿越 5 台交换机，拥有 (k/2)^2 = 4 条等价路径</figcaption></figure>
+<p>使用基数为 $k$（每台 $k$ 端口，如 Quantum-2 的 $k=64$）的交换机搭建无阻塞胖树，两层与三层的核心容量公式严格区分如下：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">结构指标</th>
+<th style="text-align:center">独立两层无阻塞胖树</th>
+<th style="text-align:center">三层无阻塞胖树</th>
+<th style="text-align:center">$k=64$ 数值（两层 / 三层）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>最大支持主机数 $N_{\max}$</strong></td>
+<td style="text-align:center">$k^2 / 2$</td>
+<td style="text-align:center">$k^3 / 4$</td>
+<td style="text-align:center"><strong>2,048</strong> / <strong>65,536</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单 Pod 主机数</strong></td>
+<td style="text-align:center">整网即单 Pod</td>
+<td style="text-align:center">$(k/2)^2$</td>
+<td style="text-align:center">2,048 / <strong>1,024</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>交换机总数</strong></td>
+<td style="text-align:center">$3k / 2$（$k$ 叶 + $k/2$ 脊）</td>
+<td style="text-align:center">$5k^2 / 4$（$k^2/2$ 叶 + $k^2/2$ 脊 + $k^2/4$ 核心）</td>
+<td style="text-align:center"><strong>96</strong> / <strong>5,120</strong>（约 5,100 万–2.56 亿美元）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>跨区等价路径数</strong></td>
+<td style="text-align:center">$k / 2$</td>
+<td style="text-align:center">$(k / 2)^2$</td>
+<td style="text-align:center">32 / 1,024</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>最坏交换机穿越数</strong></td>
+<td style="text-align:center">3 台（Leaf–Spine–Leaf）</td>
+<td style="text-align:center">5 台（Leaf–Spine–Core–Spine–Leaf）</td>
+<td style="text-align:center">3 / 5</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>关键坑点</strong>：4,096 卡集群<strong>不能</strong>直接把两个满配 2,048 卡两层织物连起来，因为独立两层架构的脊交换机已将全部 $k$ 个端口连向叶层，没有剩余上行口！必须重组为三层架构下的 4 个 1,024 卡 Pod 再经核心层互联。</p>
+</blockquote>
+<p><strong>超额订阅吞吐损失定律（类 Amdahl 形式）</strong>：设基准无阻塞训练步中暴露通信占比为 $f$、计算占比为 $1-f$。若超额订阅比 $r$（如 $r=2$ 或 $r=4$）使跨越饱和割面的通信耗时拉长 $r$ 倍，则集群相对有效吞吐为：</p>
+<p>\[
+\eta_{\text{rel}}(f, r) = \frac{1}{(1 - f) + f \cdot r}, \qquad \text{吞吐损失} = 1 - \eta_{\text{rel}} = \frac{f(r - 1)}{(1 - f) + f \cdot r}
+\]</p>
+<ul>
+<li>在 1,024 卡（造价 <strong>3 亿美元</strong>）、单卡 5 GB 梯度、最坏跨割面 Ring 放置（单向跨面数据量 $512 \times 5 \times 1.998 = 5{,}115\;\text{GB}$）、$f = 30\%$ 场景下：
+<ul>
+<li><strong>1:1 无阻塞</strong>：$\text{BW}_{\text{bisect}} = 25.6\;\text{TB/s}$，耗时 $0.200\;\text{s}$；</li>
+<li><strong>2:1 超额订阅（$r=2$）</strong>：$\eta_{\text{rel}} = 1/(0.7 + 0.6) = 76.9\%$，吞吐损失 <strong>23.1%</strong>；</li>
+<li><strong>4:1 超额订阅（$r=4$）</strong>：$\text{BW}_{\text{bisect}} = 6.4\;\text{TB/s}$，耗时 $0.799\;\text{s}$，$\eta_{\text{rel}} = 1/(0.7 + 1.2) = 52.6\%$，吞吐损失 <strong>47.4%</strong> $\Rightarrow$ 等效闲置算力资本高达 <strong>$1.421\;\text{亿美元}$</strong>！</li>
+</ul>
+</li>
+</ul>
+<h3 id="52-轨道优化dragonfly3d-torus-与光电路交换ocs">5.2 轨道优化、Dragonfly、3D Torus 与光电路交换（OCS）</h3>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/rail-optimized.svg" alt="轨道优化布线：按节点内 GPU 槽位号将同号 GPU 接入专属轨道交换机，实现同 Rank 数据并行的物理隔离与潜在单跳捷径" loading="lazy" /><figcaption>轨道优化布线：按节点内 GPU 槽位号将同号 GPU 接入专属轨道交换机，实现同 Rank 数据并行的物理隔离与潜在单跳捷径</figcaption></figure>
+<p>四大静态拓扑与动态光交换的核心工程对比如下：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">拓扑家族</th>
+<th style="text-align:left">1,024 卡对分带宽与示意成本</th>
+<th style="text-align:left">跳数 / 直径扩展规律</th>
+<th style="text-align:left">故障域与最适配负载</th>
+<th style="text-align:left">结构短板</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>胖树（Fat-Tree）</strong></td>
+<td style="text-align:left">$25.6\;\text{TB/s}$ · 3 美元/Gb/s</td>
+<td style="text-align:left">两层 3 跳 / 三层 5 跳（对数级）</td>
+<td style="text-align:left">任意通信矩阵、AllToAll、多租户混合集群</td>
+<td style="text-align:left">$\mathcal{O}(N\log N)$ 交换机与海量长光缆成本</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>轨道优化（2:1 桥接脊）</strong></td>
+<td style="text-align:left">$12.8\;\text{TB/s}$（跨轨）· 2 美元/Gb/s</td>
+<td style="text-align:left">同轨单跳（若基数 $\ge$ 节点数，交换时延降 3×）；跨轨走脊</td>
+<td style="text-align:left">3D 并行（节点内 TP + 跨节点同槽位 DP）；故障域由“整柜”变为“跨节点单槽位”</td>
+<td style="text-align:left">跨轨流量（MoE AllToAll）仍依赖上层脊交换机</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>蜻蜓（Dragonfly）</strong></td>
+<td style="text-align:left">$19.2\;\text{TB/s}$（渐缩）· 4 美元/Gb/s（1K 规模未摊薄）</td>
+<td style="text-align:left">任意两点最小路径 $\le \mathbf{3}$ 跳（与规模无关）</td>
+<td style="text-align:left">16K+ 规模超算（较 Clos 省 52% 网络成本），均衡 $a=2p=2h$</td>
+<td style="text-align:left">渐缩全局光链在跨组 MoE AllToAll 下易成瓶颈</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3D 环面（3D Torus）</strong></td>
+<td style="text-align:left">$6.4\;\text{TB/s}$ · 1.5 美元/Gb/s</td>
+<td style="text-align:left">$\mathcal{O}(N^{1/3})$（4,096 卡 $16^3$ 最坏 <strong>24 跳</strong>，割面仅 512 链 vs 胖树 2,048 链，4× 落差且按 $N^{2/3}$ 劣于 $N$）</td>
+<td style="text-align:left">沿维度推进的最近邻 Ring AllReduce（Google TPU）</td>
+<td style="text-align:left">远端 AllToAll/DLRM 流量严重堵塞窄割面；单点断链破坏整维环路</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>光电路交换（OCS，如 TPU v4 Palomar）</strong></td>
+<td style="text-align:left">按作业动态软件重构（$4^3$ 立方体间 3D MEMS 光路）</td>
+<td style="text-align:left">绕开逐跳 OEO 电交换，功耗极低</td>
+<td style="text-align:left">作业级自适应拓扑（1D PP 拉伸 / 3D TP 立方 / MoE 高对分）+ 故障立方体无人工重接线绕行</td>
+<td style="text-align:left">机械微镜切换时延 <strong>$10\text{--}30\;\text{ms}$</strong>，仅适合作业级重构，不可替代逐包电交换</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-第四层fabric-behaviorpfc-死锁图论拥塞闭环与-incast-队列动力学">6. 第四层（Fabric Behavior）：PFC 死锁图论、拥塞闭环与 Incast 队列动力学</h2>
+<h3 id="61-pfc-拥塞扩散循环缓冲死锁与光模块失效暴露">6.1 PFC 拥塞扩散、循环缓冲死锁与光模块失效暴露</h3>
+<p>在 RoCEv2 无损织物中，PFC 必须预留至少覆盖一个链路往返在途数据的缓冲裕量（$H_{\text{PFC}} \ge \beta \cdot \text{RTT}_{\text{link}} + \text{MTU}$）。但其逐跳背压机制会催生两类致命故障：</p>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/network_fabrics_pfc_pause_blast.svg" alt="PFC PAUSE 帧逐层反扑示意图：单一满载端口向上游扩散暂停信号，拖垮远离故障点的健康受害流" loading="lazy" /><figcaption>PFC PAUSE 帧逐层反扑示意图：单一满载端口向上游扩散暂停信号，拖垮远离故障点的健康受害流</figcaption></figure>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/pfc-credit-deadlock.svg" alt="循环缓冲区依赖死锁：四台交换机队列顺时针转发依赖、逆时针互发 PAUSE 帧，构成永不自愈的拓扑互锁环" loading="lazy" /><figcaption>循环缓冲区依赖死锁：四台交换机队列顺时针转发依赖、逆时针互发 PAUSE 帧，构成永不自愈的拓扑互锁环</figcaption></figure>
+<ol>
+<li><strong>循环缓冲区依赖死锁（静态永久锁死）</strong>：在缓冲区依赖有向图 $G=(V,E)$ 中形成闭合环 $b_1 \to b_2 \to \dots \to b_k \to b_1$ 且各缓冲越过暂停线。典型诱因包括路由重收敛瞬态环路与<strong>不完整 ARP 触发的以太网泛洪</strong>（微软 2016 生产事故根因；修复铁律：<strong>严禁广播/组播进入无损队列，ARP 不完整时直接丢弃而非泛洪</strong>）。</li>
+<li><strong>PFC 风暴（动态级联放大）</strong>：单个“慢速排空者”（如劣化光模块）填满 ToR 队列，在共享缓冲与队头阻塞放大下逐层暂停脊交换机并窒息大批<strong>受害流</strong>。
+<ul>
+<li><strong>大规模硬件暴露率</strong>：4,096 卡三层全光胖树含 $4{,}096 \times 3 \times 2 = \mathbf{24{,}576}$ 个光模块；即使单个光模块每日劣化率仅 $p = 10^{-5}$，当日集群至少一处劣化的概率也高达：
+\[
+     \Pr(\ge 1) = 1 - (1 - 10^{-5})^{24{,}576} \approx \mathbf{21.8\%}
+     \]</li>
+</ul>
+</li>
+<li><strong>看门狗破局的代偿</strong>：配置 PFC Watchdog（典型阈值 $T_{\text{watchdog}} \approx 50\text{--}200\;\text{ms}$）强行丢包排空队列虽可解冻死锁，但对于 Go-Back-N RNIC 会立刻转化为在途窗口重传长尾。这正是行业加速转向 <strong>UEC 逐包喷洒 + 选择性重传（去 PFC 化）</strong>的根本动因。</li>
+</ol>
+<h3 id="62-端到端拥塞控制与自适应路由对比">6.2 端到端拥塞控制与自适应路由对比</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">治理维度</th>
+<th style="text-align:left">代表机制</th>
+<th style="text-align:left">工作机理</th>
+<th style="text-align:left">优势与工程硬伤</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>拥塞控制</strong></td>
+<td style="text-align:left"><strong>DCQCN</strong></td>
+<td style="text-align:left">交换机 ECN 标记 → 接收端回发 CNP → 发送端乘性降速</td>
+<td style="text-align:left">硬件普及度高；但受 1-RTT 反馈延迟制约，ECN 阈值高则撞 PFC、低则杀吞吐（Meta 400G 集群实测最终关闭 DCQCN）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>拥塞控制</strong></td>
+<td style="text-align:left"><strong>HPCC</strong></td>
+<td style="text-align:left">交换机线速写入带内遥测（INT：队列深度 + 已发字节）→ 精确算速</td>
+<td style="text-align:left">队列接近零堆积、尾延迟极优；但强制要求可编程交换 ASIC 与定制端点协议栈</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>多路径路由</strong></td>
+<td style="text-align:left"><strong>ECMP（静态基线）</strong></td>
+<td style="text-align:left">按 5-元组静态哈希选路</td>
+<td style="text-align:left">严格保序，但面对少量大象流极易哈希冲突（8 流过 4 链可撞出 4:0 失衡，带宽腰斩）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>多路径路由</strong></td>
+<td style="text-align:left"><strong>逐包喷洒（Packet Spraying）</strong></td>
+<td style="text-align:left">将单流报文打散至全部等价路径</td>
+<td style="text-align:left">最大化利用 $\text{BW}_{\text{bisect}}$（尤其适合 MoE 64 Rank 间 $64 \times 63 = 4{,}032$ 对 AllToAll）；但引发乱序，需网卡硬件乱序直写/重排</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>多路径路由</strong></td>
+<td style="text-align:left"><strong>流片交换（Flowlet）</strong></td>
+<td style="text-align:left">仅在突发间静默间隙大于路径时延差时切路</td>
+<td style="text-align:left">兼顾保序与均衡；但强依赖负载是否出现足够长的静默间隙</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="63-incast-队列动力学与-bdp-陷阱">6.3 Incast 队列动力学与 BDP 陷阱</h3>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/incast-flow.svg" alt="256 路 50 GB/s 汇聚至单个 400G 出端口的极端 Incast：总到达 12.8 TB/s 使出端口过载 256 倍，32 MB 缓冲在 2.5 µs 内溢出" loading="lazy" /><figcaption>256 路 50 GB/s 汇聚至单个 400G 出端口的极端 Incast：总到达 12.8 TB/s 使出端口过载 256 倍，32 MB 缓冲在 2.5 µs 内溢出</figcaption></figure>
+<p>当多发送端以总速率 $\lambda_{\text{arr}}$ 冲向服务速率为 $\mu$、容量为 $Q_{\max}$ 的单一交换机出端口时（负载比 $\rho_{\text{egress}} = \lambda_{\text{arr}} / \mu$），队列演化服从：</p>
+<p>\[
+Q(t) = \min\!\big(Q_{\max},\; Q(0) + (\lambda_{\text{arr}} - \mu) t\big)
+\]</p>
+<p>在 256 路 × 50 GB/s（$\lambda_{\text{arr}} = 12.8\;\text{TB/s}$）砸向单个 50 GB/s 出端口（$\rho_{\text{egress}} = 256$，$Q_{\max} = 32\;\text{MB}$）的压力测试中：</p>
+<ul>
+<li><strong>缓冲溢出时间</strong>：$t_{\text{overflow}} = \frac{Q_{\max}}{\lambda_{\text{arr}} - \mu} = \frac{32\;\text{MB}}{255 \times 50\;\text{GB/s}} \approx \mathbf{2.5\;\mu\text{s}}$；</li>
+<li><strong>满队列排队排空尾延迟</strong>：$t_{\text{drain}} = \frac{32\;\text{MB}}{50\;\text{GB/s}} = \mathbf{640\;\mu\text{s}}$；</li>
+<li><strong>反馈失效揭示</strong>：400G 链路在 $5\;\mu\text{s}$ 反馈 RTT 下的带宽时延积 $\text{BDP} = 50\;\text{GB/s} \times 5\;\mu\text{s} = 250\;\text{KB}$。关键矛盾在于 <strong>$t_{\text{overflow}} (2.5\;\mu\text{s}) < \text{RTT}_{\text{ECN}} (5\;\mu\text{s})$</strong>——即使第 1 个排队字节瞬间触发 ECN，降速指令传回发送端前缓冲已溢出两遍！</li>
+</ul>
+<p>因此生产集群必须从<strong>三维联合治标治本</strong>：<strong>时间维</strong>（反向逐层错峰发射梯度桶，一举实现 Incast 削峰与 $T_{\text{overlap}}$）、<strong>空间维</strong>（层次化/轨道内归约限制单口扇入 + 拓扑感知放置）、<strong>优先级维</strong>（QoS 隔离梯度与后台存储流量）。</p>
+<h2 id="7-第五层cluster-design两大生产超算全栈解剖">7. 第五层（Cluster Design）：两大生产超算全栈解剖</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">五层架构层级</th>
+<th style="text-align:left">NVIDIA DGX SuperPOD（H100）</th>
+<th style="text-align:left">Meta Grand Teton（24,576× H100 RoCE 集群）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>L1 物理链路</strong></td>
+<td style="text-align:left">400 Gb/s NDR（节点内 NVSwitch 900 GB/s + 每卡 1× ConnectX-7）；按距离选铜/光</td>
+<td style="text-align:left">400 Gb/s 以太网（复用前端 serving 机群光模块供应链）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>L2 传输协议</strong></td>
+<td style="text-align:left">InfiniBand 原生链路级信用流控（无 PFC 级联风险）</td>
+<td style="text-align:left">RoCEv2（Arista / OCP 多厂商以太网，另建同规模 IB 集群双轨验证）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>L3 交换拓扑</strong></td>
+<td style="text-align:left">轨道优化胖树；32 节点（256 GPU）为一个 SU（12.8 TB/s 注入），4 SU = 1,024 卡</td>
+<td style="text-align:left">多厂商以太网 Clos 织物，消除专用 IB 运维孤岛</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>L4 拥塞与路由</strong></td>
+<td style="text-align:left">硬件级自适应路由动态均衡脊层路径，尾延迟由硬件兜底</td>
+<td style="text-align:left"><strong>关闭 DCQCN</strong>，改用 PFC + PFC 看门狗 + 迭代路由/流片实验 + 集合通信库高层流控</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>核心工程启示</strong></td>
+<td style="text-align:left">垂直整合换取开箱即用的确定性尾延迟</td>
+<td style="text-align:left">开放生态换取供应链与统一运维，但必须在真实集合流量下端到端联调 L2–L5</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-多租户虚拟化三层可观测性与五步排障法">8. 多租户虚拟化、三层可观测性与五步排障法</h2>
+<h3 id="81-网卡透传与织物级隔离">8.1 网卡透传与织物级隔离</h3>
+<ul>
+<li><strong>主机侧（SR-IOV）</strong>：将单物理 NIC 硬件切片为多个 <strong>VF（Virtual Function）</strong>，每个 VF 独享硬件队列、门铃寄存器与 DMA 通道，绕过 Hypervisor 软交换开销；需显式配置每 VF 速率上限（如 400G 拆 8 × 50G），防窃取但也锁死突发峰值。</li>
+<li><strong>织物侧（QoS）</strong>：一次 100 GB Checkpoint 突发会打满单条 400G 链路整整 <strong>2 秒</strong>。InfiniBand 用 <strong>VL（最多 16 个，1 个留给 SM）</strong>隔离独立信用与缓冲池；RoCE 用 <strong>Traffic Class + ETS（增强传输选择）+ 网络切片</strong>，但必须<strong>全路径策略一致</strong>方能防止共享队列重新耦合。</li>
+</ul>
+<h3 id="82-静默浪费经济学与五步自顶向下排障漏斗">8.2 静默浪费经济学与五步自顶向下排障漏斗</h3>
+<p>网络故障往往不报硬错，而是以<strong>静默降级</strong>（如 NDR 400G 协商退化为 HDR 200G，或 4 通道跌为 2 通道，链路仍显示 UP）造成<strong>静默浪费</strong>：仅 10% 带宽损失即可令 1,024 卡 30 天训练产生 2%–3% 步时拖曳，无声烧掉 <strong>15,000–22,000 GPU-小时（3 万–4.4 万美元）</strong>；且在 3,000 条链路上，0.1% 的存量劣化率（$\approx$ 新发率 × 带病停留时长）即意味着 <strong>95% 概率同时存在至少一条病链</strong>。</p>
+<p>生产排障必须严格遵循<strong>三层联动、自顶向下五步漏斗</strong>（切忌一上来盲拔光纤）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:center">排查步骤</th>
+<th style="text-align:center">所属监控层</th>
+<th style="text-align:left">核心工具 / 指标</th>
+<th style="text-align:left">关键判定陷阱与目标输出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center"><strong>Step 1</strong></td>
+<td style="text-align:center">应用层</td>
+<td style="text-align:left"><code>nvidia-smi</code> + 步时间线 Profiler</td>
+<td style="text-align:left">排除计算与 DataLoader 喂料饥饿；<strong>陷阱</strong>：通信核函数也会撑高 SM 利用率，必须看时间线</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>Step 2</strong></td>
+<td style="text-align:center">应用层</td>
+<td style="text-align:left"><code>NCCL_DEBUG=INFO</code>、<code>nccl-tests</code></td>
+<td style="text-align:left">核验选定传输协议、探测带宽，排除意外回退至 TCP Socket</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>Step 3</strong></td>
+<td style="text-align:center">传输层</td>
+<td style="text-align:left"><code>ib_write_bw</code>（全节点对矩阵）、<code>ib_write_lat</code></td>
+<td style="text-align:left">定位异常节点对（区分共享交换机/线缆问题与单机 PCIe/NUMA 降级）</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>Step 4</strong></td>
+<td style="text-align:center">传输层</td>
+<td style="text-align:left">交换机 PFC PAUSE / ECN / 重传计数</td>
+<td style="text-align:left">持续 PFC 暂停指向调度冲突、ECMP 热点或慢速排空者</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>Step 5</strong></td>
+<td style="text-align:center">物理层</td>
+<td style="text-align:left"><code>perfquery</code> / 符号误码 / CRC / 协商速率与通道数</td>
+<td style="text-align:left">坐实物理劣化（如降速 HDR 或 2/4 通道激活），精准更换硬件</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-突破物理边界的前沿演进与七大反模式">9. 突破物理边界的前沿演进与七大反模式</h2>
+<figure class="book-figure"><img src="../../assets/images/vol2-03-network-fabrics/network_fabrics_physical_reach_ladder.svg" alt="物理距离阶梯：单通道迈向 200 Gb/s 后无源铜缆迅速触顶，光互联与共封装光学成为撬动每比特功耗与拉平带宽层级的主杠杆" loading="lazy" /><figcaption>物理距离阶梯：单通道迈向 200 Gb/s 后无源铜缆迅速触顶，光互联与共封装光学成为撬动每比特功耗与拉平带宽层级的主杠杆</figcaption></figure>
+<p>面向 10 万卡级下一代机群，四项技术正从底层移动物理边界：</p>
+<ol>
+<li><strong>UEC（超以太网）</strong>：以<strong>逐包喷洒 + 灵活保序 + 报文截断（Packet Trimming，溢出时削去载荷仅快送报头秒级通告丢包）+ 端点选择性恢复</strong>取代脆弱的 PFC + 静态 ECMP。</li>
+<li><strong>高基数交换芯片（102.4 Tb/s，如 Tomahawk 6 级）</strong>：将暴涨的交换容量投入提高基数 $k$（1 个 1.6T 口 = 4 个 400G 口），依托 $k^2/2$ 与 $k^3/4$ 缩放律把三层胖树压扁为两层，省去整层跳数与海量光模块。</li>
+<li><strong>共封装光学（CPO）</strong>：将光引擎从面板移至芯片封装基板，电走线从厘米缩至毫米。<strong>光学能效红利</strong>：单台 51.2 Tb/s（128 × 400G）交换机从可插拔（$128 \times 20\;\text{W} = 2.56\;\text{kW}$）切换为 CPO（$128 \times 10\;\text{W} = 1.28\;\text{kW}$），每台省 <strong>1.28 kW</strong>；1,000 台即省 <strong>1.28 MW</strong>（等效约 <strong>1,800 颗 H100 GPU 功耗预算</strong>）。若能借此将跨节点带宽推近 NVLink 量级，将大幅放宽跨节点张量并行约束——但须攻克 1,000 W GPU 旁的激光热漂移与整模组替换维修成本。</li>
+<li><strong>CXL 内存池化与解耦架构</strong>：打破固定算力-内存配比，但 CXL 是容量扩展层而非 HBM 替代品，每条新路径均须重新代入 $\alpha$-$\beta$ 核算流量预算。</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:center">编号</th>
+<th style="text-align:left">常见工程谬误 / 陷阱（反模式）</th>
+<th style="text-align:left">系统第一性原理纠偏</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center"><strong>1</strong></td>
+<td style="text-align:left">带宽翻倍，训练必等比加速</td>
+<td style="text-align:left">延迟受限小消息由 $\alpha$ 主导（10 KB 从 200G 升 400G 仅提速 10.5%）</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>2</strong></td>
+<td style="text-align:left">沿用传统数据中心超额订阅比</td>
+<td style="text-align:left">同步突发打满割面，4:1 超额订阅在 $f=30\%$ 时令 3 亿美元集群闲置 1.421 亿美元</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>3</strong></td>
+<td style="text-align:left">无损 RoCE 与 InfiniBand 等价可靠</td>
+<td style="text-align:left">纸面速率相同但风险归属迥异：RoCE 高度敏感于 PFC/ECN/ARP 泛洪配置</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>4</strong></td>
+<td style="text-align:left">用 <code>iperf</code> 验收 ML 网络织物</td>
+<td style="text-align:left"><code>iperf</code> 测内核 TCP，必须用 <code>perftest</code> 与 <code>nccl-tests</code> 验证 RDMA 真实路径</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>5</strong></td>
+<td style="text-align:left">用自适应路由替代拓扑感知放置</td>
+<td style="text-align:left">自适应路由只能填平哈希冲突，不能增加跨超额订阅割面的物理总容量</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>6</strong></td>
+<td style="text-align:left">网络故障一定会显性报错</td>
+<td style="text-align:left">静默降级（降速/缺通道）不报错却持续吞噬数万 GPU-小时，须靠基线比对主动发现</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>7</strong></td>
+<td style="text-align:left">生产环境忽略 PFC 与 ECN 计数器</td>
+<td style="text-align:left">缺失流控遥测会使拥塞与重传长尾隐身于“莫名变慢的集合通信”背后</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="10-自测推导与架构思考题">10. 自测推导与架构思考题</h2>
+<details class="problem-details"><summary>自测推导 1：传输协议选型与 α-β 临界区分析</summary><div class="details-body"><p><strong>题目</strong>：某 1,024 卡训练作业同时包含两类流量：（a）单次 350 MB 的数据并行梯度分片；（b）高频 4 KB 的流水线阶段控制消息。备选方案为 400G NDR IB（$\alpha = 1.5\;\mu\text{s},\; \beta = 50\;\text{GB/s}$）、100G RoCE（$\alpha = 5.0\;\mu\text{s},\; \beta = 12.5\;\text{GB/s}$）与 400G RoCE（$\alpha = 5.0\;\mu\text{s},\; \beta = 50\;\text{GB/s}$）。</p>
+<ol>
+<li>为什么将 4 KB 控制消息从 100G RoCE 升级到 400G RoCE（$\alpha$ 不变）几乎毫无收益？</li>
+<li>400G NDR 与 400G RoCE 在两类流量上的表现差异如何？如何做最终架构权衡？</li>
+</ol>
+<p><strong>参考推导</strong>：</p>
+<ol>
+<li>100G RoCE 下 $T(4\;\text{KB}) = 5.0 + 4\;\text{KB}/12.5\;\text{GB/s} = 5.0 + 0.32 = 5.32\;\mu\text{s}$；升级至 400G RoCE 后变为 $5.0 + 0.08 = 5.08\;\mu\text{s}$，链路成本翻四倍而耗时仅降 <strong>4.5%</strong>。原因是 $4\;\text{KB} \ll n^* = 62.5\;\text{KB}$（100G）或 $250\;\text{KB}$（400G），深处延迟受限区，优化目标应是降低 $\alpha$（缩短跳数、优化协议栈）而非提升线速。</li>
+<li>对于 350 MB 大梯度，400G NDR 与 400G RoCE 均为 $7.00\;\text{ms}$（完全由 $\beta$ 主导）；对于 4 KB 小消息，400G NDR（$1.58\;\mu\text{s}$）比 400G RoCE（$5.08\;\mu\text{s}$）快 <strong>3.2 倍</strong>。因此若小控制消息在步时占比极低且团队具备强大以太网拥塞治理能力、看重多厂商供应链，400G RoCE 极具性价比；若小消息/高频同步尾延迟敏感且追求开箱即用的链路级无损与低运维负担，则首选 NDR IB。</li>
+</ol>
+</div></details>
+<details class="problem-details"><summary>自测推导 2：混合工作负载拓扑选型与超额订阅定量评估</summary><div class="details-body"><p><strong>题目</strong>：需设计一座同时服务两类任务的 1,024 卡集群：（1）采用 8 卡内 TP + 跨节点 DP/PP 的 175B 稠密模型训练；（2）依赖全局 AllToAll 路由的 MoE 模型服务。</p>
+<ol>
+<li>在纯胖树、纯轨道优化与“轨道优化叶层 + 满对分胖树脊层”混合架构间如何选型？</li>
+<li>若在脊层引入 2:1 超额订阅，哪类负载受害更深？若其暴露通信占比 $f = 35\%$ 且打满割面，集群有效吞吐将损失多少？如何通过调度策略缓解？</li>
+</ol>
+<p><strong>参考推导</strong>：</p>
+<ol>
+<li><strong>应选混合架构（轨道优化叶层 + 无阻塞胖树脊层）</strong>：175B 训练的 8 卡 TP 留在节点内 NVSwitch，跨节点同槽位 DP 流量直接锁定在各自独立轨道内互不干扰；而 MoE 的 AllToAll 会跨不同槽位任意路由，必须依靠上层无阻塞胖树脊层（配合自适应路由/逐包喷洒）提供完整跨轨对分带宽。若仅建独立轨道而阉割脊层，MoE 吞吐将灾难性崩塌。</li>
+<li><strong>MoE AllToAll 受害远大于稠密 3D 训练</strong>：稠密训练的同槽位 DP 大部分留在轨道内（且可用梯度累积和逐层重叠掩盖），而 MoE 的全局跨轨 AllToAll 直接撞击 2:1 超额订阅的脊割面。当 $f = 0.35,\; r = 2$ 时，相对吞吐 $\eta_{\text{rel}} = 1 / (0.65 + 0.35 \times 2) = 1 / 1.35 \approx 74.1\%$，吞吐损失高达 <strong>25.9%</strong>。</li>
+<li><strong>调度缓解策略</strong>：采用拓扑感知 Gang Placement，将高频互访的专家组约束在同一 Pod/交换域内，并通过专家负载均衡（Auxiliary Load Balancing Loss / 动态专家副本迁移）消除单一轨道或脊端口的流量热点。</li>
+</ol>
+</div></details>
+<details class="problem-details"><summary>架构思考题 3：生产集群训练步时悄然恶化 14% 的实战排障</summary><div class="details-body"><p><strong>场景</strong>：1,024 卡集群运行 175B 训练第 3 天，单步迭代时间从 4.2 s 缓慢恶化至 4.8 s（+14%），<code>nvidia-smi</code> 利用率从 92% 降至 85%。随后 <code>ib_write_bw</code> 测出某对节点带宽跌至 24 GB/s（预期 48 GB/s，暴跌 50%）。</p>
+<ol>
+<li>第一步应做什么以排除非网络因素？</li>
+<li>造成单对节点带宽精确腰斩的常见物理层根因是什么？如何用计数器佐证？</li>
+<li>当该劣化链路处于 Ring AllReduce 路径上时，全局集合通信时间受何影响？若故障分别位于“主机–叶链路”与“叶–脊上行链路”，自适应路由能否救场？</li>
+</ol>
+<p><strong>参考解析</strong>：</p>
+<ol>
+<li><strong>第一步（应用层时间线归因）</strong>：先用 Profiler 对齐计算、DataLoader 输入与 NCCL 集合通信时间线，确认并非存储喂料饥饿或某节点 GPU 降频导致；再开启 <code>NCCL_DEBUG=INFO</code> 核验未意外降级至慢速协议。</li>
+<li><strong>物理层 50% 带宽腰斩的典型根因</strong>：（a）链路自动降速重训练（如 400G NDR 降级为 200G HDR）；（b）4 条高速通道中因连接器污染或光模块单通道故障仅剩 2 条激活（2-of-4 Lanes）。通过 <code>perfquery</code> / 交换机 CLI 检查端口协商速率、活跃通道数、符号误码与 FEC 纠错/CRC 计数突增即可一锤定音。</li>
+<li><strong>集合影响与自适应路由边界</strong>：在同步 Ring AllReduce 中，每一轮受限于环中最慢一跳，单条腰斩的环边会将整条环的有效带宽拉低至 <strong>24 GB/s（归约通信耗时翻倍）</strong>！
+<ul>
+<li>若故障位于<strong>主机–叶单宿主链路</strong>：该主机没有其他并行外部物理路径，<strong>自适应路由完全无能为力</strong>，必须立刻隔离节点或更换线缆/光模块；</li>
+<li>若故障位于<strong>叶–脊多路径上行链路</strong>：同叶交换机仍有其余健康上行口，<strong>自适应路由可将流量绕离劣化上行口</strong>（仅损失叶层 $1/32$ 的上行总容量），从而大幅挽回带宽，为窗口期热更换赢得时间。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol2-02-compute-infrastructure/"><span class="pager-dir">← 上一章 (V2·C2)</span><span class="pager-title">计算基础设施与四堵墙</span></a>
+        <a class="pager-card next" href="../vol2-04-data-storage/"><span class="pager-dir">下一章 (V2·C4) →</span><span class="pager-title">大规模存储与 Checkpoint</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#1-同步骨干与节点边界的-9-带宽悬崖">1. 同步骨干与节点边界的 9× 带宽悬崖</a></li><li class="toc-h2"><a href="#2-ml-流量对传统数据中心假设的五重颠覆">2. ML 流量对传统数据中心假设的五重颠覆</a></li><li class="toc-h2"><a href="#3-第一层wire-amp-linkpam4-物理极限介质距离与功耗账本">3. 第一层（Wire &amp;amp; Link）：PAM4 物理极限、介质距离与功耗账本</a></li><li class="toc-h3"><a href="#31-pam4-调制噪声容限与-fec-时延下限">3.1 PAM4 调制、噪声容限与 FEC 时延下限</a></li><li class="toc-h3"><a href="#32-链路预算db铜光介质与距离经济学">3.2 链路预算（dB）、铜光介质与“距离经济学”</a></li><li class="toc-h2"><a href="#4-第二层transportrdma-旁路丢包恢复与-alpha-beta-性能模型">4. 第二层（Transport）：RDMA 旁路、丢包恢复与 $\alpha$-$\beta$ 性能模型</a></li><li class="toc-h3"><a href="#41-gpudirect-rdma-与协议栈旁路">4.1 GPUDirect RDMA 与协议栈旁路</a></li><li class="toc-h3"><a href="#42-infiniband-vs-rocev2-与丢包恢复窗口推导">4.2 InfiniBand vs. RoCEv2 与丢包恢复窗口推导</a></li><li class="toc-h3"><a href="#43-alpha-beta-模型拐点分析与实测偏差">4.3 $\alpha$-$\beta$ 模型、拐点分析与实测偏差</a></li><li class="toc-h2"><a href="#5-第三层switch-amp-topology对分带宽超额订阅经济学与拓扑光谱">5. 第三层（Switch &amp;amp; Topology）：对分带宽、超额订阅经济学与拓扑光谱</a></li><li class="toc-h3"><a href="#51-胖树k-ary-fat-tree组合计数与超额订阅公式">5.1 胖树（$k$-ary Fat-Tree）组合计数与超额订阅公式</a></li><li class="toc-h3"><a href="#52-轨道优化dragonfly3d-torus-与光电路交换ocs">5.2 轨道优化、Dragonfly、3D Torus 与光电路交换（OCS）</a></li><li class="toc-h2"><a href="#6-第四层fabric-behaviorpfc-死锁图论拥塞闭环与-incast-队列动力学">6. 第四层（Fabric Behavior）：PFC 死锁图论、拥塞闭环与 Incast 队列动力学</a></li><li class="toc-h3"><a href="#61-pfc-拥塞扩散循环缓冲死锁与光模块失效暴露">6.1 PFC 拥塞扩散、循环缓冲死锁与光模块失效暴露</a></li><li class="toc-h3"><a href="#62-端到端拥塞控制与自适应路由对比">6.2 端到端拥塞控制与自适应路由对比</a></li><li class="toc-h3"><a href="#63-incast-队列动力学与-bdp-陷阱">6.3 Incast 队列动力学与 BDP 陷阱</a></li><li class="toc-h2"><a href="#7-第五层cluster-design两大生产超算全栈解剖">7. 第五层（Cluster Design）：两大生产超算全栈解剖</a></li><li class="toc-h2"><a href="#8-多租户虚拟化三层可观测性与五步排障法">8. 多租户虚拟化、三层可观测性与五步排障法</a></li><li class="toc-h3"><a href="#81-网卡透传与织物级隔离">8.1 网卡透传与织物级隔离</a></li><li class="toc-h3"><a href="#82-静默浪费经济学与五步自顶向下排障漏斗">8.2 静默浪费经济学与五步自顶向下排障漏斗</a></li><li class="toc-h2"><a href="#9-突破物理边界的前沿演进与七大反模式">9. 突破物理边界的前沿演进与七大反模式</a></li><li class="toc-h2"><a href="#10-自测推导与架构思考题">10. 自测推导与架构思考题</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../../assets/app.js"></script>
+  <script src="../../assets/widgets.js"></script>
+</body>
+</html>

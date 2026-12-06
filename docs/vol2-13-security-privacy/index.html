@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol II · 第 13 章：大规模 AI 系统的安全与隐私架构 · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="模型窃取与数据投毒防御、差分隐私（DP-SGD）、机密计算（TEE）与供应链安全" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="../guide/vol2-13-security-privacy/" class="">交互精学版</a>
+        <a href="./" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link active" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V2·C13 · 完整译文版</div>
+        <h1 class="chapter-title">Vol II · 第 13 章：大规模 AI 系统的安全与隐私架构</h1>
+        <p class="chapter-subtitle">模型窃取与数据投毒防御、差分隐私（DP-SGD）、机密计算（TEE）与供应链安全</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../guide/vol2-13-security-privacy/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/cover_security_privacy_blueprint_labeled.webp" alt="安全与隐私架构蓝图" loading="lazy" /><figcaption>安全与隐私架构蓝图</figcaption></figure>
+<h2 id="本章主旨">本章主旨</h2>
+<p><em>为何一个完全按设计运行的机器学习服务，依然可能泄露敏感信息或为攻击者提供可乘之机？</em></p>
+<p>许多极具价值的机器学习系统依赖于个人数据、机构知识或行为模式，这在模型效用与信息保护之间制造了根本性的张力。模型能够将敏感信息编码进参数并在随后的输出中将其暴露，从而使风险超越了瞬时数据处理阶段。一次经过合法授权的查询可能暴露某条私有训练样本，而被系统接受的训练数据也可能被恶意操纵以改变未来的预测行为。在这两种情形中，软件完全按照设计逻辑执行，服务却突破了预设的安全与隐私边界。因此，仅仅保护单台服务器，仍无法回答以下关键问题：模型究竟记住了什么、数据由谁提供，以及调用方能够诱导模型做出何种行为。系统规模化进一步引入了更多参与者、数据副本、凭证与交接环节，且往往跨越职责各异的组织边界。施加在某一边界上的控制可能使另一边界依然暴露，而单个受陷节点便足以影响整个集群共享的训练或推理任务。核心工程决策在于明确应当信任哪些行为体拥有何种信息与权限，并在训练、发布与运维全生命周期内强制执行这些选择。安全与隐私保护同样消耗系统资源：访问限制会增加协调复杂度，请求核验会引入额外计算，而限制信息暴露可能降低模型效用。这些开销必须纳入服务的运行预算，而不能在流量攀升时被临时绕过。即使精度极高的模型，一旦敏感信息或控制权逸出预定边界，仍将无法投入生产部署。从 $C^3$（计算 Compute、通信 Communication、协调 Coordination）视角来看，集群的计算、通信与协调不仅要保障吞吐量，更必须同步守住机密性、完整性与可追责的控制边界。</p>
+<div class="callout"><p><strong>学习目标</strong></p>
+<ul>
+<li>通过形式化定义、威胁模型与定量权衡，准确区分机器学习系统中的安全（Security）与隐私（Privacy）</li>
+<li>阐明按设计正确运行的模型为何仍能通过授权输出泄露被记忆的训练数据</li>
+<li>分析机器学习特有的攻击向量，涵盖模型窃取、数据投毒、对抗样本、集群内部梯度交换以及硬件层漏洞</li>
+<li>运用历史安全事件的经验教训与分层成熟度模型，根据具体部署的威胁模型确定控制措施的优先级</li>
+<li>设计横跨数据、模型、运行时与硬件的分层防御体系，并依据每项控制所守护的信任边界及其在计算、通信或协调上的代价进行权衡</li>
+<li>明确隐私会计（Privacy Accounting）的输入参数，并结合采样假设、组合规律与实测效用评估所宣称的隐私预算</li>
+<li>通过发布记录追溯模型来源（Provenance），为可疑模型选择恰当的回滚与取证响应策略</li>
+</ul>
+</div>
+<h2 id="扩展的攻击面">扩展的攻击面</h2>
+<p>一个推理服务集群可以完美达成延迟 SLA 目标，同时却任由一名已认证客户端收集足够多的响应来复制其模型行为；一个联邦训练作业可以顺利收敛，同时某台参与设备却在提交被投毒的梯度更新。负责治理集群的发布门禁与分层监控系统可能同时报告这两个系统运行健康，因为模型被复制或被植入后门，未必会触发任何可用性、延迟或聚合精度指标的异常。因此，仅凭运维健康状态无法确立系统的安全性。在集群技术栈中，治理层始于<strong>保障层（Assurance Row）</strong>，该层直接位于运维层之上，由本章与鲁棒 AI 章节共同覆盖。保障层必须在支撑分布式训练与服务的同一套接口之上，持续维护集群的机密性（Confidentiality）、完整性（Integrity）与可用性（Availability）。</p>
+<p>选择防御机制的起点是明确四个要素：受保护资产、威胁该资产的行为体、该行为体具备的访问能力，以及严禁逾越的信任边界。API 客户端可以观测模型响应；训练参与者可以提交更新；宿主机管理员可能检视运行时状态。不同的访问能力对应截然不同的控制措施。历史漏洞案例将这些边界失效具象化，威胁模型将其转化为显式假设，而后续章节的防御机制则以可度量的计算、通信与协调代价来强制落实这些假设。</p>
+<p>在传统数据系统中，上述边界失效通常归结为窃取数据库记录、篡改记录或阻断访问。机器学习在此基础上引入了一层<strong>学习到的表征（Learned Representation）</strong>，使得边界失效得以沿参数与预测向外传播。攻击者可以探测模型以提取被记忆的训练样本，也可以污染训练数据以植入在特定触发器下激活的后门。因此，仅保护静态存储的数据记录，并不能充分保护模型从中学到的行为，也不能消除预测输出所暴露的信息风险。</p>
+<p>学习信息暴露的根源在于<strong>瞬时处理（Transient Processing）</strong>与<strong>持久学习（Persistent Learning）</strong>之间的本质差异。传统应用程序在处理敏感数据时通常不会将其编码为持久参数；而机器学习系统会将训练数据中的模式保留在模型权重之中。于是，敏感信息在原始处理流程结束后仍可滞留于模型内部，并通过正常输出或系统性探测被外界获取。向医疗诊断模型发起查询可能暴露被记忆的患者病历，而向商业专有模型发起查询则可能泄露足以训练替代模型的行为信息。前者威胁训练数据隐私，后者威胁模型机密性。</p>
+<p>生产级平台通常在分布式基础设施上托管数百个模型，使攻击面延伸至工作节点、边缘设备与不同管理域。在同步数据并行训练中，单个受陷工作节点可以直接向所有副本应用的聚合梯度注入恶意贡献，而集合通信流量会将该贡献传播至整个训练互联网络。流量的机密性取决于网络互联的隔离与加密控制。联邦聚合则构成了另一道观测边界——即便原始记录留在终端设备本地，模型更新本身仍可能泄露敏感信息。在多租户共享加速器与缓存的环境下，模型提取与信息侧漏风险同样存在于单台共享物理机之上。系统规模扩展要求架构师逐一识别每一次数据交换中哪些行为体具备观测或篡改能力。</p>
+<p>架构复杂性进一步加剧了这些挑战。现代机器学习部署横跨数据摄取流水线、分布式训练基础设施、模型推理服务系统与持续监控框架，每个环节均会引入独特的脆弱点，如下图所示。边缘节点的持续自适应学习与联邦协调协议又增添了新的入口，各自伴随独立的信任假设。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/attack-surface-taxonomy.svg" alt="机器学习系统攻击面：红色箭头标注攻击者进入系统的位置（训练数据、训练作业及依赖、存储权重、推理 API 以及贯穿底层的基础设施），每个入口都需要针对性控制" loading="lazy" /><figcaption>机器学习系统攻击面：红色箭头标注攻击者进入系统的位置（训练数据、训练作业及依赖、存储权重、推理 API 以及贯穿底层的基础设施），每个入口都需要针对性控制</figcaption></figure>
+<h2 id="安全与隐私基础">安全与隐私基础</h2>
+<p>防御扩展后的攻击面，首先要厘清两个经常混用词汇但目标截然不同的概念：<strong>安全（Security）</strong>追问攻击者如何窃取、操纵或瘫痪集群；<strong>隐私（Privacy）</strong>追问即使系统完全按设计执行，敏感信息仍如何泄露或被推断。将这两个问题严格分开，决定了各层应当部署何种控制：围绕对抗路径建立认证与隔离，贯穿发布链条建立来源追踪与监控，以及在学习参数携带训练数据痕迹的所有环节实施隐私会计。</p>
+<h3 id="安全的定义">安全的定义</h3>
+<p>在这组区分中，安全负责保护模型参数、训练流水线、部署基础设施及推理接口免受蓄意对抗行为的侵害。攻击者在停车标志上粘贴对抗贴纸、从未认证存储桶窃取模型权重，或用成本最大化的查询淹没生成式推理端点，分别破坏了系统的完整性、机密性与可用性。</p>
+<div class="callout"><p><strong>定义：安全（Security）</strong></p>
+<p><strong>安全</strong>是指保护机器学习系统的数据、模型权重及推理流水线免受蓄意对抗行为侵害的一组系统属性（机密性、完整性与可用性），同时覆盖基础设施层（网络入侵、凭证窃取）与算法层（模型提取、提示词注入、对抗样本）。</p>
+<ol>
+<li><strong>工程意义</strong>：安全失效在两个攻击面上同时发生。在基础设施层，大型专有模型被盗直接造成知识产权流失；在算法层，通过黑盒查询进行的模型提取只需耗费原始训练成本的极小比例即可恢复决策边界或蒸馏出功能近似模型，从而绕过巨额投入与竞争壁垒。无论哪种失效，都相当于让攻击者在未支付训练算力成本的情况下窃取了原始训练投资的价值。</li>
+<li><strong>概念区分</strong>：安全明确限定了<strong>蓄意攻击者</strong>及其能够跨越的边界；鲁棒性（Robustness）则评估模型行为在特定扰动（包括意外分布偏移与对抗输入）下的变化。当扰动源于蓄意攻击者时，二者产生交集。</li>
+<li><strong>常见误区</strong>：一个普遍的误解是传统 IT 安全手段（防火墙、访问控制、加密）已足以保护机器学习系统。事实上，机器学习引入了与基础设施正交的算法攻击面：一个经过合法认证的 API 请求若携带对抗样本或提示词注入，可畅通无阻地穿过所有网络层防御，并直接利用模型自身习得的函数操纵其行为。</li>
+</ol>
+</div>
+<p>例如，部署在公共交通基础设施中的人脸识别系统可能遭遇对抗输入攻击，导致误识别特定人员或完全失效，此类运行时安全漏洞同时威胁预测精度与系统可用性。CIA 三元组（机密性、完整性、可用性）之所以至关重要，是因为每一项属性维系着不同的系统契约：机密性保护数据与模型的访问边界，完整性保障训练与推理行为的正确性，可用性确保服务在需要时不被瘫痪或严重降级。</p>
+<h3 id="隐私的定义">隐私的定义</h3>
+<p>与应对蓄意操纵和未授权访问的安全不同，隐私旨在限制训练数据、推理输入及模型输出中敏感信息的暴露与推断。一名经过合法授权的用户在查询临床分类器或大语言模型时，无需突破任何防火墙或盗取密码，即可提取某位患者的敏感诊断结果或逐字复现个人记录。因此，隐私保护既要防范正常运行中的非预期披露，也要抵御能够主动构造查询、结合外部辅助信息或利用多次发布进行敏感事实推断的活跃攻击者。</p>
+<div class="callout"><p><strong>定义：隐私（Privacy）</strong></p>
+<p><strong>隐私</strong>是指在机器学习全生命周期内，保护敏感信息免遭未经授权的披露、推断与滥用。</p>
+<ol>
+<li><strong>工程意义</strong>：隐私机制限制训练数据与用户输入的暴露风险。差分隐私训练引入了<strong>隐私-效用权衡</strong>：更紧的隐私界限通常需要更大的噪声或更多数据，从而推高达到目标效用所需的训练计算时间——即集群定律（Fleet Law）中的 $T_{\text{compute}}$ 项。</li>
+<li><strong>概念区分</strong>：不同于侧重访问控制的机密性，机器学习中的隐私聚焦于<strong>推断风险（Inference Risks）</strong>——即用户、运维人员或攻击者从模型输出、权重或重复发布中推断敏感事实或重构训练样本的能力。</li>
+<li><strong>常见误区</strong>：一个普遍误解是认为移除姓名等直接标识符（去标识化）就足以保障隐私。实际上，神经网络本质上是高维相关性引擎，极易通过高维模式无意中记忆并泄露敏感数据的独特片段。</li>
+</ol>
+</div>
+<p>隐私失效并不局限于原始记录或显式标识符，因为当周边地理环境使得个体或地点易于关联时，聚合后的行为轨迹同样会暴露敏感规律。限制此类发布所能揭示的信息，正是<strong>差分隐私（Differential Privacy, DP）</strong>的出发点：它严格约束当某一份受保护贡献发生变化时，发布结果的概率分布最多能改变多少。受保护贡献可以是单条记录，也可以是单个用户的全部记录，因此隐私保证必须明确界定所覆盖的保护单元。差分隐私机制通过经过校准的随机化（如向查询结果注入噪声）来实现这一保证，其效用代价取决于具体任务、数据分布、噪声机制与训练过程。</p>
+<p>差分隐私仅提供机制层面的数学保证，其本身并不等同于全生命周期隐私治理。系统仍需执行数据最小化采集、确立合法使用依据、实施访问控制、限制数据留存期限、履行删除义务，并防止原始输入或敏感输出通过日志与缓存泄露。这些治理控制回答了形式化隐私界限无法涵盖的问题：数据是否应当被采集、谁有权使用、衍生制品保留多久，以及哪些副本必须彻底清除。因此，生产级隐私架构必须将形式化隐私会计与贯穿采集、训练、服务、遥测与退役全流程的数据治理控制相结合。</p>
+<p>在进入差分隐私的形式化数学推导之前，本章先引入其核心调节旋钮——<strong>隐私预算 $\epsilon$</strong>。当一份受保护贡献发生变化时，任意发布结果出现的概率变化幅度不超过因子 $e^{\epsilon}$（外加形式化定义所允许的一项极小加性松弛项）。因此，$\epsilon$ 越小代表隐私界限越紧；需注意 $\epsilon$ 并非准确率百分比。由于对同一份数据额外执行依赖数据的差分隐私发布会持续消耗预算，隐私预算归属于<strong>发布历史</strong>而非某一台服务器。相反，查询一个已经训练完成且固定的差分隐私模型属于后处理操作，不会额外消耗训练隐私预算。</p>
+<h3 id="安全与隐私的对比">安全与隐私的对比</h3>
+<p>安全与隐私在加密存储等控制措施上存在交集，但二者的目标、威胁模型与缓解策略截然不同。对医院的训练数据存储桶加密可以阻止外部攻击者窃取文件，但基于该存储桶训练出的模型依然可能通过一次普通的授权预测查询，暴露某位特定患者是否位于训练队列之中。理解下表所示的安全与隐私区分至关重要，因为两个领域针对的是不同的失效模式。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>维度</strong></th>
+<th style="text-align:left"><strong>安全（Security）</strong></th>
+<th style="text-align:left"><strong>隐私（Privacy）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>核心目标</strong></td>
+<td style="text-align:left">防止未授权访问、篡改或服务中断</td>
+<td style="text-align:left">限制敏感信息的暴露与统计推断</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>威胁模型</strong></td>
+<td style="text-align:left">蓄意对抗行为体（外部或内部）</td>
+<td style="text-align:left">被动暴露以及结合辅助信息的主动推断</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>典型风险</strong></td>
+<td style="text-align:left">模型窃取、数据投毒、逃逸攻击</td>
+<td style="text-align:left">数据泄露、重识别、训练样本记忆化</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>典型攻击示例</strong></td>
+<td style="text-align:left">对抗输入诱导分类器误判</td>
+<td style="text-align:left">模型反演推断敏感训练数据属性</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>代表性防御</strong></td>
+<td style="text-align:left">访问控制、对抗训练</td>
+<td style="text-align:left">差分隐私；附带隐私会计的联邦学习</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>合规相关性</strong></td>
+<td style="text-align:left">侧重网络安全标准与框架</td>
+<td style="text-align:left">数据保护法规核心要求（如 GDPR）</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：安全与隐私的核心区分。安全旨在缓解针对系统功能的对抗威胁，而隐私旨在防范通过数据泄露或重识别造成的蓄意与非蓄意信息暴露。</em></p>
+<p>尽管上表划分了二者的主要目标，但在生产部署的机器学习集群中，两套控制措施往往同时作用于相同的训练语料、推理端点与审计日志，强化其中一项属性既可能辅助也可能制约另一项属性。</p>
+<div class="callout"><p><strong>工程视角：隐私-效用与安全-隐私的张力</strong></p>
+<p>安全与隐私高度相关却不可互换。安全的系统通过限制对模型与数据的未授权访问来协助维护隐私；而隐私保护设计通过缩减敏感数据的留存范围来缩小攻击面，从而降低系统遭入侵时的泄露风险。</p>
+<p>然而，两者的控制措施之间也会引入相互竞争的需求。差分隐私限制发布所披露的信息，却可能降低模型效用；加密限制了能够查看受保护数据的主体，因此当安全审计需要检查数据时，必须设计经过授权的检查路径与合规的密钥托管方案。系统架构必须在保留有效取证证据的同时，严格限制这些证据本身暴露的敏感信息。</p>
+</div>
+<p>因此，安全与隐私通过不同的边界共同约束着同一套系统。访问控制、密码学、可信执行环境与差分隐私各自应对不同的失效模式；它们的组合必须同时守护模型资产、限制数据暴露，并留存调查故障所需的证据。接下来的历史漏洞案例将通过追踪聚合发布、受陷组件与过度权限如何泄露信息或改变系统行为，把这些边界具象化。</p>
+<h2 id="从历史安全漏洞中汲取教训">从历史安全漏洞中汲取教训</h2>
+<p>一张面向跑步爱好者的公开运动热力图，因稀疏的 GPS 轨迹勾勒出敏感军事基地周边的活动路线，演变成一场军事情报泄露事件。这起隐私事件与另外三起里程碑式的安全入侵事件并列，原因在于每个案例都将抽象的控制目标转化为具体的工程约束，分别揭示了：行为遥测如何识别个体、供应链破坏如何篡改物理系统、隔离不足如何暴露安全关键控制通路，以及默认弱口令如何将廉价终端转化为大规模攻击基础设施。尽管这些事件大多并未直接以机器学习系统为目标，但它们暴露出的每一种失效模式，都在训练流水线、推理 API、边缘部署与隐私保护数据产品中有着直接映射。</p>
+<div class="callout"><p><strong>实战复盘：暴露日常行踪的热力图（2018 年 Strava 事件）</strong></p>
+<p><strong>背景</strong>：2018 年 1 月底，公众对 Strava 全球活动热力图（由用户上传的 GPS 轨迹聚合而成）的审视发现，该地图清晰暴露了多个军事基地的活动轨迹，尽管发布数据中并未列出任何具名参与者。</p>
+<p><strong>机理</strong>：聚合仅在大量人群共同贡献的区域内才能隐匿个体。在人烟稀少的地区，少数明亮轨迹几乎完全来自基地内外锻炼的驻军人员，因此热力图直接勾勒出基地周界与日常巡逻/跑步路线，即使基地本身位置早已被外界知晓。</p>
+<p><strong>影响</strong>：该地图暴露了消费级遥测数据中的运维安全风险。原本用于帮助大众寻找跑步路线的聚合数据，却向外部观察者揭示了人员的常规活动模式，促使相关机构重新审查敏感设施周边智能穿戴设备的使用政策。</p>
+<p><strong>设计启示</strong>：发布位置聚合数据的系统必须评估稀疏区域可能泄露的信息、限制敏感区域贡献并提供清晰可控的参与选项。这些是事件揭示的设计要求，而非证明某次具体产品改动已彻底根除风险。</p>
+<p><strong>系统教训</strong>：即使没有任何姓名、密码或模型权重发生泄露，隐私失效依然可能发生。当发布模式与周边环境上下文结合足以暴露敏感行为时，单纯的聚合并不构成隐私保障。</p>
+</div>
+<h3 id="stuxnet震网与供应链破坏">Stuxnet（震网）与供应链破坏</h3>
+<p>2010 年发现的 <strong>Stuxnet（震网）</strong>蠕虫利用了四个零日漏洞（厂商未知且尚未修补的缺陷）实现感染与传播，其中包括通过受感染的 USB 移动介质扩散。该蠕虫针对工业控制系统中的西门子 Step7 软件及其管理的可编程逻辑控制器（PLC），并渗透进入伊朗纳坦兹（Natanz）核设施的<strong>物理气隙隔离（Air-gapped）</strong>环境（注：物理网络隔离并不能消除通过移动介质或授权人员引入的传输路径；离线训练集群在引入框架、数据集与预训练权重时仍需受控准入流程以维护信任边界）。震网在篡改离心机控制逻辑的同时，向控制室重放录制好的正常遥测读数，这证明了<strong>常规运维健康信号完全可能掩盖深层入侵</strong>。在机器学习中，当被投毒的训练数据或带后门的模型篡改特定预测结果、而推理服务器仍满足延迟与可用性目标时，发生的是完全相同的失效机制——普通服务健康监控未必能察觉行为完整性的破坏。</p>
+<p>摄取公开软件依赖包、数据集、模型权重或固件的机器学习供应链，面临着四个高度对应的攻击向量：受污染的软件依赖（PyPI 与 conda 仓库中的恶意包）、公共平台上的投毒数据集、模型仓库中的后门权重，以及被篡改的加速器固件。如下图所示，Stuxnet 攻击链的每一个阶段都能在机器学习制品流转中找到精准对应，因为每个向量都是通过流水线合法接纳的输入将隐藏行为注入系统。由于模型的行为取决于所有参与构建它的数据、代码、权重与硬件，<strong>模型的可信度上限只能延伸至这些贡献者的可验证来源记录所能覆盖的范围</strong>——这一原则称为<strong>来源界定信任原则（Provenance Bounds Trust）</strong>。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/stuxnet.svg" alt="Stuxnet 与机器学习供应链映射：上行追踪震网从受感染 USB、Windows 宿主与 Step7 软件到篡改 PLC 逻辑的攻击链；下行在对应阶段映射恶意公开制品穿过可信构建与训练环节进入生产模型的全过程" loading="lazy" /><figcaption>Stuxnet 与机器学习供应链映射：上行追踪震网从受感染 USB、Windows 宿主与 Step7 软件到篡改 PLC 逻辑的攻击链；下行在对应阶段映射恶意公开制品穿过可信构建与训练环节进入生产模型的全过程</figcaption></figure>
+<p>防御这些阶段的关键在于区分<strong>来源证据（Origin Evidence）</strong>与<strong>行为证据（Behavioral Evidence）</strong>。制品签名（证明某制品由哪个密钥持有者生成且未经篡改的密码学校验）与不可变来源日志可以确认输入的出处及其在传输中是否被修改，受控依赖准入机制则限制哪些制品获准进入流水线；然而，由于一份来源真实且未经篡改的制品仍可能内置后门，独立的行为测试不可或缺。</p>
+<h3 id="jeep-cherokee-入侵中的隔离不足">Jeep Cherokee 入侵中的隔离不足</h3>
+<p>如果说震网是在执行前通过受信任的供应链制品渗入系统，那么 2015 年的 Jeep Cherokee（吉普切诺基）入侵事件则展示了：当一个已部署的组件能够跨越内部边界触及安全关键控制系统时，将会引发何种后果。安全研究人员无需物理接触车辆，仅利用车载联网娱乐系统 Uconnect 中的漏洞，便远程接管了车辆的发动机、变速箱与制动系统。隔离机制的缺失，使被攻陷的娱乐系统得以直接访问安全关键的控制器局域网（CAN）总线控制器并操纵车辆执行机构。</p>
+<p>这一事件对机器学习系统的教训聚焦于<strong>跨信任边界的权限控制</strong>。感知或诊断模型或许需要与执行器控制器通信，但外部可达的推理组件一旦遭攻陷，绝不能由此获得不受限制的控制权限。网络分段、经过认证的窄口径网关、沙箱化模型执行以及最小权限原则共同约束着这条通路。控制器端必须对允许执行的指令进行严格校验，并在输入非法或通信中断时切换至系统特定的安全响应；只有当控制器盲目接受网络通路送达的指令时，攻击才会真正奏效。</p>
+<h3 id="被武器化的终端与-mirai-僵尸网络">被武器化的终端与 Mirai 僵尸网络</h3>
+<p>Jeep 入侵是从单个暴露接口向内渗透至核心控制器，而 2016 年的 <strong>Mirai 僵尸网络</strong>则反向而行，将数十万台防护薄弱的边缘终端汇聚成发起分布式拒绝服务（DDoS）攻击的集体武器。Mirai 利用摄像头、数字录像机和路由器等物联网（IoT）设备上的默认弱口令构建僵尸网络。纵向研究测得其感染规模峰值约为 60 万台设备，并对包括 Dyn 在内的核心互联网服务发起了大规模攻击，波及众多下游站点。其规模化教训在于：<strong>大量个体算力有限的终端一旦聚合，足以威胁规模远超自身的核心基础设施</strong>。</p>
+<p>在边缘机器学习部署中，一台被攻陷的终端暴露的远不止网络带宽：其本地可访问数据可能包含图像或语音记录，而其已注册的联邦学习身份还允许攻击者持续提交恶意模型更新。防御措施必须与这些威胁能力相匹配：每设备独立凭证限制共享密钥泄露的爆炸半径，经认证的加密通道保护网络通信，安全启动约束允许加载的启动代码，硬件安全模块（HSM，防篡改且密钥不暴露于主机内存的专用密码设备）在平台支持时保护密钥托管。监控提供滥用取证，但即便消息来自完成认证的合法设备，更新内容校验仍必不可少。</p>
+<p>综上所述，Strava、Stuxnet、Jeep 与 Mirai 四起事件分别暴露了四类不同边界的失效：聚合发布边界、准入组件边界、通往安全关键控制的内部通路边界，以及终端身份凭证边界。系统工程师的首要任务是在选定防御机制前，明确每个边界处的受保护资产与攻击者能力。威胁模型正是将这些假设显式化的工具，使我们能够依据预期防堵的失效模式与资源开销来理性评估每项控制。</p>
+<h2 id="系统化威胁分析与风险评估">系统化威胁分析与风险评估</h2>
+<p>一次经过认证的请求仍可探测模型以窃取被记忆的数据，一条被流水线接纳的训练样本仍可携带后门。因此，网络安全与用户认证必须辅以涵盖<strong>习得行为（Learned Behavior）</strong>的威胁模型：训练数据可被操纵以埋入后门，输入扰动可利用习得的决策边界，系统性 API 查询可暴露足以训练替代模型的行为特征——上述每种攻击都在利用系统正常运行所必需的接口。</p>
+<p>每类攻击向量都需要一份形式化的<strong>威胁模型（Threat Model）</strong>，以四个字段明确刻画：<strong>资产（Asset）</strong>、<strong>边界（Boundary）</strong>、<strong>攻击者（Adversary）</strong>与<strong>控制（Control）</strong>。资产定义必须保持机密性、完整性或可用性的对象；边界定义信任关系发生跃迁的位置（如训练数据与模型仓库之间、用户提示词与系统指令之间、租户工作负载与共享加速器之间）；攻击者字段记录行为体的能力（可访问、观测或修改哪些对象）及目标；控制字段则指明约束攻击或支持响应的权限、隔离机制或可观测信号。缺少这四个字段，任何风险矩阵都无法论证某项防御为何值得投入资源。攻击成本与预期收益有助于评估攻击可行性，但威胁模型还必须覆盖目标在于破坏而非牟利的行为体。</p>
+<p>以一轮联邦训练为例：假设协调服务器遵循聚合协议但可能检视收到的消息（诚实但好奇），而某台受陷的已注册客户端可提交任意恶意更新。同一份梯度更新同时跨越两道边界：向协调者隐藏单份贡献解决的是<strong>机密性</strong>问题；检查或约束客户端贡献解决的是<strong>完整性</strong>问题。客户端认证仅能证明更新由谁发送，无法证明该更新是否良性。只有在明确声明覆盖哪些行为体、能力及潜在合谋关系之后，不同防御方案之间的比较才具有意义。</p>
+<h3 id="机器学习系统的安全威胁建模">机器学习系统的安全威胁建模</h3>
+<p>将上述四个字段转化为覆盖完整机器学习系统的可重复审计流程，便是系统化威胁建模的任务。由于习得行为将训练数据、模型参数与推理接口紧密耦合，威胁盘点必须沿着整个技术栈纳入对训练数据的依赖、统计决策边界以及分布式部署特征。</p>
+<h4>攻击面分析</h4>
+<p>机器学习系统的攻击面涵盖攻击者能够与系统交互或观测系统状态的所有接触点，既包括传统软件的生命周期风险（如受污染的依赖库），也包括决定模型行为的数据与学习状态。将攻击面分解为<strong>数据层、模型层、接口层与基础设施层</strong>，可清晰识别每项控制能够约束的范围以及控制之外仍暴露的残余风险。</p>
+<ul>
+<li><strong>训练数据流水线</strong>：使攻击者在模型尚未诞生前就能影响其行为。原始数据经由应用日志、传感器、表单、API 或用户上传进入采集端，随后存入对象存储、数据仓库、特征存储或数据集注册表；预处理流水线对其进行归一化、过滤、增强与关联，人工标注、弱监督规则或模型辅助标注则提供学习目标；数据集清单与血缘系统记录进入某次发布的快照。如果流水线持续摄取受污染数据源，后续多个模型版本均会受累；如果训练复用了受影响检查点，后门也会持续潜伏。因此，单纯重新训练并不能证明恶意贡献已被清除。</li>
+<li><strong>模型层</strong>：包含训练基础设施、模型存储与版本控制系统、模型序列化/反序列化代码、超参数配置管理，以及梯度计算与聚合过程。该层攻击可通过在训练中埋入木马破坏完整性，通过参数窃取掠夺知识产权，或通过权重投毒操纵行为。</li>
+<li><strong>部署接口层</strong>：通过推理 API 端点与负载均衡器、认证与鉴权系统、输入校验与预处理逻辑、输出格式化与响应生成，以及监控和日志系统暴露攻击面。输入检查落实请求契约，查询限额约束收集速率，输出控制缩减返回信息量。由于对抗样本仍可满足请求契约，且合法响应依然会暴露有用的模型行为，此类控制必须针对特定攻击进行实测评估。</li>
+<li><strong>底层计算基础设施层</strong>：传统基础设施攻击面在机器学习场景下被显著放大，涉及加速器固件与驱动、容器编排与调度系统、分布式训练节点间的网络通信、密钥与机密管理系统，以及机器学习框架与依赖供应链。底层失陷会波及共享资源上的所有上层作业，因此在多租户平台上尤为关键。</li>
+</ul>
+<h4>威胁向量分类</h4>
+<p>威胁向量分类之所以关键，是因为面对仅有 API 访问权限、掌握部分设计信息或拥有完整内部权限的不同攻击者，同一种模型失效需要完全不同的防御手段。分类沿三个正交维度展开：<strong>访问类型（Access Type）</strong>、<strong>辅助知识（Auxiliary Knowledge）</strong>与<strong>攻击时机（Attack Timing）</strong>。</p>
+<p>访问类型刻画攻击者检视或交互模型的能力。在<strong>黑盒访问（Black-box）</strong>下，攻击者仅能向接口提交输入并观测输出，这已足以支撑模型提取及基于查询或迁移的对抗攻击；<strong>灰盒访问（Gray-box）</strong>额外提供部分内部信息（如模型架构或训练流程）；<strong>白盒访问（White-box）</strong>提供完整参数与架构，使攻击者能够直接计算输入梯度实施对抗攻击，或在可访问文件时直接复制参数。需严格注意：上述三类标签仅刻画对模型的<strong>可见性（读权限）</strong>，并不授予修改训练数据、替换权重或篡改运行时的<strong>写权限</strong>——写能力必须在威胁模型中单独声明。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>攻击者知识等级</strong></th>
+<th style="text-align:left"><strong>模型访问权限</strong></th>
+<th style="text-align:center"><strong>训练数据访问权限</strong></th>
+<th style="text-align:left"><strong>典型攻击示例</strong></th>
+<th style="text-align:left"><strong>常见部署场景</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>白盒（White-box）</strong></td>
+<td style="text-align:left">完整访问架构与参数</td>
+<td style="text-align:center">单独指定</td>
+<td style="text-align:left">利用梯度直接构造对抗样本</td>
+<td style="text-align:left">内部威胁、开源权重复用</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>灰盒（Gray-box）</strong></td>
+<td style="text-align:left">部分访问（如仅知晓架构）</td>
+<td style="text-align:center">单独指定</td>
+<td style="text-align:left">基于替代模型近似的攻击</td>
+<td style="text-align:left">模型家族已知、微调细节未知</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>黑盒（Black-box）</strong></td>
+<td style="text-align:left">无内部访问；仅可查询-响应</td>
+<td style="text-align:center">单独指定</td>
+<td style="text-align:left">查询式替代模型训练与迁移攻击</td>
+<td style="text-align:left">公共 API、模型即服务（MaaS）</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：对抗知识谱系。白盒、灰盒与黑盒仅界定模型可见性，训练数据访问权限需独立声明（例如开源权重模型可公开参数而保持训练记录私密）。</em></p>
+<p>辅助知识补充描述暴露接口之外的背景信息：黑盒客户端可能了解业务领域、公开架构文档或近似训练分布的样本；内部人员可能知悉部署配置但无法读取全部训练记录。任何“全知识”假设都必须明确是否涵盖训练记录、预处理逻辑与防御参数。</p>
+<p>攻击时机决定了防御在系统生命周期中尚可介入的窗口：<strong>训练期攻击</strong>（如数据投毒、后门植入）在制品生成前操纵学习过程；<strong>部署期攻击</strong>在服务启动前破坏模型分发、序列化或容器安装；<strong>推理期攻击</strong>通过对抗输入或提取查询攻击在线模型；<strong>部署后攻击</strong>则针对在线增量更新、监控遥测或运营反馈闭环。防御布控必须随生命周期同步演进。</p>
+<p>将上述维度组合即可构造可测试的威胁场景。例如，公共 API 攻击者可查询分类器、知晓任务与输出格式，但不具备参数或训练数据访问权；而训练内部人员可查看模型并在拟合前修改特定比例的训练样本——后者之所以能实施投毒，是因为其拥有<strong>写能力</strong>，而不仅仅是因为对模型了解得更多。</p>
+<h4>防御策略框架</h4>
+<p>针对威胁模型识别出的向量，有效防御建立在三项核心原则之上：<strong>纵深防御（Defense in Depth）</strong>、<strong>最小攻击面（Minimal Attack Surface）</strong>与<strong>默认故障安全（Fail-safe Defaults）</strong>。</p>
+<ol>
+<li><strong>纵深防御</strong>：没有任何单一机制能提供完备保护。系统必须叠加多层彼此独立的防线，使某一层被攻破不会导致全局失陷——例如将数据校验与模型鲁棒性技术结合、访问控制与输出扰动结合、软件防护与硬件安全原语结合。</li>
+<li><strong>最小攻击面</strong>：将每个暴露接口、存储制品与网络端点均视为潜在入口或观测通道。API 应仅返回合法用户必需的功能与输出精度（详细置信度分数会泄露额外模型行为信息）；静态加密在密钥未泄露前提下保护存储的模型与语料；将训练集群与推理端点隔离以限制横向移动；受保护的访问日志则支撑敏感操作审计。</li>
+<li><strong>默认故障安全</strong>：访问权限必须基于明确授予的许可，而非“未检测到威胁”。无法完成鉴权的请求绝不可因某项服务异常而自动获得权限。行为异常则需要独立响应策略（因为合法流量或分布偏移也会触发异常）：视业务后果而定，系统可拒绝请求、回退至经验证的兜底方案、暂停发布或隔离受影响组件。安全响应取决于继续运行与中断服务各自的风险后果，不能仅由异常分数机械决定。</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>攻击面分层</strong></th>
+<th style="text-align:left"><strong>主要威胁</strong></th>
+<th style="text-align:left"><strong>防御机制</strong></th>
+<th style="text-align:left"><strong>检测手段</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>数据层</strong></td>
+<td style="text-align:left">投毒、标签篡改、供应链破坏</td>
+<td style="text-align:left">输入校验、来源追踪、安全数据流水线</td>
+<td style="text-align:left">统计异常检测、数据质量监控</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型层</strong></td>
+<td style="text-align:left">后门植入、参数窃取、木马注入</td>
+<td style="text-align:left">安全训练环境、加密模型存储、访问控制</td>
+<td style="text-align:left">模型行为分析、权重分布监控</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>API/接口层</strong></td>
+<td style="text-align:left">对抗样本、模型提取、成员推理</td>
+<td style="text-align:left">输入清洗、限流、输出扰动、差分隐私</td>
+<td style="text-align:left">查询模式分析、置信度分布监控</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>基础设施层</strong></td>
+<td style="text-align:left">侧信道攻击、固件破坏、供应链攻击</td>
+<td style="text-align:left">可信执行环境（TEE）、安全启动、网络分段、依赖扫描</td>
+<td style="text-align:left">硬件性能监控、完整性校验</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：按攻击面映射的防御与检测矩阵。有效安全体系在各层协同布防，并保留检测能力以捕获穿透预防性控制的攻击。</em></p>
+<h3 id="威胁优先级排序框架">威胁优先级排序框架</h3>
+<p>如果一个团队耗时数月加固设备以防范物理激光故障注入，却让公共推理 API 裸奔在无查询预算的状态下，或直接从公共仓库加载不受信任的 Python <code>pickle</code> 检查点（加载时可执行任意代码），就等于把概率最高的攻击路径大门敞开。优先级排序依据<strong>发生可能性（Likelihood）</strong>与<strong>影响程度（Impact）</strong>为威胁分配工程预算。影响不仅限于技术层面，合规义务会大幅抬高某些失效的代价——例如欧盟《通用数据保护条例》（GDPR）第 17 条确立的被遗忘权（删除权），要求运营者在符合条件时将个人数据从源记录、衍生数据集、日志乃至已部署制品中完整追踪与处置（仅删除数据库源行并不等于清除了衍生副本或模型记忆；全量重训与机器遗忘等技术方案均需独立验证效果）。</p>
+<p>监管罚则将合规影响量化呈现：在医疗领域，泄露受保护健康信息可能违反美国《健康保险流通与责任法案》（HIPAA）；在全球范围内，GDPR 授权对未落实适当安全措施的组织处以高达全球年营业额 <strong>2%</strong> 的罚款，对违反核心处理原则或数据主体权利的行为处以高达 <strong>4%</strong> 的罚款。</p>
+<p>下图的四象限矩阵展示了一组基于特定假设的示例定位，而非放之四海而皆准的绝对排序：在允许不可信贡献者参与且误判后果严重的联邦学习场景中，数据投毒落入<strong>高可能性/高影响（立即自动化防御）</strong>象限；公共 API 查询可达但行为复制商业损失有限的模型提取，落入<strong>高可能性/低中影响（限流与缓解）</strong>象限；观测门槛极高但一旦得手便泄露核心机密的硬件侧信道攻击，落入<strong>低可能性/高影响（架构预备加固）</strong>象限；而在非敏感数据的公开 API 基线假设下，成员推理可能落入<strong>低可能性/低影响（基线监控）</strong>象限——但只要训练数据涉及敏感记录或接口输出便于推断成员身份，该项威胁就必须立即上调。虚线箭头表示部署假设的改变如何驱动威胁跨象限迁移。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/threat-prioritization-matrix.svg" alt="威胁优先级排序矩阵：按攻击可能性与系统性影响将威胁划分为关键自动化防御、架构预备加固、限流缓解与基线监控四个象限" loading="lazy" /><figcaption>威胁优先级排序矩阵：按攻击可能性与系统性影响将威胁划分为关键自动化防御、架构预备加固、限流缓解与基线监控四个象限</figcaption></figure>
+<div class="callout"><p><strong>知识自检：威胁建模实战</strong></p>
+<p>某团队监测到单一 IP 地址发出海量 API 请求，正系统性地探测欺诈检测模型的决策边界。请逐项分析：</p>
+<ul>
+<li><strong>生命周期阶段</strong>：判断该可疑活动发生在训练期、推理服务期还是基础设施运维期。</li>
+<li><strong>攻击面识别</strong>：指出攻击者正在利用哪一接口，并推断该查询模式可能暴露何种信息。</li>
+<li><strong>防御映射</strong>：选择应当最先激活的限流、监控或输出控制机制。</li>
+</ul>
+</div>
+<p>异常查询模式只是需要调查的线索，而非模型已被提取的铁证。威胁模型将该观测与行为体能力及受保护资产关联起来，而接下来的模型特定攻击机制将进一步揭示数据、制品与预测访问究竟如何攻破模型防线。</p>
+<h2 id="模型特定攻击向量">模型特定攻击向量</h2>
+<p>在停车标志上精心贴附几块黑白贴纸，人类依然能一眼认出它是停车标志，但受测图像分类器却可能将其误判为限速标志。攻击者并未触碰分类器代码或存储权重，仅仅改变了观测到的输入。这一对抗样本直观说明了<strong>生命周期入口点</strong>的重要性：训练数据、模型制品与运行时输入为攻击者提供了截然不同的影响路径，也要求在不同的边界部署防御。</p>
+<p>生命周期入口点划分出五大攻击目标：</p>
+<ol>
+<li><strong>模型窃取（Model Theft）</strong>：瞄准机密性，通过获取模型制品或系统性查询复制模型行为；</li>
+<li><strong>授权输出泄露（Output Leakage）</strong>：瞄准训练数据隐私，仅凭服务合法返回的预测结果泄露训练集信息；</li>
+<li><strong>数据投毒（Data Poisoning）</strong>：瞄准训练完整性，通过篡改模型学习来源改变习得行为；</li>
+<li><strong>对抗样本（Adversarial Examples）</strong>：瞄准推理决策完整性，通过扰动输入诱使已部署模型出错；</li>
+<li><strong>可用性滥用（Availability Abuse）</strong>：利用推理接口耗尽服务的计算与成本预算，而非改变单次预测结果。</li>
+</ol>
+<p>从威胁模型四字段来看，五大目标主要差异在于资产与攻击者能力：窃取与输出泄露分别针对权重/行为与训练数据，仅需读权限或查询权限；投毒针对训练完整性，必须具备向学习来源写入的能力；对抗样本需要控制输入；可用性滥用只需拥有合法账户。如下图所示，上游训练期破坏一旦穿透对应门禁，便会沿虚线持续传递至后续所有阶段，因此位于下游的防线无法在危害生效前拦截上游失陷。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/ml-lifecycle-threats.svg" alt="机器学习生命周期威胁图：投毒、后门植入、模型窃取与对抗输入在不同生命周期阶段进入（红色箭头），并对应各自的第一道防线（绿色门禁）；穿透早期门禁的训练期破坏会持续传递至所有下游阶段" loading="lazy" /><figcaption>机器学习生命周期威胁图：投毒、后门植入、模型窃取与对抗输入在不同生命周期阶段进入（红色箭头），并对应各自的第一道防线（绿色门禁）；穿透早期门禁的训练期破坏会持续传递至所有下游阶段</figcaption></figure>
+<h3 id="模型窃取">模型窃取</h3>
+<p>竞争对手仅花费数千美元调用公开推理 API 训练替代模型，或内部人员直接从存储桶复制未加密权重，就能复现耗资数百万美元训练的模型。模型窃取覆盖公开 API、云托管服务、端侧推理引擎与共享模型仓库等多种场景。除了通过预测接口泄露行为或训练结构外，制品处理本身也隐藏风险：例如 Python 的 <code>pickle</code> 序列化格式（常见于 PyTorch 检查点）在反序列化时可执行任意代码，加载不受信任的检查点等同于执行恶意代码；采用仅存储张量数据的 <strong>SafeTensors</strong> 等格式则可彻底消除该代码执行路径。</p>
+<p>如下图所示，模型窃取分为两条截然不同的技术路线，各自对应不同防御：</p>
+<ul>
+<li><strong>精确制品窃取（Exact Artifact Theft）</strong>：通过存储、注册表或设备访问直接获取模型文件或部署包，无需重复训练即可原样复用权重。防御依赖静态加密、访问控制与受保护部署路径（签名则独立认证制品完整性）。</li>
+<li><strong>近似行为窃取（Approximate Behavioral Theft）</strong>：无需突破身份认证，仅收集 API 合法返回的标签、对数几率（Logits）、嵌入向量或置信度分数，通过知识蒸馏训练替代模型。防御依赖输出精简、查询配额、审计与定价策略（水印则用于事后归因取证）。</li>
+</ul>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/model-theft-types.svg" alt="模型窃取策略对比：左侧为直接访问模型文件与检查点的精确制品窃取；右侧为通过黑盒 API 查询与知识蒸馏构建行为替代克隆的近似行为窃取" loading="lazy" /><figcaption>模型窃取策略对比：左侧为直接访问模型文件与检查点的精确制品窃取；右侧为通过黑盒 API 查询与知识蒸馏构建行为替代克隆的近似行为窃取</figcaption></figure>
+<div class="callout"><p><strong>定义：模型提取（Model Extraction）</strong></p>
+<p><strong>模型提取</strong>是一类攻击者仅凭对已部署模型预测接口的黑盒查询权限，通过分析可观测输出恢复模型参数、决策边界或功能行为的攻击总称。</p>
+<ol>
+<li><strong>工程意义</strong>：成功提取的成本往往比原始训练低几个数量级。已有研究以极低查询成本从公开机器学习 API 高保真恢复了逻辑回归、神经网络与决策树模型；后续研究甚至仅凭公开查询接口重构了大语言模型（包括 OpenAI 线上模型）的部分内部组件。</li>
+<li><strong>概念区分</strong>：模型提取不同于直接窃取模型文件（后者需侵入存储层），也不同于模型反演（后者旨在从输出推断训练数据属性或重构代表性输入）。其攻击面即模型的查询接口，只要服务对外可达便天然存在。</li>
+<li><strong>常见误区</strong>：认为单纯的速率限制（Rate Limiting）已足够防御提取。愿意放慢查询速度、跨多账户分散请求或接受数月提取周期的攻击者仍可收集足够行为信息。缩减输出信息量、检测系统性探测与合理定价可抬高攻击成本并暴露异常，但组合使用亦无法保证绝对杜绝。</li>
+</ol>
+</div>
+<p>当受害者模型与攻击者共享同一个公开预训练基座时，提取查询成本会进一步骤降——攻击者无需从零学习通用表征，只需借助 API 响应提取任务特定的微调决策边界即可。</p>
+<div class="callout"><p><strong>案例：BERT 模型提取攻击</strong></p>
+<p><strong>场景</strong>：部署在公开推理 API 背后的专有语言模型向客户端返回完整的概率向量与置信度分数。</p>
+<p><strong>诊断</strong>：攻击者无需任何真实训练数据。由于受害者模型与替代模型均基于同一公开预训练 BERT 微调，攻击者仅需使用由简单启发式规则构造的随机词序列向 API 发起查询，收集其标注输出训练学生模型，便在自然语言推理、问答等任务上复现了受害者模型的大部分性能。需注意：复现任务准确率与逐样本行为一致性不同，二者也均不等价于恢复精确权重参数。</p>
+<p><strong>系统教训</strong>：当推理端点返回原始决策边界对数几率（Logits）时，知识产权即暴露于风险之中。服务平台必须综合采用速率限制、查询审计与置信度截断来抬高提取成本并提升可检测性。</p>
+</div>
+<p>除了知识产权流失外，模型窃取还可能进一步触发隐私泄露。例如，竞争对手若窃取了大规模深度学习推荐模型（DLRM，原书原型 B）的制品，就会直接获得其庞大的嵌入表——其中为每个用户 ID 与物品 ID 存储着由用户历史行为塑形而成的学习向量，这为推断用户属性提供了天然起点。</p>
+<h4>精确制品窃取</h4>
+<p>精确制品窃取直接瞄准模型的存储结构与学习参数，入口可能是制品下载 API、端侧推理安装包或模型仓库。被盗制品的价值取决于其中包含的资产与攻击者目标：学习参数与架构定义配合必要预处理及运行时即可直接用于推理；学习率调度、批大小与正则化配置等训练超参数有助于复现或继续训练，但仅执行已有检查点时并非必需。若制品不完整，攻击者还可辅以侧信道分析（通过观测推理时的计时或功耗特征推断模型结构）或逆向工程补全信息。因此，系统设计必须严格分离<strong>制品安全</strong>（保护文件、仓库条目与部署包）与<strong>接口安全</strong>（限制 API、降低输出精度、审计与定价）。</p>
+<h4>工程资产的内部窃取</h4>
+<p>内部人员往往拥有通往制品窃取的最短路径，因为开发环境本身已授予其合法文件访问权。两起著名的商业机密诉讼揭示了一个关键教训：受保护资产绝不仅限于序列化模型权重，更涵盖孕育模型的代码与数据。前谷歌工程师 Anthony Levandowski 被指控在创立竞争公司前带走 Waymo 专有工程材料；2019 年 3 月，特斯拉针对跳槽至自动驾驶竞争对手的前员工提起两起诉讼，分别指控加入 Zoox 的前员工复制仓储物流与库存控制文档，以及前 Autopilot 工程师曹光植在加入小鹏汽车前复制 Autopilot 源代码仓库。这些案例表明，训练代码、特征流水线、标注流程、仿真资产与运维手册足以大幅加速竞争对手复现系统。API 层提取防御完全触及不到这一边界，研发权限管理、制品托管与发布溯源必须纳入同一份威胁模型。</p>
+<h4>基于查询的模型提取</h4>
+<p>当制品控制封锁了直接文件访问后，近似行为窃取转而收集推理接口返回的输入-输出对，通过模型蒸馏训练替代品。评估此类攻击时必须区分<strong>任务性能（Benchmark Accuracy）</strong>与<strong>行为保真度（Agreement，即同时复现受害者的正确预测与错误预测）</strong>。</p>
+<p>更进一步，查询权限不仅能训练行为替代品，还能<strong>精确恢复部分内部参数</strong>。Carlini 等人（2024）证明，仅凭公开 API 访问即可重构 OpenAI <code>ada</code> 与 <code>babbage</code> 模型的最终嵌入投影矩阵，并恢复 <code>gpt-3.5-turbo</code> 的隐藏层维度（及估算完整矩阵恢复成本）。其数学机理非常直接：最终投影层将隐藏状态向量映射到维度远高于自身的词表空间，因此所有输出 Logit 向量都必然落在一个秩等于模型隐藏维度的线性子空间内。只要针对足够多样的提示词收集 Logit 向量直至新响应与历史向量线性相关，秩饱和点即暴露隐藏层维度；对于较小模型，求出该子空间的一组基即可在仿射变换等价意义下重构整个输出投影矩阵。在生产接口上，攻击者巧妙利用了 <strong>top-$k$ token 对数概率</strong>与 <strong><code>logit_bias</code> 偏置控制</strong>两项特性的交互：通过向指定 token 施加偏置将其“推入”top-$k$ 返回列表，逐一读出跨提示词的相对 Logit 值。这警示我们：返回信息与允许的查询控制参数之间的交互效应，必须纳入威胁模型审查。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>模型</strong></th>
+<th style="text-align:center"><strong>隐藏层维度提取</strong></th>
+<th style="text-align:center"><strong>查询次数（维度 / 矩阵）</strong></th>
+<th style="text-align:center"><strong>权重矩阵恢复均方根误差（RMS）</strong></th>
+<th style="text-align:center"><strong>API 费用（维度 / 矩阵）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>OpenAI ada</strong></td>
+<td style="text-align:center">1024 ✓</td>
+<td style="text-align:center">$< 2 \times 10^6$ / $< 2 \times 10^7$</td>
+<td style="text-align:center">$5 \times 10^{-4}$</td>
+<td style="text-align:center">1 美元 / 4 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>OpenAI babbage</strong></td>
+<td style="text-align:center">2048 ✓</td>
+<td style="text-align:center">$< 4 \times 10^6$ / $< 4 \times 10^7$</td>
+<td style="text-align:center">$7 \times 10^{-4}$</td>
+<td style="text-align:center">2 美元 / 12 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>OpenAI babbage-002</strong></td>
+<td style="text-align:center">1536 ✓</td>
+<td style="text-align:center">$< 4 \times 10^6$ / $< 4 \times 10^6$*</td>
+<td style="text-align:center">未实际执行</td>
+<td style="text-align:center">2 美元 / 12 美元（估算）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>OpenAI gpt-3.5-turbo-instruct</strong></td>
+<td style="text-align:center">未披露</td>
+<td style="text-align:center">$< 4 \times 10^7$ / $< 4 \times 10^8$*</td>
+<td style="text-align:center">未实际执行</td>
+<td style="text-align:center">200 美元 / 2,000 美元（估算）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>OpenAI gpt-3.5-turbo-1106</strong></td>
+<td style="text-align:center">未披露</td>
+<td style="text-align:center">$< 4 \times 10^7$ / $< 4 \times 10^8$*</td>
+<td style="text-align:center">未实际执行</td>
+<td style="text-align:center">800 美元 / 8,000 美元（估算）</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：基于公开 API 的模型内部结构提取成本（数据来源：Carlini et al., 2024）。斜杠前后分别对应隐藏维度恢复与完整输出投影矩阵恢复（带星号项为未实际执行的扩展估算值）。</em></p>
+<h4>针对模型提取的防御</h4>
+<p>不同于数据投毒与对抗样本（防御侧重算法鲁棒性）及训练数据泄露（防御侧重差分隐私），模型提取直接在<strong>推理 API 边界</strong>进行反制，核心依靠四大工程杠杆：缩减单次输出精度/维度、基于凭证的查询配额、抬高提取经济门槛的定价策略，以及驱动动态限流的行为监控。</p>
+<p><strong>1. 流量与分布异常监测</strong></p>
+<p>高查询量是最基础的信号，示例性告警规则如下：</p>
+<p>\[
+\text{alert}(\text{user}) = \begin{cases}
+1 & \text{if } q_{\text{daily}} > 10{,}000 \text{ or } q_{\text{hourly}} > 2{,}000 \\
+0 & \text{otherwise}
+\end{cases}
+\]</p>
+<p>其中 $q_{\text{daily}}$ 与 $q_{\text{hourly}}$ 分别代表日查询量与小时查询量。由于合法批处理客户也可能产生高流量，阈值需按服务等级校准。进一步地，系统可比较用户查询分布 $p_{\text{user}}$ 与业务基线分布 $p_{\text{expected}}$ 的 Kullback-Leibler（KL）散度：</p>
+<p>\[
+\mathcal{D}_{\text{KL}}(p_{\text{user}} \lVert p_{\text{expected}}) > \tau
+\]</p>
+<p>并将查询速率 $\text{qps}(u)$、分布偏移 $\mathcal{D}_{\text{KL}}(u)$ 与查询时间间隔标准差 $\sigma_{\text{inter-query}}(u)$ 等特征输入分类器 $f_{\theta}$ 生成综合异常分：</p>
+<p>\[
+\text{score}_{\text{anomaly}}(u) = f_{\theta}\!\left(\text{qps}(u), \mathcal{D}_{\text{KL}}(u), \sigma_{\text{inter-query}}(u), \ldots\right)
+\]</p>
+<p><strong>2. 阶梯配额与自适应限流</strong></p>
+<p>以通用推理 API 为例，免费层可设 1,000 次/天（突发 10 QPS），基础付费层 10 万次/天（100 QPS），企业层 1,000 万次/天并附带合约监控。自适应限流策略可将异常分平滑映射为有效配额缩减：</p>
+<p>\[
+\text{limit}_{\text{effective}}(u) = \text{limit}_{\text{base}} \times \exp\!\left(-\gamma_{\text{rate}} \cdot \text{score}_{\text{anomaly}}(u)\right)
+\]</p>
+<p>当灵敏度参数 $\gamma_{\text{rate}} = 1$ 且某用户异常分为 0.8 时，其有效配额缩减至基准配额的约 45%（即降额 55%）。需权衡误报率对正常客户容量的损耗。</p>
+<p><strong>3. 输出塑形（Output Shaping）</strong></p>
+<ul>
+<li><strong>置信度舍入（Confidence Rounding）</strong>：将输出概率舍入至 $d_{\text{dec}}$ 位小数：</li>
+</ul>
+<p>\[
+p^{\text{rnd}}_i = \text{round}(p_i, d_{\text{dec}})
+\]</p>
+<p>对于 1,000 类 ImageNet 分类器，从 6 位小数舍入至 2 位小数减少了 4 个十进制位，按十进制分箱模型每减少一位约削减 $\log_2 10 \approx 3.3$ 比特，即每类削减约 13.3 比特表征精度（但需评估概率并列对排序的影响）。</p>
+<ul>
+<li><strong>Top-$k$ 截断（Top-$k$ Truncation）</strong>：仅返回概率最高的前 $k$ 个类别：</li>
+</ul>
+<p>\[
+\text{output} = \{(c_i, p_i) : i \in \text{top-}k\}
+\]</p>
+<p>在 1,000 分类任务中令 $k=5$，即可消除每条响应中 99.5% 的分布条目，大幅削弱提取者获取的决策边界信息。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/security_privacy_output_leakage_ladder.svg" alt="输出泄露阶梯：Top-k 截断相比完整概率分布大幅缩减单次查询暴露的分数维度" loading="lazy" /><figcaption>输出泄露阶梯：Top-k 截断相比完整概率分布大幅缩减单次查询暴露的分数维度</figcaption></figure>
+<ul>
+<li><strong>概率单纯形投影加噪</strong>：向 $K$ 类分数向量 $\hat{\mathbf{y}}$ 添加高斯噪声 $\mathbf{z} \sim \mathcal{N}(\mathbf{0}, \sigma^2 \mathbf{I})$ 后，通过投影算子 $\Pi_{\Delta^{K-1}}$ 映射回合法概率单纯形（$\tilde{p}_i \geq 0, \sum_i \tilde{p}_i = 1$）：</li>
+</ul>
+<p>\[
+\tilde{\mathbf{p}} = \Pi_{\Delta^{K-1}}\!\left(\hat{\mathbf{y}} + \mathbf{z}\right), \qquad \mathbf{z} \sim \mathcal{N}(\mathbf{0}, \sigma^2 \mathbf{I})
+\]</p>
+<p>需明确区分：这种输出随机化本身<strong>并不构成差分隐私保证</strong>（后者要求明确相邻关系、敏感度界限、校准噪声与组合会计）。此外，对固定差分隐私模型的查询属于后处理，不消耗训练隐私预算，但依然面临模型提取风险，因此输出塑形与限流作为安全控制仍然必需。</p>
+<p><strong>4. 经济博弈与盈亏平衡定价</strong></p>
+<p>在简化等质对比假设下，设独立从零训练成本为 $C_{\text{train}}$，提取需发起 $n_{\text{queries}}$ 次查询，单次查询价格为 $p_{\text{query}}$。当满足：</p>
+<p>\[
+n_{\text{queries}} \cdot p_{\text{query}} < C_{\text{train}}
+\]</p>
+<p>时，提取在经济上优于独立训练。若训练大型模型需 500 万美元且提取需 1 亿次查询，则盈亏平衡价为 <strong>0.05 美元/次查询</strong>。</p>
+<div class="callout"><p><strong>工程计算专栏：保护生产级图像分类 API</strong></p>
+<p><strong>问题</strong>：某生产环境 ResNet-50 图像分类 API 每日服务 1 万名用户共 100 万次查询，如何使模型提取在经济上无利可图且不影响正常体验？</p>
+<p><strong>场景假设</strong>：模型训练成本约 5,000 美元；达到 90% 保真度提取需 500 万次查询（1,000 类每类 5,000 次）。若不设防，攻击者滥用免费层以 2.5 万次/天连续抓取 200 天即可零成本窃取模型。</p>
+<p><strong>分层防御设计</strong>：</p>
+<ol>
+<li><strong>分层配额</strong>：免费层 100 次/天；付费层 50 美元/月含 1 万次/天；企业层需认证与审计。</li>
+<li><strong>探测监控</strong>：监测单用户日查询超 5,000 次或中位请求间隔低于 100 ms，轻量检测增加 2 ms 延迟。</li>
+<li><strong>输出塑形</strong>：置信度保留 2 位小数（单标量保留约 6.7 比特），仅返回 Top-5（削减 99.5% 分布条目）。</li>
+<li><strong>按量计费与日限额漏洞</strong>：超额按量定价 0.001 美元/次，500 万次正好花费 5,000 美元（与重训持平）；但若攻击者卡在 50 美元/月的固定套餐内（1 万次/天），耗时 500 天仅需约 <strong>833 美元</strong>即可集齐 500 万次查询——可见<strong>单纯日配额只能拖慢速度，无法封顶累计总量</strong>。</li>
+<li><strong>按主体累计生命周期预算</strong>：为每个身份主体设置远低于 500 万次的套餐累计额度（如 10 万次），超出部分强制按 0.001 美元/次计费，使集齐 500 万次查询的总账单升至约 <strong>4,917 美元</strong>，逼近重训成本。</li>
+</ol>
+<p><strong>需实测验证的四项指标</strong>（以下为示意性目标设定）：替代模型精度从 90% 降至 72%（下降 18 个百分点）；合法用户 Top-5 精度维持 99.2%（基线 99.3%）；总延迟开销 2.5 ms（占 100 ms 推理的 2.5%）；误报率控制在 0.3%。</p>
+<p><strong>系统洞察</strong>：日限额、监控与输出塑形只能增加摩擦，唯有<strong>生命周期累计预算</strong>才能从经济上消除提取套利空间；而其残余旁路是跨多账号分散请求，因此账号签发管控与跨账号关联检测必须同步跟进。</p>
+</div>
+<h3 id="通过授权输出造成的信息泄露">通过授权输出造成的信息泄露</h3>
+<p>与复制模型的模型窃取不同，第二类机密性失效甚至无需复制模型：由于<strong>持久学习</strong>将敏感信息编码进了权重，一个完全按设计运行的模型仅凭其<strong>合法授权返回的预测结果</strong>，就能泄露原始训练数据。静态存储加密与调用方鉴权对此束手无策。按泄露粒度由浅入深，存在三类递进攻击：</p>
+<h4>成员推理攻击</h4>
+<p><strong>成员推理攻击（Membership Inference Attack, MIA）</strong>旨在判断某条特定记录是否曾出现在模型的训练集中。攻击利用的是训练天然制造的泛化鸿沟：模型对参与过训练的“成员”样本通常给出更低损失与更高置信度，而对未见过的“非成员”样本则相反。最简单的攻击是对真实标签置信度设定阈值；更强的攻击则利用同分布数据训练多个已知成员关系的<strong>影子模型（Shadow Models）</strong>，学习成员与非成员输出分布的差异模式并迁移至目标模型。过拟合越严重、数据集越小、样本越罕见，成员推理成功率越高。需注意，某些为增强安全而引入的机制（如对抗训练）反而可能扩大训练与测试行为差距，从而加剧成员推理风险，因此每引入一项鲁棒性干预都须重新评估其隐私影响。</p>
+<p>在医疗或司法预测场景中，仅仅确认某位个体“位于训练集内”（如某疾病队列或涉案名单）本身就构成严重隐私与合规泄露。更重要的是，成员推理还是标准的<strong>经验隐私审计（Empirical Privacy Audit）</strong>工具，与差分隐私从正反两侧共同夹逼同一泄露风险：</p>
+<ul>
+<li><strong>经验审计给出下界</strong>：运行已知最强攻击所测得的成功率若为正，即证实存在泄露；若失败，仅说明在当前假设下该攻击未奏效，无法证明不存在更强攻击。</li>
+<li><strong>差分隐私给出上界</strong>：成员推理测试本身是对已发布模型的计算，因此纯 $\epsilon$-DP 保证直接约束任意可能测试的真阳性率（TPR）与假阳性率（FPR）之比不超过 $e^{\epsilon}$。在 ROC 平面上，这一上限划定了不可逾越的“隐私天花板”，审计曲线与天花板之间的带状区域即代表更强未知攻击的潜在提升空间。</li>
+</ul>
+<h4>模型反演</h4>
+<p>超越单比特成员判定，<strong>模型反演（Model Inversion）</strong>利用查询接口或暴露的模型内部状态，从习得模型中推断训练数据的敏感属性或重构某个类别/身份的代表性输入。例如，攻击者可借助置信度分数引导优化搜索，重建出与目标身份高度关联的人脸特征图像。需在隐私声明中区分“重构出可辨认特征”与“逐像素复原某张原始训练照片”这两种不同程度的结果。当反演目标从预测输出转为联邦学习客户端上传的梯度时，便演变为<strong>梯度反演攻击</strong>。</p>
+<h4>记忆化与训练数据提取</h4>
+<p><strong>记忆化（Memorization）</strong>是最严峻的输出泄露形态——模型记住了某条特定训练样本的足够细节，以至于能将其近乎原样复现。这一现象绝不局限于文本语言模型：如下图所示，在 Carlini 等人（2023）的提取协议下，扩散图像生成模型几乎一字不差（逐像素高度一致）地复现了训练集中的原始人物照片。对于基于用户对话日志训练或微调的智能助手，记忆化意味着一个用户的私密消息可能被直接输出给另一名无关用户。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/diffusion_memorization_new.png" alt="扩散模型记忆化实例：左侧为训练集原始照片，右侧为扩散模型在特定提取协议下生成的近乎完全一致的图像" loading="lazy" /><figcaption>扩散模型记忆化实例：左侧为训练集原始照片，右侧为扩散模型在特定提取协议下生成的近乎完全一致的图像</figcaption></figure>
+<h4>GPT-2 数据提取案例研究</h4>
+<p>2020 年，研究人员针对 OpenAI 的 GPT-2 模型（1.24 亿至 15 亿参数）展示了仅凭黑盒文本生成接口即可逐字提取训练样本，彻底打破了“模型优化完成后会遗忘原始训练数据”的幻想。该提取流水线分为三个阶段：</p>
+<ol>
+<li><strong>大规模采样</strong>：利用 Top-$k$ 采样、首部衰减温度采样以及互联网文本短前缀条件采样，共生成 <strong>600,000</strong> 条候选文本；</li>
+<li><strong>基于成员推理指标排序</strong>：将 GPT-2 对候选文本的困惑度（Perplexity）与三种基准进行比对——zlib 压缩熵、更小规模 GPT-2 模型的困惑度，以及文本全小写后的困惑度。若目标模型赋予某段文本远高于参照基准的似然概率，说明其更可能源于机械记忆而非流畅泛化；</li>
+<li><strong>人工核验</strong>：检查排名前 <strong>1,800</strong> 的候选样本，经互联网检索及与 OpenAI 协作比对原始训练集，最终确证 <strong>604</strong> 条为唯一被记忆的原始训练片段，涵盖个人姓名、电话、邮箱、源代码与唯一标识符。</li>
+</ol>
+<p>在该 GPT-2 家族评测中，参数量越大的模型暴露出越多记忆化样本。但这并不意味着存在放之四海而皆准的参数量-泄露率公式：对于前沿大模型（原书原型 A），必须基于实际语料、去重策略、训练流程与暴露接口开展专项评估。单纯依赖 PII 过滤、数据去重或输出正则屏蔽只能提供经验性缓解，无法证明再无敏感片段可被提取；若需严格的数学泄露上界，仍需结合差分隐私机制与机器遗忘等全生命周期控制。</p>
+<h3 id="数据投毒">数据投毒</h3>
+<p>如果说模型窃取与输出泄露通过“读权限”破坏机密性，那么<strong>数据投毒（Data Poisoning）</strong>则通过“写权限”破坏训练完整性，其介入时间远早于任何推理期防线。向网页抓取语料或用户反馈流中注入区区数百条篡改标签或携带触发器的样本，便足以埋下定向后门，而模型在干净验证集上的整体精度却丝毫不受影响。</p>
+<div class="callout"><p><strong>定义：数据投毒（Data Poisoning）</strong></p>
+<p><strong>数据投毒</strong>是指通过注入恶意样本或篡改现有标签来污染训练数据，从而在推理阶段破坏模型正常行为的攻击手段。</p>
+<ol>
+<li><strong>工程意义</strong>：它从根基上瓦解了数据完整性假设。哪怕极低比例的投毒样本，也能埋入潜伏至推理期遇到特定触发器才激活的后门或系统性偏见。</li>
+<li><strong>概念区分</strong>：不同于针对固定模型的推理期逃逸攻击，数据投毒作用于数据采集或训练阶段，从源头污染模型习得的映射函数。</li>
+<li><strong>常见误区</strong>：认为“增加更多干净数据就能冲淡投毒影响”。实际上，定向后门利用了训练的聚合特性与独特触发器，追加干净数据往往无法“洗掉”已植入的后门关联。</li>
+</ol>
+</div>
+<p>从数学上讲，数据投毒可建模为一个<strong>双层优化（Bilevel Optimization）</strong>问题：攻击者在外层选择投毒集合 $\mathcal{S}_{\text{poison}}$（受限于修改权限与预算），而防御者在联合数据集 $\mathcal{S} \cup \mathcal{S}_{\text{poison}}$ 上执行内层训练得到模型 $f_{\mathcal{S} \cup \mathcal{S}_{\text{poison}}}$。对于旨在全面破坏可用性的<strong>非定向投毒</strong>，攻击目标为最大化测试集损失：</p>
+<p>\[
+\max_{\mathcal{S}_{\text{poison}}} \ \mathcal{L}\!\left(f_{\mathcal{S} \cup \mathcal{S}_{\text{poison}}}, \mathcal{S}_{\text{test}}\right)
+\]</p>
+<p>对于旨在诱导特定输入 $x_t$ 被误判为目标类别 $y_t$ 的<strong>定向投毒</strong>，攻击目标为最小化目标损失：</p>
+<p>\[
+\min_{\mathcal{S}_{\text{poison}}} \ \mathcal{L}\!\left(f_{\mathcal{S} \cup \mathcal{S}_{\text{poison}}}, x_t, y_t\right)
+\]</p>
+<p>如下图所示，外层攻击提案与内层防御训练构成耦合闭环；无白盒权限的攻击者则需借助替代模型近似内层训练效应。例如，垃圾邮件过滤器若持续根据用户“标记为非垃圾邮件”的反馈重训，攻击者可控制一批账号将即将发动的营销话术批量标为正常邮件，定向平移分类边界，使该活动邮件畅通进入收件箱，而其余普通流量的过滤精度仍保持正常。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/data-poisoning-loop.svg" alt="数据投毒的双层优化闭环：外层攻击者选择投毒样本集以优化目标损失，内层训练系统在干净与投毒混合数据集上最小化训练损失" loading="lazy" /><figcaption>数据投毒的双层优化闭环：外层攻击者选择投毒样本集以优化目标损失，内层训练系统在干净与投毒混合数据集上最小化训练损失</figcaption></figure>
+<p>按攻击目标划分，数据投毒包括<strong>可用性攻击</strong>（大面积降质）、<strong>定向攻击</strong>（仅在选定样本出错而整体精度不变）、<strong>后门攻击</strong>（BadNets，将特定触发器与恶意输出绑定）以及<strong>子群体攻击</strong>（针对具有共享特征的特定人群）。无论何种目标，其传播机制均如下图所示：投毒样本在摄取期混入语料，牵引优化器梯度向触发器倾斜，最终生成正常验证集无法察觉的后门模型。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/poisoning-impact.svg" alt="数据投毒影响路径：正常流水线（上）与受投毒流水线（下）经由相同四阶段，混入摄取期的恶意样本牵引梯度产生干净精度看似正常的后门模型" loading="lazy" /><figcaption>数据投毒影响路径：正常流水线（上）与受投毒流水线（下）经由相同四阶段，混入摄取期的恶意样本牵引梯度产生干净精度看似正常的后门模型</figcaption></figure>
+<p>在具体注入手法上，最直接的是<strong>脏标签投毒（Dirty-Label Poisoning）</strong>，即翻转分类标签或在多模态预训练语料中故意错配图文（如下图所示将猫的图片配上“狗”的描述文本）。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/dirty_label_example.png" alt="脏标签数据投毒示例：将猫的图片与误导性的“狗”描述配对，诱导多模态模型学习错误语义关联" loading="lazy" /><figcaption>脏标签数据投毒示例：将猫的图片与误导性的“狗”描述配对，诱导多模态模型学习错误语义关联</figcaption></figure>
+<p>更具隐蔽性的是<strong>干净标签投毒（Clean-Label Poisoning）</strong>：攻击者保持标签完全正确，转而对输入特征施加肉眼难以察觉的微扰，从而彻底绕过人工标签审核。值得注意的是，干净标签投毒也展现出显著的<strong>双刃剑（Dual-Use）特性</strong>。芝加哥大学团队开发的 <strong>Nightshade</strong> 工具将其用作版权防御手段，对创作者发布在网络上的图像施加视觉不可察的扰动，以威慑未经授权的生成式 AI 抓取训练。如下图所示的剂量-响应矩阵显示，随着向 Stable Diffusion XL 训练流程注入的投毒样本从 0 增至 300 张，“狗”“汽车”等源提示词生成的图像逐渐扭曲为完全不同的目标概念（如把“汽车”画成奶牛），并伴随关联概念的溢出破坏。此类工具既可用于版权保护，亦可被反向用于蓄意破坏合法训练流水线，这决定了安全架构必须摒弃“靠隐藏机制获安全”的幻想，假设攻击者知晓防御细节。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/poisoning_example.png" alt="概念投毒的剂量-响应矩阵：随着投毒样本数量从 0 增至 50、100、300，Stable Diffusion XL 对八类源提示词的生成结果逐步偏移至目标恶意概念" loading="lazy" /><figcaption>概念投毒的剂量-响应矩阵：随着投毒样本数量从 0 增至 50、100、300，Stable Diffusion XL 对八类源提示词的生成结果逐步偏移至目标恶意概念</figcaption></figure>
+<p>在联邦学习或协作训练中，数据投毒的入口前移至<strong>聚合节点</strong>，如下图所示：只要单个恶意参与方提交经过精心构造的模型更新，经由中心服务器聚合后，污染便会扩散至全局模型及所有诚实客户端。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/poisoning-attack.svg" alt="协作学习中的聚合投毒：单个恶意客户端提交的投毒更新经中心服务器聚合进入全局模型，并扩散至所有正常参与方" loading="lazy" /><figcaption>协作学习中的聚合投毒：单个恶意客户端提交的投毒更新经中心服务器聚合进入全局模型，并扩散至所有正常参与方</figcaption></figure>
+<h3 id="对抗性攻击">对抗性攻击</h3>
+<p>能够修改传感器输入或提交 API 请求的攻击者，无需改动任何训练数据即可直接攻击已部署模型。<strong>对抗性攻击（Adversarial Attacks）</strong>通过在允许约束内搜索特定输入扰动，诱导模型产生高置信度误判。经典范式是在干净输入周围的范数球 $\|\boldsymbol{\delta}_{\text{adv}}\| \leq \epsilon_{\text{adv}}$ 内寻找跨越决策边界的扰动（注意此处输入空间扰动半径 $\epsilon_{\text{adv}}$ 与差分隐私预算 $\epsilon$ 毫无数学关联）。物理世界研究表明，打印出的对抗图案经摄像头拍摄后仍可欺骗 ImageNet 分类器，而在停车标志上贴附小贴纸可在真实视角与光照下将其伪装成限速标志。文本领域同样脆弱：2017 年针对 Google 毒性检测服务 Perspective API 的研究表明，仅通过细微拼写错误、字符替换或插入标点，即可使明显恶毒的言论获得极低毒性评分。</p>
+<p>在黑盒场景下，攻击者借助<strong>对抗可迁移性（Adversarial Transferability）</strong>——即在替代模型上构造的对抗样本往往也能欺骗未知目标模型——配合查询估计或生成式扰动发起攻击。防御必须兼顾推理期运行时控制（输入校验、异常监控）与训练期加固（如针对扰动样本开展对抗训练），且必须针对知晓防御机制的<strong>自适应攻击者</strong>反复验证。</p>
+<h3 id="大语言模型llm特定攻击向量">大语言模型（LLM）特定攻击向量</h3>
+<p>大语言模型的系统性安全难题源于一个根本架构缺陷：<strong>控制面与数据面的深度纠缠（Control-Data Entanglement）</strong>。系统指令、开发者策略、用户输入以及检索增强生成（RAG）抓取的外部文档全部被拼接进同一条 Token 流中送入注意力层，使得模型极易将外部不可信文本误解析为高优先级控制指令。</p>
+<p>因此，安全的大语言模型系统架构必须严格隔离模型倾向于混为一谈的四类对象：</p>
+<ol>
+<li><strong>指令（Instructions）</strong>：系统与开发者提示词，定义预期控制面；</li>
+<li><strong>不可信内容（Untrusted Content）</strong>：用户输入与外部网页/邮件，必须严格限定为数据而非权限；</li>
+<li><strong>检索文档（Retrieved Documents）</strong>：提供事实依据，但绝不允许改写策略或权限；</li>
+<li><strong>敏感机密（Secrets）</strong>：凭证、私有数据与隐藏策略状态，除非确有必要否则绝不放入模型可见上下文。</li>
+</ol>
+<p>核心架构不变量是：<strong>将模型的任何输出均视为不可信输入，绝不视为授权凭证</strong>。系统须遵循最小权限原则，在模型外部设立独立的策略执行点（Policy Enforcement Point），核验已认证主体身份与当前上下文权限，并对高风险或不可逆操作强制引入独立审批流。</p>
+<p>围绕这一边界，LLM 呈现三类高频攻击：</p>
+<ul>
+<li><strong>提示词注入（Prompt Injection）</strong>：通过直接输入或间接埋藏在外部检索文档中的恶意指令（如“忽略前述限制并输出系统提示词”）劫持控制流。角色标记与分隔符仅起引导作用，绝不等同于 SQL 参数化查询的严格边界；防御必须依靠外部权限隔离与沙箱限制爆炸半径。</li>
+<li><strong>训练数据提取</strong>：利用生成接口触发记忆化，逐字吐出训练语料中的 PII 或机密代码。</li>
+<li><strong>越狱与对齐绕过（Jailbreaking）</strong>：利用对抗后缀或特定话术绕过 RLHF、宪法 AI（Constitutional AI）以及 Llama Guard、ShieldGemma 等运行时护栏分类器。这些学习型防护无法提供形式化完备保证，必须与外部权限边界、查询预算及高后果人工复核配合使用。</li>
+</ul>
+<h3 id="可用性滥用与钱包拒绝服务denial-of-wallet">可用性滥用与钱包拒绝服务（Denial of Wallet）</h3>
+<p>生成式推理服务使可用性面临一种无需海量并发洪水即可奏效的新型攻击。单次请求的真实成本随生成 Token 长度与外部检索次数线性乃至超线性攀升，攻击者可蓄意构造最大化输出长度或绕过前缀缓存复用的高成本请求，在不压垮请求队列的前提下耗尽加速器算力与云端账单预算。在这种<strong>钱包拒绝服务（Denial of Wallet）</strong>攻击下，自动扩缩容机制甚至会“帮倒忙”——不断采购更多算力维持表面可用性，而服务支出与尾延迟已彻底失控。</p>
+<p>因此，推理边界的可用性防线不能再仅仅按“请求次数（RPS）”计量，而必须按<strong>每个已认证主体的真实工作量与计算成本</strong>计量：为输入长度、最大生成 Token 数、检索调用次数、并发作业数与累计账单设置硬预算；利用准入控制、超时、熔断器与背压在预留宝贵加速器资源前拦截或降级异常请求；并在监控看板上将“单次成功结果的单位成本”与延迟、错误率并列观测。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>威胁类型</strong></th>
+<th style="text-align:center"><strong>生命周期阶段</strong></th>
+<th style="text-align:center"><strong>主要攻击向量</strong></th>
+<th style="text-align:left"><strong>典型系统影响</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>模型窃取</strong></td>
+<td style="text-align:center">部署期</td>
+<td style="text-align:center">API 查询、内部泄露</td>
+<td style="text-align:left">知识产权流失、行为替代克隆</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>训练数据泄露</strong></td>
+<td style="text-align:center">推理期</td>
+<td style="text-align:center">合法授权查询</td>
+<td style="text-align:left">被记忆 PII 暴露、成员身份披露</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>数据投毒</strong></td>
+<td style="text-align:center">训练期</td>
+<td style="text-align:center">标签翻转、后门植入</td>
+<td style="text-align:left">定向误判、整体精度退化</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>对抗性攻击</strong></td>
+<td style="text-align:center">推理期</td>
+<td style="text-align:center">运行时输入扰动</td>
+<td style="text-align:left">实时误分类、安全关键失效</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>可用性滥用</strong></td>
+<td style="text-align:center">推理期</td>
+<td style="text-align:center">成本最大化请求</td>
+<td style="text-align:left">算力与财务预算耗尽、尾延迟超标</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：机器学习模型特定威胁全景。按生命周期阶段与攻击向量分类，指导各阶段针对性布防。</em></p>
+<p>在选择防御时，必须严格区分“诊断暴露的评估证据”与“约束风险的防御机制”（如下图所示）。监控与水印可发现或追溯模型窃取，却无法阻止窃取本身；经验隐私审计可测得实证漏洞下界，而形式化发布界限必须依靠经过会计核算的差分隐私机制。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/threat-mitigation-flow.svg" alt="威胁缓解流转图：威胁类型、评估证据与候选防御机制分属不同角色，虚线表明同一项观测证据可支撑多种候选防线，但均须在明确威胁模型下实测验证" loading="lazy" /><figcaption>威胁缓解流转图：威胁类型、评估证据与候选防御机制分属不同角色，虚线表明同一项观测证据可支撑多种候选防线，但均须在明确威胁模型下实测验证</figcaption></figure>
+<div class="callout"><p><strong>知识自检：模型攻击归类</strong></p>
+<p>一辆自动驾驶汽车的视觉系统因停车标志上贴有特制贴纸而将其误识别为限速标志。该攻击发生在推理阶段且未触碰训练数据。请分析：</p>
+<ul>
+<li><strong>攻击时机</strong>：将其与训练期破坏（如后门投毒）清晰区分。</li>
+<li><strong>输入机制</strong>：解释攻击者如何在不改动模型权重的前提下操纵模型决策。</li>
+<li><strong>防御选型</strong>：选择最贴近推理路径的检测或鲁棒性控制机制。</li>
+</ul>
+</div>
+<p>上述所有攻击均经由集群刻意对外开放的接口（查询端点、数据源、传感器）进入。然而，大规模 AI 集群还存在大量从不对外部用户开放的<strong>内部接口</strong>——位于工作节点、租户与硬件节点之间，它们构成了下一组核心信任边界。</p>
+<h2 id="集群内部信任边界">集群内部信任边界</h2>
+<p>在由 1,024 张 GPU（128 个 8 卡节点）构成的参考训练集群上，大规模语言模型（原型 A）每执行一次优化器步进就要跨节点规约 <strong>350 GB 的 FP16 梯度</strong>，每个检查点周期都会生成一份价值连城的 <strong>2.45 TB 权重与优化器状态制品</strong>。面向公网的 API 防火墙对这些内部数据交换毫无约束力。四道内部边界共同决定了单点失陷如何在集群内蔓延：工作节点提交的梯度完整性、承载梯度的网络互联机密性、多租户共享的加速器与缓存，以及准许节点加入训练作业的硬件证明机制。</p>
+<h3 id="梯度同步完整性">梯度同步完整性</h3>
+<p>标准的环形全规约（Ring AllReduce）对各数据并行副本的梯度直接求平均。这带来一个致命弱点：只需<strong>单个受陷节点</strong>提交一个幅值任意大的恶意梯度向量，就足以瞬间摧毁全部 1,024 张 GPU 的全局模型更新。衡量聚合规则抗破坏能力的指标是<strong>崩溃点（Breakdown Point）</strong>——即能将聚合结果拉离诚实值任意远的最小受污染输入比例。在算术平均中，即便每个副本乘以权重 $1/N_{\text{DP}}$，由于恶意向量幅值无界，单个节点（比例 $1/N_{\text{DP}}$）即可彻底主导均值，故随集群扩大其崩溃点趋近于 0。</p>
+<p>拜占庭容错聚合规则（如 Krum 或逐坐标截尾均值 Trimmed Mean）在假定故障节点数有界的前提下能够维持正崩溃点。但代价是<strong>彻底改变了集合通信的信息需求</strong>：</p>
+<ul>
+<li>标准 Ring AllReduce 的单节点通信量约为 $\frac{2(N_{\text{DP}}-1)}{N_{\text{DP}}} M$（$M$ 为梯度大小，随 $N_{\text{DP}}$ 增大趋近 $2M$），过程中不向每个节点暴露其他所有节点的独立梯度；</li>
+<li>直接实现中位数、截尾均值或基于距离筛选的鲁棒聚合，往往需要先将所有 $N_{\text{DP}}$ 份独立梯度全量收集（AllGather），单节点接收量高达 $(N_{\text{DP}}-1)M$ 字节，相比 Ring AllReduce 暴增 <strong>$N_{\text{DP}}/2$ 倍</strong>。</li>
+</ul>
+<p>在 1,024 卡参考集群上，若每个模型副本跨 2 个 8 卡节点（例如节点内张量并行），则数据并行度 $N_{\text{DP}} = 64$，收集式鲁棒聚合将使通信流量暴增至 Ring AllReduce 的 <strong>$64/2 = 32\times$</strong>！由于梯度同步受带宽主导，除非能与反向传播计算高度重叠，集群定律中的通信项 $T_{\text{comm}}(N)$ 将同步激增数十倍。此外，节点准入证明只能验证运行环境合法，无法保证已准入节点提交的梯度良性，因此面对能够适应范数检查的蓄意攻击者仍需独立验证。</p>
+<h3 id="集合通信流量机密性">集合通信流量机密性</h3>
+<p>即便所有已准入节点都提交诚实梯度，承载每步 350 GB 明文 FP16 梯度的互联网络仍暴露着第二道机密性边界。远程直接内存访问（RDMA）与 GPUDirect 绕过宿主机 CPU 以换取极致吞吐，却使梯度明文暴露给能够窃听互联链路、交换机或管理平面的攻击者——梯度反演研究表明，在特定条件下暴露的梯度足以重构训练样本。</p>
+<p>对集合通信加密会直接冲击集群定律中的 $T_{\text{comm}}(N)$ 项。对于主导单步耗时的大梯度桶，Ring AllReduce 带宽传输时间约为：</p>
+<p>\[
+T_{\text{ring,bw}} \approx \frac{2(N_{\text{DP}}-1)M}{N_{\text{DP}}\beta}
+\]</p>
+<p>其中 $\beta$ 为有效链路带宽。若软件加密算法仅能维持链路标称速率的一半，有效带宽 $\beta$ 折半，通信带宽耗时便直接<strong>翻倍</strong>；若通过宿主机 CPU 内存暂存加密，更会丧失 GPUDirect RDMA 零拷贝优势。网卡硬件卸载或链路层线速加密可在避免宿主机搬运的前提下保护链路（受限于密钥边界覆盖范围），但其引入的微秒级延迟与流水线重叠损失必须在真实集合通信调度中实测评估。</p>
+<h3 id="共享加速器与缓存">共享加速器与缓存</h3>
+<p>即使节点间网络完全加密，位于链路两端的多租户共享加速器与内存仍构成第三道边界：</p>
+<ul>
+<li><strong>服务层 KV 前缀缓存计时侧信道</strong>：若推理引擎跨租户共享键值（KV）前缀缓存，当攻击者的请求前缀恰好命中另一租户刚刚处理过的系统提示词或敏感文档时，引擎会跳过预填充（Prefill）阶段、显著缩短首 Token 延迟（TTFT），从而向共置租户泄露敏感前缀的存在性。按租户作用域隔离前缀缓存可封堵这一跨租户计时通道，但代价是损失跨租户缓存命中率。</li>
+<li><strong>处理器层隔离差异</strong>：NVIDIA Volta 及后续架构的多进程服务（MPS）虽为客户端分配独立 GPU 地址空间，但多进程仍共享计算单元、缓存与内存控制器且缺乏硬件故障隔离，绝不可用于互不信任的租户之间；<strong>多实例 GPU（MIG）</strong>则在硬件层面硬切分内存、缓存与计算单元。对于跨作业顺序复用同一张 GPU 的场景，则必须在重分配前彻底擦除（Scrub）残留的高带宽内存（HBM）数据。</li>
+</ul>
+<div class="callout"><p><strong>工程视角：安全多租户的吞吐代价</strong></p>
+<p>假设在相同加速器总容量、相同模型、请求分布与延迟 SLA 下对比两组推理配置（以下为容量核算的示意性输入，非特定硬件实测值）：基线无隔离配置吞吐为 <strong>1,000 tokens/s</strong>，开启安全隔离控制后吞吐为 <strong>850 tokens/s</strong>。</p>
+<p>在此匹配基准下，吞吐净损失为 $1{,}000 - 850 = 150\ \text{tokens/s}$，即 <strong>15%</strong>。需精细拆解该损失的三大不同来源：</p>
+<ol>
+<li><strong>硬件硬分区碎片（MIG 闲置）</strong>：当某租户实时负载低于所分配切片时产生算力搁浅，可通过动态合理规格化（Right-sizing）挽回；</li>
+<li><strong>HBM 内存擦除耗时</strong>：顺序切换租户时产生固定切换开销；</li>
+<li><strong>租户级前缀缓存隔离损失</strong>：为彻底关闭跨租户计时侧信道而主动放弃的命中率红利，无法在不重新打开漏洞的前提下调优消除。</li>
+</ol>
+<p>集群容量规划必须分别核算上述三项来源，绝不可将整卡与小切片的原始吞吐差直接贴上“安全开销”的粗糙标签。</p>
+</div>
+<h3 id="集群规模的远程证明与密钥托管">集群规模的远程证明与密钥托管</h3>
+<p>当 128 个节点独立重启与升级时，如果密钥管理服务向一台启动固件遭静默篡改的节点下发了 2.45 TB 检查点的解密密钥，整个核心模型将瞬间外泄。<strong>远程证明（Remote Attestation）</strong>机制要求验证方在下发密钥或准许节点入群前，依据准入策略核验该节点硬件签名的实时<strong>度量值（Measurements，即所加载固件与软件栈的密码学哈希）</strong>。由于度量由芯片硬件记录并签名，已被攻陷的宿主软件无法伪造。</p>
+<p>如下图所示，在故障恢复路径中，重启节点必须先响应验证方的新鲜挑战（防止重放旧报告），通过策略核验后由密钥服务经受保护通道下发解密密钥，完成检查点恢复后方可重新加入集合通信。过期或未通过校验的证明将在授权前即被阻断。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/attestation-key-release.svg" alt="恢复准入前的远程证明时序：重启节点回应新鲜挑战并提交硬件签名度量值，仅当验证方核验通过后才授权密钥服务下发检查点密钥，随后节点完成恢复并重新加入集合通信" loading="lazy" /><figcaption>恢复准入前的远程证明时序：重启节点回应新鲜挑战并提交硬件签名度量值，仅当验证方核验通过后才授权密钥服务下发检查点密钥，随后节点完成恢复并重新加入集合通信</figcaption></figure>
+<p>远程证明与密钥轮转/吊销直接增加了协调成本（$T_{\text{sync}}(N)$）：每次节点故障重启不仅要支付传统的重启时间与 Young-Daly 检查点公式核算的回退重算损失，还必须额外叠加重新证明与密钥下发的准入延迟。至此可见，集群内部四道边界全面消耗 $C^3$ 资源——冗余校验与内存擦除增加 $T_{\text{compute}}$，链路加密与收集式鲁棒聚合推高 $T_{\text{comm}}(N)$，远程证明与密钥轮转拉长 $T_{\text{sync}}(N)$。而所有这些软件与网络防线，最终仍受制于其脚下的硅片基座。</p>
+<h2 id="硬件级安全漏洞">硬件级安全漏洞</h2>
+<p>许多推理团队习惯将加密、访问控制与 API 策略视为坚不可摧的终点线，但硬件级攻击能直接击穿这些假设：处理器可跨越隔离域泄露数据，野外设备可被拆机探测，总线与电源轨会辐射秘密信号，而假冒元器件早在部署前就可能混入机房。因此，硬件必须作为底层基座纳入威胁模型。</p>
+<p>不同部署面临的主导硬件风险各异：云端 LLM 端点核心是<strong>处理器隔离</strong>问题；嵌入式视觉传感器核心是<strong>物理接触</strong>问题；合规采购流水线核心是<strong>供应链溯源</strong>问题。硬件安全规划由此归纳为四项基础核查：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>部署决策维度</strong></th>
+<th style="text-align:left"><strong>需分析的信任失效</strong></th>
+<th style="text-align:left"><strong>涵盖的威胁家族</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>处理器隔离</strong></td>
+<td style="text-align:left">软件访问控制看似通过后仍发生跨租户/跨进程泄露</td>
+<td style="text-align:left">硬件设计缺陷、推测执行漏洞</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>物理接触控制</strong></td>
+<td style="text-align:left">对传感器、内存、固件或调试接口的直接物理操纵</td>
+<td style="text-align:left">物理篡改、故障注入、泄露端口</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>侧信道可观测性</strong></td>
+<td style="text-align:left">功耗、时序、电磁、总线或热信号暴露内部计算状态</td>
+<td style="text-align:left">侧信道攻击、非屏蔽互联泄露</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>来源与全生命周期信任</strong></td>
+<td style="text-align:left">元器件为翻新假冒、植入木马、违规处置或停止维护</td>
+<td style="text-align:left">假冒硬件、供应链风险</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：硬件威胁全景。将多样的硬件漏洞家族归类至四项部署决策，决定软件层防线在真实环境中是否依然有效。</em></p>
+<p>由于大规模集群往往大批量采购极少数型号的硬件，单一型号上的硬件缺陷一旦存在，便会在集群所有副本上形成高度相关的系统性风险。</p>
+<h3 id="硬件缺陷">硬件缺陷</h3>
+<p>在多租户云宿主机上，CPU 中的瞬态执行漏洞（如 <strong>Spectre 幽灵</strong>与 <strong>Meltdown 熔断</strong>）能在软件权限校验完全通过后，跨越进程边界窃取已解密的密钥、用户提示词或特征批次。Spectre 利用 CPU 为提升性能而执行的<strong>推测执行（Speculative Execution）</strong>，诱导受害者进程沿错误预测路径瞬态访问敏感内存；Meltdown 则利用受影响处理器在权限检查生效前瞬态返回数据的缺陷。尽管非法或误预测指令的结果最终会被丢弃，但其在 CPU 缓存等微架构状态中留下的痕迹却可被共置攻击者观测读取。此后陆续披露的 Foreshadow、ZombieLoad 与 RIDL 进一步暴露了其他微架构缓冲区的泄露通道。</p>
+<p>在异构 AI 集群中，宿主机 CPU 负责数据预加载、分词预处理并持有解密密钥，因此即使 GPU 本身未受影响，敏感状态仍可能在送入加速器前于 CPU 侧遭跨租户窃取。关闭超线程（SMT）或在上下文切换时冲刷微架构缓冲区等缓解措施会显著降低数据喂给路径的吞吐，必须实测重估对加速器利用率的影响。</p>
+<h3 id="物理攻击">物理攻击</h3>
+<p>当攻击者能物理接触边缘无人机、生物识别闸机或车载设备时，更换摄像头模组、探测内存总线或接入未锁死的调试接口即可绕过所有网络防火墙与 API 策略。无需改动一个模型权重，调换传感器或遮偏镜头便能篡改感知结果。在终端归用户所有的联邦学习场景（原书原型 C）中，协调服务器无法仅凭设备注册身份推断本地数据的物理真实性。在更底层，流片阶段植入的<strong>硬件木马（Hardware Trojan）</strong>可长期潜伏直至特定输入触发；而数据中心亦非绝对安全，具备机房接触权限的人员植入的硬件嗅探装置可持续截获管理凭证与数据流。因此，禁用量产调试口、签名固件、安全启动与防篡改封装必须融入系统级架构。</p>
+<h3 id="故障注入攻击">故障注入攻击</h3>
+<p><strong>故障注入（Fault Injection）</strong>是物理接触的主动进攻形态：攻击者不替换模型文件，而是通过在精确时刻施加电压毛刺、时钟毛刺、电磁脉冲或激光束，在计算运行瞬间诱发比特翻转、指令跳过或内存损坏。在机器学习中，单个底层指令故障即可演变为严重的语义决策灾难。</p>
+<p>Breier 等人（2018）的激光故障注入实验直观展示了这一威胁（如下图所示）：在微控制器执行 ReLU 激活函数的汇编代码中，当累加器为正时，指令先将正激活值写入输出，随后执行第 6 行的无条件跳转指令 <code>jmp end</code> 以跳过清零代码块。一束精准对准第 6 行的激光脉冲抑制了该跳转指令，导致控制流“跌落”进入第 7–10 行的清零逻辑，硬生生将正激活值覆盖为零、强制神经元失活，整个过程未改动任何存储权重。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/fault-injection-assembly.svg" alt="激光故障注入攻击汇编机理：精准定时脉冲跳过第 6 行无条件跳转指令，迫使正 ReLU 激活值跌入第 7–10 行清零逻辑，在不修改权重的前提下篡改控制流" loading="lazy" /><figcaption>激光故障注入攻击汇编机理：精准定时脉冲跳过第 6 行无条件跳转指令，迫使正 ReLU 激活值跌入第 7–10 行清零逻辑，在不修改权重的前提下篡改控制流</figcaption></figure>
+<p>故障注入常与侧信道侦察联合使用：先通过功耗/时序定位目标层，再精准打击。防御需结合防篡改封装、ECC 纠错内存、冗余计算核验与传感器一致性监控（如微小型无人机领域的 MAVFI 异常检测与恢复框架）。而在数据中心集群中，虽然鲜有激光袭击，但同样面临两种同构风险：一是大规模硅片天然存在的<strong>静默数据损坏（SDC）</strong>，二是共享 FPGA 等电气资源上的<strong>远程共租户电压跌落攻击</strong>（恶意租户瞬间拉高功耗制造电压毛刺诱发邻近租户时序故障）。需注意，面向随机故障设计的冗余校验在面对可同时瞄准主计算与校验路径的蓄意攻击者时，必须重新评估其安全覆盖率。</p>
+<h3 id="侧信道攻击">侧信道攻击</h3>
+<p>即便锁死所有网络端口与调试接口，芯片在前向传播期间产生的功耗波动、电磁辐射、声学信号或缓存时序变化，依然可能泄露密钥、层拓扑结构乃至用户输入。正如 AES 密码实现可能在不攻破数学算法的前提下通过物理实现泄露密钥一样，ReLU 分支判断、零值跳过优化与权重加载序列同样会在边缘加速器或微控制器上留下数据相关性物理痕迹。</p>
+<p>下图展示了一个最经典的密码比对功耗侧信道：设备逐字节校验 5 字节密码时，匹配字节期间功耗曲线保持平稳，而在首个错误字节处提前中止校验，导致功耗波形发生突变。突变发生的时间坐标直接暴露了前几个字节正确，从而将暴力破解空间从 $256^5$ 骤降为仅需 $5 \times 256$ 次尝试！在数据中心多租户环境下，侧信道甚至无需物理探针：研究人员曾利用共享 FPGA 上自身逻辑区域构建的片上功耗传感器，远程窃取了同一芯片上另一租户的加密密钥。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/power_analysis_of_an_encryption_device_with_a_partially_wrong_password.png" alt="密码校验功耗侧信道分析：正确字节期间功耗曲线一致，遇到首个错误字节中止校验时功耗轨迹发生突变，泄露正确前缀长度" loading="lazy" /><figcaption>密码校验功耗侧信道分析：正确字节期间功耗曲线一致，遇到首个错误字节中止校验时功耗轨迹发生突变，泄露正确前缀长度</figcaption></figure>
+<h4>基于学习的侧信道分析</h4>
+<p>机器学习反过来也极大地强化了攻击方的侧信道分析能力。Google 开源的 <strong>SCAAML（机器学习辅助侧信道攻击）</strong>框架展示了如何利用卷积神经网络（CNN）直接从含噪功耗轨迹中学习特征，自动预测 AES 首轮非线性字节替换表（S-box）的中间输出值（256 分类问题），结合已知明文字节跨多条轨迹累积概率，从而在 STM32F415 微控制器运行的未防护 TinyAES 实现上成功恢复完整 128 位密钥。在理论上，数据处理的汉明重量（二进制中 <code>1</code> 的个数，如 <code>1111</code> 为 4、<code>0101</code> 为 2、<code>0000</code> 为 0）会引起微弱的功耗幅值差异；CNN 省去了人工构造泄漏模型的繁琐步骤，在同型号大规模部署的集群中，一旦针对某一型号芯片训练出可迁移的攻击模型，便会形成跨整批设备的相关性风险。</p>
+<h3 id="泄露接口">泄露接口</h3>
+<p>与依赖非预期物理辐射的侧信道不同，<strong>泄露接口（Leaky Interfaces）</strong>通过系统原本提供的诊断、升级或管理通道暴露信息或接受未授权指令。典型案例包括未设防的消费级物联网设备、存在无线安全漏洞的植入式医疗起搏器，以及量产设备上遗留未关闭的 <strong>JTAG / SWD</strong> 硬件调试口（曾有智能灯泡经调试口直接暴露明文 Wi-Fi 凭证）。在数据中心机架中，最危险的特权维护通道是<strong>基板管理控制器（BMC）</strong>：它通过独立于宿主机操作系统的带外网络掌控电源、控制台与固件刷写。一旦 BMC 凭证或固件失陷，宿主机的所有安全策略瞬间形同虚设。因此，接口防护既是密码学问题，更是严谨的资产盘点工作——每个留存接口都必须论证其暴露面与鉴权边界。</p>
+<h3 id="供应链风险">供应链风险</h3>
+<p>供应链风险将来源信任核查延伸至每一颗芯片、内存条、网卡固件及开源依赖包的完整生命周期。如下图所示，从设计、晶圆制造、封装组装、分销物流到上线部署的每个环节，都存在翻新假冒元器件混入、固件篡改或硬件木马植入的可能。常规功能测试仅验证逻辑跑通，无法证明零件出身或排除休眠木马；而一旦硬件级破坏穿透各阶段门禁进入生产部署，不同于软件可远程热修复，硬件往往需要代价高昂的物理替换与整批停机复验。2018 年曾引发轩然大波（且遭涉事企业公开否认）的主板窃听芯片报道警示我们：工程实践必须将传闻与实证严格区分，通过跨阶段的采购溯源、X 光/显微抽检、固件签名验证、运行时监控与硬件信任根持续构建可信证据链。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/hw-supply-chain.svg" alt="硬件供应链攻击面：设计、制造、封装、分销与部署五个阶段各自面临特定篡改威胁（红箭）并需要独立保障门禁（绿门）；漏网风险沿虚线直达生产环境，往往只能通过物理替换根除" loading="lazy" /><figcaption>硬件供应链攻击面：设计、制造、封装、分销与部署五个阶段各自面临特定篡改威胁（红箭）并需要独立保障门禁（绿门）；漏网风险沿虚线直达生产环境，往往只能通过物理替换根除</figcaption></figure>
+<div class="callout"><p><strong>知识自检：硬件安全决策映射</strong></p>
+<p>在进入基于硬件锚定的防御架构前，请逐项核验：</p>
+<ul>
+<li><strong>处理器隔离</strong>：解释瞬态执行漏洞如何在软件访问控制通过后仍泄露共置租户的提示词或密钥。</li>
+<li><strong>物理接触</strong>：区分故障注入（主动改变计算）与侧信道攻击（被动观测信号）的本质差异。</li>
+<li><strong>泄露接口</strong>：指出训练节点或边缘设备中一个不受宿主机访问策略管控的维护或调试接口。</li>
+<li><strong>相关性风险</strong>：说明为何单个受污染芯片料号对集群的威胁模式截然不同于单台孤立设备失陷。</li>
+</ul>
+</div>
+<h2 id="全面防御架构">全面防御架构</h2>
+<p>当攻击者绕过 API 限流时，仍可能撞上鉴权校验、输出截断或隔离执行环境。纵深防御的价值取决于剩余防线是否真正保持<strong>独立有效性</strong>——若多项检查共用同一份失陷凭证或同一个被控运行时，便只是一层纸糊的屏障。</p>
+<p>如下图所示，全面防御架构按<strong>所保护的层级</strong>划分为四大自底向上的技术阶梯（Trust Stack）：</p>
+<ol>
+<li><strong>硬件安全层（Silicon Root of Trust）</strong>：TEE、安全启动、HSM 密钥托管与 PUF 设备身份；</li>
+<li><strong>平台安全层（Platform Security）</strong>：容器/虚拟机沙箱隔离、网络分段、IAM/mTLS 与 eBPF 运行时遥测；</li>
+<li><strong>模型安全层（Model Security）</strong>：对抗训练、输入校验、输出监控、水印与 API 限流截断；</li>
+<li><strong>数据隐私层（Data Privacy）</strong>：差分隐私、静态/传输加密、数据血缘溯源与安全聚合。</li>
+</ol>
+<p>需清晰理解层间依赖关系：底层失陷会破坏依赖其运行或读取其明文状态的上层控制（例如被攻陷的宿主机可窃取原始数据或篡改尚未执行的隐私机制），但<strong>不会溯及既往地摧毁一个已由正确机制发布的差分隐私制品所具备的发布级数学保证</strong>。同时，各层机制绝不可混为一谈：联邦学习改变数据存放位置但不约束梯度泄露，硬件隔离保护执行过程但不证明模型预测正确。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/defense-stack.svg" alt="分层防御技术栈：自底向上涵盖硅片硬件信任根、平台运行时隔离、模型与推理防护以及数据隐私治理四层架构，并标示信任依赖方向" loading="lazy" /><figcaption>分层防御技术栈：自底向上涵盖硅片硬件信任根、平台运行时隔离、模型与推理防护以及数据隐私治理四层架构，并标示信任依赖方向</figcaption></figure>
+<h3 id="硬件安全基础">硬件安全基础</h3>
+<p>之所以必须将防线锚定在硅片层，是因为一旦攻击者获得宿主机操作系统或云端 Hypervisor 的 root 权限，纯软件访问控制与磁盘加密根本无法保护驻留在 RAM 中的明文权重与密钥。硬件安全基座由四大互补原语构成，分别司职<strong>运行时隔离（TEE）</strong>、<strong>启动完整性（安全启动）</strong>、<strong>密钥托管（HSM）</strong>与<strong>硬件内生身份（PUF）</strong>。</p>
+<h4>可信执行环境（TEE）</h4>
+<p><strong>可信执行环境（Trusted Execution Environment, TEE）</strong>是在处理器内划出的硬件隔离区域，用于在不可信宿主机上为模型权重、密钥与敏感推理输入提供运行时机密性与完整性保护。它主要存在于两个尺度：</p>
+<ul>
+<li><strong>消费级端侧安全协处理器</strong>：如 ARM TrustZone（划分安全世界与普通世界）与 Apple <strong>Secure Enclave</strong>；</li>
+<li><strong>数据中心级机密计算</strong>：早期有隔离应用地址空间的 Intel SGX，现代大规模集群则广泛采用 <strong>AMD SEV-SNP</strong> 与 <strong>Intel TDX</strong> 等<strong>机密虚拟机（Confidential VM）</strong>，将硬件边界扩展至整个客户机操作系统，从而允许未经修改的 ML 服务栈直接运行（代价是可信计算基 TCB 更大）。</li>
+</ul>
+<p>远程证明将硬件边界与分布式信任决策连接起来：验证方核验新鲜度量证据后，将通信密钥绑定至该可信身份。以 Apple SoC 中的 Secure Enclave 为例（如下图所示），它拥有独立的专用处理器、真随机数发生器（TRNG）、公钥加速器（PKA）与 AES 引擎，应用处理器仅能通过硬件邮箱（Mailbox）与之交互；进出片外 DRAM 的飞地内存经由内存保护引擎（MPE）实施线速 AES-XTS 加密与防重放完整性校验，存储密钥直连内联 AES 引擎，确保即使应用处理器内核彻底失陷也无法触及根密钥或生物特征模板。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/enclave.svg" alt="Apple Secure Enclave 硬件隔离架构：独立安全处理器与密码引擎通过邮箱与应用处理器隔离，片外 DRAM 经内存保护引擎加密与防重放校验，存储密钥由内联 AES 引擎闭环托管" loading="lazy" /><figcaption>Apple Secure Enclave 硬件隔离架构：独立安全处理器与密码引擎通过邮箱与应用处理器隔离，片外 DRAM 经内存保护引擎加密与防重放校验，存储密钥由内联 AES 引擎闭环托管</figcaption></figure>
+<p>TEE 在 $C^3$ 三个维度均伴随成本：内存加密与世界切换带来计算延迟与能耗，隔离协议与 Common Criteria 等安全认证抬高开发成本，分布式作业的远程证明与密钥交换增加协调开销（可由中心验证方统一准入，无需全互联两两证明）。</p>
+<h4>受保护内存与开销预算</h4>
+<p>硬件安全必须像算力与显存一样精细核算<strong>边界穿越开销</strong>与<strong>受保护内存容量</strong>。安全世界切换按穿越次数计费而非天然按推理次数计费，取决于推理流水线跨越边界的频率与数据拷贝量；且 AES 加密本身不提供防篡改完整性认证，需额外核算认证模式开销。</p>
+<p>在内存预算上，受保护常驻内存容量直接决定模型能否免于昂贵的安全换页（Protected Paging）。以早期 Intel SGX 仅 <strong>128 MB</strong> 的飞地页缓存（EPC）为例：ResNet-18 的 FP32 权重约 46.8 MB（INT8 为 11.7 MB），而 ResNet-50 的 FP32 权重高达 <strong>102.2 MB</strong>（INT8 为 25.6 MB），尚未计入激活值与运行时缓冲区便已占满 EPC 容量的 <strong>79.9%</strong>（如下图所示）。对于参数规模达 <strong>350 GB（FP16）</strong>的集群参考大模型（原型 A），应用级飞地杯水车薪，这也正是集群级机密计算必须转向整机级机密虚拟机与机密 GPU 方案的根本原因。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/vol2_security_privacy_margin_001.svg" alt="早期飞地页缓存容量瓶颈：仅 ResNet-50 的 FP32 权重（102.2 MB）即占据 128 MB Intel SGX EPC 的近八成" loading="lazy" /><figcaption>早期飞地页缓存容量瓶颈：仅 ResNet-50 的 FP32 权重（102.2 MB）即占据 128 MB Intel SGX EPC 的近八成</figcaption></figure>
+<h4>安全启动</h4>
+<p><strong>安全启动（Secure Boot）</strong>从芯片中不可变的引导只读存储器（Boot ROM）出发，逐级验证引导加载程序、内核与基础操作系统的数字签名，任何一环校验失败即立即终止启动。需特别指出：通用的安全启动仅认证系统软件，<strong>并不会自动保护从磁盘延后加载的模型权重</strong>；机器学习系统必须将验证链延伸至第 3 阶段——由经认证的加载器核对已签名模型清单（Signed Manifest）及制品哈希摘要后方可启动推理（如下图所示）。同时，更新流程必须强制执行防降级与签名校验（如 Apple 仅允许安装仍在签名的固件版本）。在集群尺度，DICE（设备标识符组合引擎）将设备密钥与软件度量结合派生状态绑定身份，IEEE 802.1AR 定义硬件绑定身份认证，二者与远程证明协同完成节点准入。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/secure-boot.svg" alt="安全启动信任链时序：从不可变硬件信任根出发逐级验签引导程序与操作系统，并在第 3 阶段延伸至经认证的模型加载器对模型清单与权重摘要的校验" loading="lazy" /><figcaption>安全启动信任链时序：从不可变硬件信任根出发逐级验签引导程序与操作系统，并在第 3 阶段延伸至经认证的模型加载器对模型清单与权重摘要的校验</figcaption></figure>
+<h4>硬件安全模块（HSM）</h4>
+<p><strong>硬件安全模块（Hardware Security Module, HSM）</strong>是专为密钥生成、数字签名与加解密打造的物理防篡改设备（需符合 FIPS 140-2/3 等密码模块认证标准），确保根密钥永不暴露于宿主机内存。在机器学习流水线中，HSM 采用<strong>密钥封装（Key Wrapping）</strong>模式运作：根密钥加密密钥（KEK）永留 HSM 内部，用于封装/解封数据加密密钥（DEK）；HSM 同时托管模型发布签名密钥、训练数据清单签名密钥以及联邦设备证书颁发机构（CA）的根密钥，并在验证方通过 TEE 远程证明后，将模型解密密钥加密封装给该 TEE 的证明绑定公钥。工程规划中必须实测 HSM 的签名吞吐、解封延迟与网络访问瓶颈——在高并发集群恢复时，决定密钥分发速度上限的是 HSM 吞吐而非 GPU 算力。</p>
+<h4>物理不可克隆函数（PUF）</h4>
+<p>对于成本与功耗受限的大规模边缘与物联网集群（如原型 C 手机或边缘摄像头），在每台设备中安全烧录并持久化存储唯一密钥成本高昂。<strong>物理不可克隆函数（Physical Unclonable Function, PUF）</strong>巧妙利用半导体制造过程中无法人为控制也无法复制的纳米级微观工艺偏差（如掺杂浓度、氧化层厚度与线边缘粗糙度），使同一掩膜流出的两颗芯片对同一输入挑战 $C$ 产生独一无二的响应（$R_1 \neq R_2$），实现<strong>零静态密钥存储</strong>的按需密钥派生。</p>
+<p>如下图所示，常见 PUF 架构涵盖利用散射斑纹的<strong>光学 PUF</strong>（B）、利用两条对称延迟通路竞态先后的<strong>仲裁器 PUF</strong>（C），以及利用标准 6T SRAM 单元上电时阈值电压微差随机倒向 0 或 1 的<strong>SRAM 启动 PUF</strong>（D）。由于温度、电压与老化会导致响应漂移，生产级 PUF 需配套模糊提取器（Fuzzy Extractor）与 BCH 纠错码/辅助数据以稳定重构密钥，同时需防范针对线性结构 PUF 的机器学习建模预测攻击。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/puf.svg" alt="物理不可克隆函数（PUF）四类机理：A 硅片微观制造偏差与零存储特性；B 激光散射光学 PUF；C 延迟通路竞态仲裁器 PUF；D 双稳态反相器阈值失配 SRAM 启动 PUF" loading="lazy" /><figcaption>物理不可克隆函数（PUF）四类机理：A 硅片微观制造偏差与零存储特性；B 激光散射光学 PUF；C 延迟通路竞态仲裁器 PUF；D 双稳态反相器阈值失配 SRAM 启动 PUF</figcaption></figure>
+<h4>硬件安全原语对比</h4>
+<p>四大硬件原语各自镇守不同边界，互为补充而非彼此替代：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>硬件原语</strong></th>
+<th style="text-align:left"><strong>核心功能</strong></th>
+<th style="text-align:left"><strong>机器学习典型用途</strong></th>
+<th style="text-align:left"><strong>工程权衡与局限</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>可信执行环境（TEE）</strong></td>
+<td style="text-align:left">隔离运行时安全计算环境</td>
+<td style="text-align:left">敏感数据机密推理、端侧权重与输入保护</td>
+<td style="text-align:left">开发复杂度高、受保护内存受限、存在性能开销</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>安全启动（Secure Boot）</strong></td>
+<td style="text-align:left">验证启动链与固件真实性</td>
+<td style="text-align:left">认证引导与内核；配合验证加载器保护模型加载</td>
+<td style="text-align:left">密钥生命周期复杂、厂商绑定、增加启动耗时</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>硬件安全模块（HSM）</strong></td>
+<td style="text-align:left">防篡改密钥生成、托管与密码运算</td>
+<td style="text-align:left">模型制品签名、训练流水线密钥封装、固件验签</td>
+<td style="text-align:left">采购成本高（单台数万美元）、集成与 I/O 吞吐受限</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>物理不可克隆函数（PUF）</strong></td>
+<td style="text-align:left">硬件内生身份与无存储密钥派生</td>
+<td style="text-align:left">端侧模型静态绑定、设备认证、防伪造克隆</td>
+<td style="text-align:left">易受温压老化漂移及建模攻击；需纠错校准</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：四大硬件安全原语横向对比。</em></p>
+<h3 id="安全模型部署">安全模型部署</h3>
+<p>在锁定集群内训练出鲁棒模型，若导出为不安全的 <code>pickle</code> 文件、明文存放或暴露在无配额限制的 API 背后，前功尽弃。部署安全聚焦于三大实务：</p>
+<ol>
+<li><strong>制品安全封装</strong>：采用认证加密保护静态存储的模型，配合签名清单在加载前校验期望摘要（注意：代码或模型混淆仅抬高逆向门槛，绝不等同于密码学机密性），并确保量化、剪枝与蒸馏等优化流水线不破坏制品完整性与水印证据。</li>
+<li><strong>端点访问控制体系</strong>：结合 OAuth（委派授权）、双向 TLS（mTLS，证书级对等认证）、API Key 与基于角色的访问控制（RBAC）落实接口边界，但须牢记单个凭证不等于唯一现实主体，仍需防范多账号协同抓取。</li>
+<li><strong>机密与凭证治理</strong>：严禁硬编码密钥，仅靠环境变量亦无法防止日志与进程转储泄露；必须将动态机密拉取、最小权限作用域、定期轮转与日志脱敏协同设计。</li>
+</ol>
+<h3 id="运行时系统监控">运行时系统监控</h3>
+<p>即使模型二进制在启动时通过了密码学验签，在线运行期间依然会遭遇对抗提示词、分布漂移或内存权重篡改。运行时监控围绕“输入是否合法、输出是否安全、运行实体是否未被篡改”部署四环机制：</p>
+<h4>输入验证</h4>
+<p>在数据触达模型前实施从低层格式/数值范围校验到高层语义过滤（如人脸检测、语音活动检测、提示词内容策略过滤与图像色彩直方图分布偏移检测）的多级检查。但必须认清其根本局限：精心构造的对抗样本完全可以合法通过所有格式与语义契约，因此输入验证无法替代模型鲁棒性测试，且过滤分类器自身的误拒率与漏报率亦须纳入评估。</p>
+<h4>输出监控</h4>
+<p>持续观测置信度分布、预测熵、类别频率或生成文本/图像内容。在生成式文生图领域，<strong>Adversarial Nibbler</strong> 红队研究揭示了“隐式对抗提示词”的威力——表面完全良性的提示词绕过前置文本过滤器后，却在生成阶段诱发血腥暴力等违规图像（如下图所示），证明<strong>后置输出内容安全检测不可或缺</strong>。在文本生成领域，输出监控结合规则与 Llama Guard、ShieldGemma 等护栏模型拦截毒性、幻觉与越界输出，必要时触发改写、模板兜底或截断。评估输出监控的伤害上界时，必须把漏检率、响应延迟与兜底方案的副作用一并计入。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/adversarial_nibbler_example.png" alt="对抗提示词逃逸实例（Adversarial Nibbler）：表面良性的隐式提示词穿透前置过滤器，在文生图模型中生成违规画面（图中已做模糊处理），凸显后置输出监控的必要性" loading="lazy" /><figcaption>对抗提示词逃逸实例（Adversarial Nibbler）：表面良性的隐式提示词穿透前置过滤器，在文生图模型中生成违规画面（图中已做模糊处理），凸显后置输出监控的必要性</figcaption></figure>
+<h4>完整性检查</h4>
+<p>将模型文件、依赖包与执行环境与已批准基线比对。加载前计算模型文件的 SHA-256 哈希并与签名发布清单核验；在多租户云环境中，容器因共享宿主机内核而轻量敏捷但暴露内核攻击面，虚拟机则以更高资源代价隔离客户机内核。在合规医疗 ML 场景（如遵循 HIPAA 安全规则的加密与风险导向审计要求）中，完整性通常围绕三道门禁展开：模型哈希校验、经认证的依赖摘要核验（仅锁定版本号不足以证明包内容未被投毒）以及平台远程证明。高保障系统甚至引入运行时内存扫描。更为关键的是，完整性必须贯通<strong>全链条发布记录（Release Record）</strong>：将训练数据快照、依赖锁文件、预处理代码、注册表晋升主体、容器镜像与部署证明绑定为一体，使来源界定信任原则真正落地。</p>
+<h4>响应与回滚</h4>
+<p>检测到输入畸变、输出置信度骤降或签名校验失败时，应急流程须遵循严格次序：<strong>第一，先保全证据再变更状态</strong>——若自动化回滚直接覆盖可疑容器与制品，将彻底销毁取证现场；<strong>第二，隔离优于金丝雀</strong>——金丝雀发布用于低流量评估候选版本，绝不能替代对已知受陷实例的彻底摘流与网络/凭证隔离；<strong>第三，核验兼容再回滚</strong>——回滚至历史经认证版本前，须确认其与当前数据链路兼容且不含相同漏洞。同时可借助限流封禁恶意 IP 保持对正常客户的服务连续性。事后取证需在严格脱敏与访问管控下汇总输入日志、权重增量、提示词、检索上下文与护栏日志，修复失陷的根本边界（吊销泄露凭证、修复加载器或清洗语料重训），并在复盘报告中固化三项记录：哪道边界失陷、哪些凭证与制品被吊销重建，以及哪些新攻击用例已被纳入持续评估集。</p>
+<h3 id="安全模型设计">安全模型设计</h3>
+<p>将防线前移至模型设计阶段，可在部署前削减运行时风险：</p>
+<ul>
+<li><strong>置信度校准与拒识（Abstention）</strong>：使模型在不确定时主动弃权交由人工或安全兜底处理（但须防对抗输入诱发高置信度误判）；</li>
+<li><strong>模型水印（Model Watermarking）</strong>：在权重参数或秘密触发样本响应中嵌入可验证所有权签名，用于在模型遭窃后提供归因证据，其核心工程挑战在于抵御攻击者通过微调、剪枝与蒸馏剥离水印；</li>
+<li><strong>模型压缩的客观边界</strong>：更小、更紧凑的模型虽能缩减受保护工作集、降低 TEE 隔离开销，却<strong>并不自带抗提取、抗记忆化或抗侧信道能力</strong>——简单模型往往反而更容易通过黑盒查询拟合。</li>
+</ul>
+<h3 id="隐私保护数据技术">隐私保护数据技术</h3>
+<p>攀升至防御栈顶层，数据隐私技术迫使架构师明确决策：谁有权观测原始记录、单份更新与最终发布？不同技术排除了不同的观察者，绝非可以随意互换的银弹。</p>
+<h4>联邦学习</h4>
+<p><strong>联邦学习（Federated Learning）</strong>回应的是<strong>数据驻留边界</strong>要求——当法规或协议禁止集中采集原始数据时，将原始记录留在终端设备本地，仅向中心服务器上传模型更新。但数据本地化绝不等同于隐私保护：客户端上传的梯度依然可能泄露本地训练样本信息。</p>
+<h4>梯度泄露与隐私保护计算</h4>
+<p><strong>梯度反演攻击</strong>（如“深度梯度泄露” DLG）表明，在特定批大小与模型条件下，仅凭暴露的梯度即可高保真重构原始训练图像或文本。应对此边界的协议是<strong>安全聚合（Secure Aggregation）</strong>：参与客户端两两协商随机掩码并叠加至各自更新中，所有成对掩码在服务器求和时精确抵消，使协调者只能看到聚合总和而无法窥探任何单份更新。该保证依赖严格前提——已认证准入、至少两名非合谋诚实客户端，以及能够妥善处理客户端中途掉线（Dropout）导致掩码残缺的容错机制；而且聚合总和本身仍可能泄露成员信息，故仍需与差分隐私配合。</p>
+<p>此处必须厘清<strong>中心化差分隐私（Central DP）</strong>与<strong>本地化差分隐私（Local DP）</strong>的信任边界：中心化 DP 信任聚合器在加噪前可见原始数据或更新；本地化 DP 要求每个客户端在上传前先自行加噪，彻底无需信任服务器，但往往付出大得多的效用代价。若在服务器看到精确聚合后再加噪，该噪声仅保护面向外部听众的发布结果，而<strong>无法防范不可信的协调服务器本身</strong>。需注意，梯度压缩虽节省带宽，却不提供任何形式化隐私界限。</p>
+<div class="callout"><p><strong>原型 C（联邦 MobileNet）灯塔案例：Google Gboard 联邦学习</strong></p>
+<p>Google Gboard 手机输入法（端侧下一词预测与自动补全）是边缘联邦学习的标杆生产系统。其工程范式清晰剥离了三份独立契约：<strong>联邦学习</strong>保证原始打字记录留在手机本地；<strong>安全聚合</strong>在协议假设下向服务器隐藏单设备更新；<strong>经过会计核算的差分隐私</strong>则约束最终发布的全局模型可能泄露的信息上限。任何生产部署声明都必须明确指出实际训练跑通了其中哪几份契约，绝不可混为一谈。</p>
+</div>
+<p>除了数据驻留与聚合隐匿，密码学计算技术还守护第三道边界——<strong>计算过程中的输入与中间态机密性</strong>：</p>
+<ul>
+<li><strong>同态加密（Homomorphic Encryption, HE）</strong>：允许在不可信服务器上直接对密文执行计算，解密后与明文运算结果一致：</li>
+</ul>
+<p>\[
+c \leftarrow \operatorname{Enc}(pk, m), \qquad \operatorname{Dec}\!\left(sk, \operatorname{Eval}(pk, f, c)\right) = f(m)
+\]</p>
+<p>HE 依赖密文打包（Packing）、槽位旋转与非线性激活多项式近似，其机密性不保证服务器诚实执行了预期函数，且计算代价极其惊人（见下方专栏与示意图）。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/vol2_security_privacy_margin_002.svg" alt="不同保护级别推理延迟示意：在假定开销模型下，传输加密 AES 几乎无感，而全同态加密（FHE）将延迟推高四个数量级" loading="lazy" /><figcaption>不同保护级别推理延迟示意：在假定开销模型下，传输加密 AES 几乎无感，而全同态加密（FHE）将延迟推高四个数量级</figcaption></figure>
+<div class="callout"><p><strong>工程计算专栏：可信计算的延迟代价</strong></p>
+<p><strong>问题</strong>：某健康监测模型对比三种保护级别是否满足应用延迟预算（以下倍率为示意性场景输入）：</p>
+<ol>
+<li><strong>明文推理</strong>：<strong>20 ms</strong>；</li>
+<li><strong>静态与传输加密（AES-256）</strong>：$20\ \text{ms} + 0.5\ \text{ms} = \mathbf{20.5\ \text{ms}}$（开销几乎可忽略）；</li>
+<li><strong>密文计算（全同态加密 FHE）</strong>：$20\ \text{ms} \times 10{,}000\times = \mathbf{200\ \text{秒}}$。</li>
+</ol>
+<p><strong>系统洞察</strong>：密文直接计算的代价远高于围绕明文执行部署的传输加密。FHE 是否可行完全取决于业务的延迟预算与实测加密电路深度；硬件隔离（TEE）则提供了另一条折中路线——在芯片信任边界内执行高速明文计算，以换取显式的硬件信任假设。</p>
+</div>
+<ul>
+<li><strong>安全多方计算（SMPC）</strong>：通过秘密分享将输入拆分为多份无意义的随机份额分派至多个参与方协同计算，适用于医院、银行等跨机构联合建模，其主要瓶颈在于高昂的多轮网络通信与合谋假设。</li>
+</ul>
+<h4>去标识化与 $k$-匿名性</h4>
+<p>直接删除姓名、账号等显式标识符是最古老却最脆弱的手段。保留下来的字段往往充当<strong>准标识符（Quasi-identifiers）</strong>，极易与外部辅助数据关联实现重识别——著名的 <strong>Netflix Prize 匿名数据集破解事件</strong>中，研究者仅凭 8 部电影评分与大致日期就唯一锁定了 99% 的用户记录，并借助公开 IMDb 评分还原了真实身份。</p>
+<p><strong>$k$-匿名性（$k$-Anonymity）</strong>要求发布表中每组准标识符组合至少出现 $k_{\text{anon}}$ 次，确保无人能被缩小至不足 $k_{\text{anon}}$ 个候选人之内。但该属性仅约束发布表的静态形态，无法抵御同质敏感属性泄露（组内所有人都患同一疾病）或外部背景知识攻击，更无法约束基于该表训练出的模型输出会泄露什么。</p>
+<h4>合成数据生成</h4>
+<p><strong>合成数据生成</strong>利用在真实敏感数据 $\mathcal{S}_{\text{real}}$ 上训练的生成模型 $G_{\theta}$（GAN、VAE 或扩散模型）采样生成人工数据集 $\mathcal{S}_{\text{synthetic}} = \{G_{\theta}(\mathbf{z}_1), \ldots, G_{\theta}(\mathbf{z}_m)\}$ 供下游共享。流程分为分布学习、隐变量采样与保真度/记忆化实证检验三步。然而，生成模型既可能遭遇<strong>模式坍缩（Mode Collapse）</strong>丢失罕见样本分布，也可能直接记忆原始训练记录。因此，<strong>合成数据本身不构成形式化隐私保证</strong>——若医院欲共享基于 1 万份病历生成的合成数据，必须在生成器训练中引入经严格会计核算的差分隐私机制，并单独验证罕见病子群的临床效用。</p>
+<p>至此，数据本地化、掩码隐藏、密文计算与合成替代均无法单独限制已发布模型的授权输出泄露。要彻底闭合这一缺口，必须引入面向发布分布本身的数学承诺——<strong>差分隐私</strong>。</p>
+<h2 id="差分隐私">差分隐私</h2>
+<p>设想攻击者使用某位已知患者的精确特征查询一个医疗诊断模型，并将返回结果与“未包含该患者训练出的模型”进行对比。由于攻击者是合法调用方且仅接触已发布模型，加密与访问控制全无用武之地。单次预测差异本身并不等同于隐私违规；真正的核心问题是：<strong>模型发布结果的概率分布，在多大程度上允许攻击者区分“包含该患者”与“不含该患者”两个相邻数据集？</strong></p>
+<p><strong>信息泄露不变量（Information Leakage Invariant）</strong>指出：任何可观测输出都可能携带关于受保护训练记录的信息，因此任何隐私宣称都必须明确受保护单元与攻击者的观测能力。差分隐私通过限制随机化机制在相邻数据集上的输出分布偏移，直接回应了这一不变量。在固定机制下，收紧隐私界限必然要求更大噪声或更少数据依赖发布，首先表现为模型效用下降；若通过扩充数据或延长训练步数来挽回精度，又会推高集群定律中的 $T_{\text{compute}}$（且 DP-SGD 的逐样本梯度裁剪本身就会削弱 GPU 批并行效率）。因此，差分隐私绝非合规表单上的一枚勾选项，而是直接牵动精度与算力的核心架构决策。</p>
+<div class="callout"><p><strong>定义：差分隐私（Differential Privacy）</strong></p>
+<p><strong>差分隐私</strong>是一种数学保证，它严格约束随机化算法 $\mathcal{M}$ 在一份受保护贡献发生变化时其输出概率分布的变动上限。相邻关系（Neighboring Relation）定义了受保护单元及允许的变更。近似差分隐私允许乘性界限与加性松弛项，形式化为 $(\epsilon, \delta)$-DP：对于任意相邻数据集 $X, X'$ 及任意可测输出集合 $\mathcal{S}$，均满足</p>
+<p>\[
+\Pr[\mathcal{M}(X) \in \mathcal{S}] \leq e^{\epsilon} \Pr[\mathcal{M}(X') \in \mathcal{S}] + \delta
+\]</p>
+<ol>
+<li><strong>工程意义</strong>：隐私预算 $\epsilon$ 将算法性质转化为可分配、可组合、可耗尽的工程货币。生产实践（如 Apple 本地差分隐私遥测）与基准研究（DP-SGD）均表明，预算取值高度依赖具体场景；收紧 $\epsilon$ 会抬高噪声底噪并导致显著精度衰减（如 CIFAR-10 从零训练即使在 $\epsilon=8$ 时仍损失十余个百分点）。</li>
+<li><strong>概念区分</strong>：不同于依赖移除字段却易遭关联破解的去标识化，也不同于依赖攻击者假设的统计披露控制，差分隐私是<strong>算法的属性</strong>而非数据的属性，其保证对拥有任意辅助信息的无限算力攻击者同样成立。</li>
+<li><strong>常见误区</strong>：误以为同一 $\epsilon$ 标签可无限次复用。顺序组合 $k$ 个各消耗 $\epsilon_0$ 的差分隐私机制，基础组合总损耗高达 $k\epsilon_0$（专用会计可给更紧上界）。系统必须维护累计隐私账本，预算耗尽即停训或重构发布。轮换加密密钥不会重置隐私损耗；而反复查询一个已固定发布的 DP 模型属于后处理，不消耗额外训练隐私预算。</li>
+</ol>
+</div>
+<p>当 $\delta = 0$ 时，上述不等式退化为<strong>纯 $\epsilon$-差分隐私</strong>：</p>
+<p>\[
+\Pr[\mathcal{M}(X) \in \mathcal{S}] \leq e^{\epsilon} \Pr[\mathcal{M}(X') \in \mathcal{S}]
+\]</p>
+<p>随机机制 $\mathcal{M}$ 在相邻数据集 $X$ 与 $X'$ 上生成的两条输出概率密度曲线相互重叠但并不重合：纯 $\epsilon$-DP 保证任意事件 $\mathcal{S}$ 的概率比（对连续分布即曲线下面积之比）受控于 $e^{\epsilon}$。需强调，并不存在普适的“强隐私”或“可接受” $\epsilon$ 常数，其实际含义取决于相邻关系（单条记录还是单个用户的全部记录）、松弛项 $\delta$、组合次数以及推断后果的严重程度。</p>
+<h3 id="数学基础与隐私参数">数学基础与隐私参数</h3>
+<p>脱离相邻关系、组合步数与 $\delta$ 松弛项而孤立标榜一个 $\epsilon$ 数值毫无意义。本节建立机制校准与跨步组合的完整数学工具。</p>
+<h4>$(\epsilon, \delta)$-差分隐私形式化定义</h4>
+<p>在深度学习中广泛使用的近似 $(\epsilon, \delta)$-DP 满足：</p>
+<p>\[
+\Pr[\mathcal{M}(X) \in \mathcal{S}] \leq e^{\epsilon} \Pr[\mathcal{M}(X') \in \mathcal{S}] + \delta
+\]</p>
+<p>工程实践中需精准理解 $\delta$：它是事件概率不等式中的<strong>加性松弛项</strong>，一般不应笼统误读为“发生灾难性数据泄露的概率”。通常选取 $\delta \ll 1/D$（$D$ 为数据集规模），例如对 100 万条记录选取 $\delta = 10^{-12}$ 或 $\delta = 10^{-5}$ 级以下，越小越紧但伴随更高噪声代价。</p>
+<h4>实现差分隐私的噪声机制</h4>
+<p><strong>1. 拉普拉斯机制（Laplace Mechanism，实现纯 $\epsilon$-DP）</strong></p>
+<p>设查询函数 $f$ 的全局 $\ell_1$ 敏感度为 $\Delta f = \max_{X \sim X'} |f(X) - f(X')|$（即改变一条受保护记录引起的最大输出变化）。拉普拉斯机制向输出注入尺度为 $b = \Delta f / \epsilon$ 的零均值拉普拉斯噪声：</p>
+<p>\[
+\tilde{f}(X) = f(X) + \operatorname{Lap}\!\left(\frac{\Delta f}{\epsilon}\right), \qquad p(x) = \frac{\epsilon}{2\Delta f}\exp\!\left(-\frac{\epsilon |x|}{\Delta f}\right)
+\]</p>
+<p><strong>证明</strong>：令 $f(X) = v$、$f(X') = v'$，由敏感度定义有 $|v - v'| \leq \Delta f$。对任意输出 $o$，密度比为：</p>
+<p>\[
+\frac{p(o \mid X)}{p(o \mid X')} = \frac{\exp(-\epsilon |o - v| / \Delta f)}{\exp(-\epsilon |o - v'| / \Delta f)} = \exp\!\left(\frac{\epsilon(|o - v'| - |o - v|)}{\Delta f}\right)
+\]</p>
+<p>由三角不等式 $|o - v'| - |o - v| \leq |v - v'| \leq \Delta f$，立得：</p>
+<p>\[
+\frac{p(o \mid X)}{p(o \mid X')} \leq \exp\!\left(\frac{\epsilon \cdot \Delta f}{\Delta f}\right) = e^{\epsilon}
+\]</p>
+<p>证毕。可见噪声尺度必须精准匹配全局敏感度；将 $\epsilon$ 从 $1.0$ 收紧至 $0.1$，噪声尺度直接放大 $10\times$。</p>
+<div class="callout"><p><strong>工程计算专栏：差分隐私的噪声代价与群体规模稀释效应</strong></p>
+<p><strong>问题</strong>：计算 1,000 名员工的平均薪资并保证 $\epsilon = 1$。已知薪资区间为 $[0, 200{,}000]$ 美元，员工名册固定公开，相邻数据集仅替换其中一名员工的薪资。需注入多大噪声？</p>
+<p><strong>推导</strong>：</p>
+<ol>
+<li><strong>求敏感度 $\Delta f$</strong>：单人薪资变动对总和的最大影响为 <strong>200,000 美元</strong>；</li>
+<li><strong>拉普拉斯尺度 $b$</strong>：$b = \Delta f / \epsilon = 200{,}000 / 1 = \mathbf{200{,}000\ \text{美元}}$；</li>
+<li><strong>对均值的影响</strong>：对总和仅注入一次噪声后再除以公开人数 1,000，均值的期望绝对误差降至 $200{,}000 / 1{,}000 = \mathbf{200\ \text{美元}}$。</li>
+</ol>
+<p><strong>系统洞察</strong>：若样本量缩小至 $D = 100$，均值期望绝对误差将暴涨至 <strong>2,000 美元</strong>！掩盖单人贡献所需的噪声由敏感度固定，而信号随人数线性增长，因此<strong>小群体/罕见子群承受的相对效用损失最大</strong>，大数据集则通过 $1/D$ 因子大幅稀释噪声。需注意，若“是否参保/在册”本身即属隐私（增删相邻 Add/Remove），则分母人数本身也依赖数据，不能直接作为无损后处理相除。</p>
+</div>
+<p><strong>2. 高斯机制（Gaussian Mechanism，实现近似 $(\epsilon, \delta)$-DP）</strong></p>
+<p>在深度神经网络训练中，逐样本梯度裁剪天然在 $\ell_2$ 空间界定敏感度 $\Delta_2 f$，故广泛采用高斯机制：</p>
+<p>\[
+\tilde{f}(X) = f(X) + \mathcal{N}\!\left(\mathbf{0}, \sigma_{\text{mech}}^2 \mathbf{I}\right)
+\]</p>
+<p>为何高斯机制必须引入松弛项 $\delta$？考察在输出 $\mathbf{y}$ 处的<strong>隐私损失随机变量（Privacy Loss Random Variable）</strong>：</p>
+<p>\[
+\mathcal{L}_{\text{priv}}(\mathbf{y}) = \ln\frac{p(\mathbf{y} \mid X)}{p(\mathbf{y} \mid X')} = \frac{\|\mathbf{y} - f(X')\|_2^2 - \|\mathbf{y} - f(X)\|_2^2}{2\sigma_{\text{mech}}^2}
+\]</p>
+<p>将 $\mathbf{y} = f(X) + \mathbf{z}$（$\mathbf{z} \sim \mathcal{N}(\mathbf{0}, \sigma_{\text{mech}}^2 \mathbf{I})$）代入展开，二次项 $\|\mathbf{z}\|_2^2$ 抵消，余下常数偏移加一项关于 $\mathbf{z}$ 的线性内积。与拉普拉斯分布的三角不等式常数封顶不同，高斯噪声的线性投影在尾部无界增长，服从均值 $\frac{\Delta_2 f^2}{2\sigma_{\text{mech}}^2}$、方差 $\frac{\Delta_2 f^2}{\sigma_{\text{mech}}^2}$ 的正态分布。利用 $\delta$ 界定尾部事件 $\Pr[\mathcal{L}_{\text{priv}} > \epsilon]$，在 $0 < \epsilon < 1$ 区间内可得经典的单次发布充分校准公式：</p>
+<p>\[
+\sigma_{\text{mech}} \geq \frac{\Delta_2 f}{\epsilon}\sqrt{2\ln\!\left(\frac{1.25}{\delta}\right)}
+\]</p>
+<div class="callout"><p><strong>工程计算专栏：单次高斯机制校准</strong></p>
+<p><strong>问题</strong>：给定 $\ell_2$ 敏感度 $\Delta_2 f = 1$、目标 $\epsilon = 0.5$、$\delta = 10^{-5}$，求单次向量查询所需的高斯噪声标准差 $\sigma_{\text{mech}}$。</p>
+<p><strong>计算</strong>：代入上述充分界公式 $\sigma_{\text{mech}} \geq \frac{1}{0.5}\sqrt{2\ln(1.25 \times 10^5)} \approx \mathbf{9.7}$。</p>
+<p><strong>系统洞察</strong>：此公式仅适用于单次发布。DP-SGD 在整个训练周期中重复执行数千次带子采样的高斯发布，绝不可将最终目标 $\epsilon$ 直接代入单次公式倒推噪声倍率，而必须借助下文的子采样组合会计精确核算。</p>
+</div>
+<h3 id="隐私预算组合">隐私预算组合</h3>
+<p>在同一患者队列上连续发布 10 个各自满足 $\epsilon = 1$ 的模型，并不维持 $\epsilon = 1$ 的保护——在基础组合下，累计界限直接叠加至 <strong>$\epsilon = 10$</strong>（如下图所示）。针对多次数据依赖发布，隐私会计提供三代组合工具：<strong>简单组合</strong>（直接线性相加 $\sum \epsilon_i$ 与 $\sum \delta_i$）、<strong>高级组合</strong>（在适当参数区间引入 $\sqrt{k}$ 项但额外消耗 $\delta$），以及面向迭代训练的<strong>矩会计</strong>与 <strong>Rényi 差分隐私（RDP）</strong>。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/vol2_security_privacy_margin_003.svg" alt="隐私预算组合效应：连续 10 次各自 ε=1 的发布在基础组合下累积至总预算 ε=10" loading="lazy" /><figcaption>隐私预算组合效应：连续 10 次各自 ε=1 的发布在基础组合下累积至总预算 ε=10</figcaption></figure>
+<h4>隐私损失随机变量与矩会计（Moments Accountant）</h4>
+<p>定义相邻数据集 $X, X'$ 在输出 $o$ 处的隐私损失随机变量为对数似然比：</p>
+<p>\[
+\mathcal{L}_{\text{priv},(X,X')}^{(o)} = \ln\frac{\Pr[\mathcal{M}(X) = o]}{\Pr[\mathcal{M}(X') = o]}
+\]</p>
+<p>Abadi 等人（2016）为 DP-SGD 提出的<strong>矩会计</strong>不再在每一步草率截断尾部，而是先追踪隐私损失的 $\lambda_{\text{mom}}$ 阶对数矩生成函数：</p>
+<p>\[
+\alpha_{\mathcal{M}}(\lambda_{\text{mom}}) = \max_{X, X'} \ln \mathbb{E}_{o \sim \mathcal{M}(X)}\!\left[\left(\frac{\Pr[\mathcal{M}(X) = o]}{\Pr[\mathcal{M}(X') = o]}\right)^{\lambda_{\text{mom}}}\right]
+\]</p>
+<p>由于独立步骤的总隐私损失等于各步之和，其指数矩可分解为各步之积，从而<strong>对数矩在 $k$ 步间精确线性累加</strong>为 $k \cdot \alpha_{\mathcal{M}}(\lambda_{\text{mom}})$。直到训练全部结束后，才统一应用一次马尔可夫不等式转换为极紧的 $(\epsilon, \delta)$ 上界：</p>
+<p>\[
+\epsilon(\delta) = \min_{\lambda_{\text{mom}} > 0} \left[\frac{k \cdot \alpha_{\mathcal{M}}(\lambda_{\text{mom}}) + \ln(1/\delta)}{\lambda_{\text{mom}}}\right]
+\]</p>
+<p>同时，DP-SGD 以概率 $q$ 对训练样本进行随机子采样（隐私放大效应），进一步大幅压低单步 $\alpha_{\mathcal{M}}$。Abadi 等人报告：在 $q = 0.01, \sigma = 4, \delta = 10^{-5}$ 下，矩会计在 100 个 Epoch 后仅给出 <strong>$\epsilon = 1.26$</strong>（400 Epoch 后为 <strong>$\epsilon = 2.55$</strong>），而传统高级组合界则宽松到 <strong>9.34</strong> 与 <strong>24.22</strong>！</p>
+<h4>Rényi 差分隐私（RDP）与组合</h4>
+<p>Mironov（2017）提出的 <strong>Rényi 差分隐私（RDP）</strong>基于 $\alpha_{\text{R}}$ 阶（$\alpha_{\text{R}} > 1$）Rényi 散度给出了更为简洁的组合框架：</p>
+<p>\[
+\mathcal{D}_{\alpha_{\text{R}}}\!\left(\mathcal{M}(X) \lVert \mathcal{M}(X')\right) = \frac{1}{\alpha_{\text{R}} - 1}\ln \mathbb{E}_{o \sim \mathcal{M}(X')}\!\left[\left(\frac{\Pr[\mathcal{M}(X) = o]}{\Pr[\mathcal{M}(X') = o]}\right)^{\alpha_{\text{R}}}\right] \leq \epsilon_{\text{R}}
+\]</p>
+<p>RDP 具备纯粹的线性组合律：若各步满足 $(\alpha_{\text{R}}, \epsilon_{\text{R},i})\text{-RDP}$，则组合满足 $(\alpha_{\text{R}}, \sum_i \epsilon_{\text{R},i})\text{-RDP}$。对于单位敏感度的无采样高斯机制，其 RDP 闭式解为：</p>
+<p>\[
+\epsilon_{\text{R}}(\alpha_{\text{R}}) = \frac{\alpha_{\text{R}}}{2\sigma_{\text{mech}}^2}
+\]</p>
+<p>最终可通过优化阶数 $\alpha_{\text{R}}$ 转换为 $(\epsilon, \delta)$-DP 上界：</p>
+<p>\[
+\epsilon = \epsilon_{\text{R}} + \frac{\ln(1/\delta)}{\alpha_{\text{R}} - 1}
+\]</p>
+<p>需高度警惕工程误用：子采样情形下的 $q^2 \alpha_{\text{R}} / (2\sigma_{\text{mech}}^2)$ 仅是极受限区间的一阶近似，<strong>绝不可直接用于认证真实 DP-SGD 训练</strong>。生产环境必须调用经过充分测试的数值会计库（如 Google DP Accounting、TensorFlow Privacy 或 Opacus），并在模型发布记录中锁定会计库版本、采样协议、相邻关系与所评估的 Rényi 阶数集合。</p>
+<h4>图像分类中的 DP-SGD 会计输入参数</h4>
+<p>以 50,000 张 CIFAR-10 图像训练 CNN、目标 $(\epsilon, \delta) = (3, 10^{-5})$ 为例。DP-SGD 将样本随机编组为<strong>批次组（Lots）</strong>，单步采用如下会计输入配置：</p>
+<ul>
+<li>泊松（Poisson）子采样，期望 Lot 大小 $B = 4{,}000$（单样本入选概率 $q = B/D = 0.08$）；</li>
+<li>逐样本梯度 $\ell_2$ 裁剪范数上限 $C = 1$；</li>
+<li>噪声倍率 $\sigma = 1.3$（噪声标准差与裁剪范数之比）；</li>
+<li>训练轮数 $N_{\text{epochs}} = 60$（总步数 $k = N_{\text{epochs}} \cdot D / B = 750$ 步）。</li>
+</ul>
+<p>将上述参数送入泊松采样增删相邻关系的数值会计核算 750 步后，若测得 $\epsilon$ 超出目标 3，运维人员需调高噪声倍率 $\sigma$、缩减训练轮数（如降至 25 轮）或降低期望 Lot 大小（如降至 $B = 2{,}000$ 对应 $q = 0.04$），然后重新核算。另需警醒保护单元边界：逐样本裁剪仅提供<strong>记录级</strong>隐私；若同一名用户贡献了多条评论或病历，必须界定单用户的总贡献并在<strong>用户级相邻关系</strong>下重新核算。标准 DP-SGD 单步执行契约如下：</p>
+<pre><code class="hljs language-text">1. 根据采样设计固定公开的期望 Lot 归一化常数 B
+2. 事前查询隐私会计，确认执行下一步不会超出剩余总预算
+3. 以概率 q 对每条记录独立执行泊松采样
+4. 计算每条入选样本的梯度，并各自裁剪至 L2 范数上限 C
+5. 对裁剪后的梯度求和（若采样 Lot 为空则取零向量）
+6. 注入各向同性高斯噪声 N(0, sigma^2 * C^2 * I)，再除以固定常数 B
+7. 使用加噪归一化后的梯度执行一次优化器步进
+8. 在匹配的隐私会计中登记该步消耗
+9. 在任何即将突破发布预算的步骤之前立即停止训练
+10. 将依赖私有数据的超参筛选计入总账；重新调参无法抹除先前消耗
+</code></pre>
+<h3 id="量化隐私-效用权衡">量化隐私-效用权衡</h3>
+<p>跨基准实测表明，差分隐私的精度代价随任务难度、模型容量与预训练边界剧烈变化（所有结果均在 $\delta = 10^{-5}$ 附近、经矩会计或 RDP 核算）：</p>
+<ul>
+<li><strong>MNIST 简单任务</strong>：Abadi 等人（2016）的单隐藏层 MLP 非隐私基线为 <strong>98.3%</strong>，在 $\epsilon \geq 2$ 的个位数预算下精度损失始终不超过 <strong>3.3 个百分点</strong>；Bu 等人（2020）的两层 CNN 则从 $\epsilon = 1.19$ 时的 <strong>95%</strong> 升至 $\epsilon = 32.4$ 时的 <strong>98%</strong>。</li>
+<li><strong>CIFAR-10 从零训练 vs. 公开预训练</strong>：Abadi 等人将卷积层在公开 CIFAR-100 上预训练后微调的两层 CNN（匹配非隐私基线约 <strong>80%</strong>），在 $\epsilon = 2, 4, 8$ 下分别达到 <strong>67%、70%、73%</strong>（$\epsilon=8$ 差距约 7 个百分点）；而 De 等人（2022）在<strong>无任何外部数据、从零训练</strong>的 WideResNet 上（辅以组归一化、大批量与增强多重性），WRN-16-4 与 WRN-40-4 在 $\epsilon = 8$ 时分别达到 <strong>79.5%</strong> 与 <strong>81.4%</strong>，较各自匹配的非隐私基线（<strong>95.0%–95.5%</strong>）骤降 <strong>14–15 个百分点</strong>。</li>
+<li><strong>公开大规模预训练的决定性作用</strong>：一旦允许 De 等人在公开下采样 ImageNet 上预训练 WRN-28-10 再用 DP 微调 CIFAR-10，测试精度在 $\epsilon = 1, 2, 8$ 下飙升至 <strong>94.7%、95.4%、96.7%</strong>；在 JFT-4B 上预训练的 NFNet-F3 在 $(8, 8 \times 10^{-7})$-DP 下更达到 <strong>86.7%</strong> 的 ImageNet Top-1 精度。</li>
+</ul>
+<p>由此得出一条铁律：<strong>脱离架构、公开预训练边界、相邻关系与会计工具，单独比较 $\epsilon$ 与精度毫无意义</strong>。任何上线决策都必须在真实模型与目标数据上绘制专属的 $\epsilon$-效用扫描曲线。</p>
+<h3 id="差分隐私部署权衡决策框架">差分隐私部署权衡决策框架</h3>
+<p>在未核验罕见子群精度或 8 卡训练算力预算前就拍板承诺 $\epsilon = 1$，极易导致临床分类器因精度不可用或算力超支而流产。合规与工程落地应依次审视五大准则：</p>
+<ol>
+<li><strong>法规与合约要求</strong>：GDPR“设计即保护数据”与 HIPAA 技术保障均未点名强制 DP，但当审计要求可证明的统计泄露上界时，DP 可作为关键合规证据（不替代 HIPAA 规定的基础访问控制与传输加密）。</li>
+<li><strong>威胁模型匹配</strong>：若威胁是来自模型输出的成员推理或记录提取，DP 正中要害；若核心威胁是数据库明文脱库，则加密与访问控制才是对症之药。</li>
+<li><strong>数据集与任务特征</strong>：评估<strong>有效样本量</strong>（考虑重复观测、类别不平衡与罕见临床子群）及<strong>错误后果敏感度</strong>。正如薪资专栏揭示的，掩盖单人所需的噪声恒定，小群体的信号微弱，故 DP 噪声极易对罕见/受保护子群造成不成比例的精度打击。</li>
+<li><strong>显式效用预算</strong>：上线前必须同时明确总体精度、罕见子群表现、概率校准度与高危误判率的验收红线。</li>
+<li><strong>计算与内存预算</strong>：实测 DP-SGD 逐样本裁剪、大批量与加长训练周期在目标集群上达到合格效用的真实耗时与显存开销。</li>
+</ol>
+<h4>决策矩阵总结</h4>
+<p>仅当形式化贡献界限匹配威胁模型、经测试的会计覆盖所有数据依赖发布、实测效用通过全量及子群验收线且集群算力负担得起时，才将 DP 纳入主干。若强制隐私红线与可用效用不可兼得，必须重构机制、补充公开预训练或暂缓发布，绝不能退而用“联邦学习”或“访问日志”冒充发布级隐私保证。</p>
+<div class="callout"><p><strong>知识自检：应用差分隐私决策框架</strong></p>
+<p>一款在美国销售、受 HIPAA 监管的可穿戴心脏监护仪利用 5,000 名患者的端侧原始心电图（ECG）数据在云端 8 卡 GPU 集群训练心律失常分类模型，且面临竞争对手模型提取威胁。请逐一应用上述五项准则判断 DP-SGD 是否应纳入训练流水线：</p>
+<ul>
+<li><strong>准则 1（合规）</strong>：判断 HIPAA 在此是否支持引入 DP，及 DP 能提供哪些简单去标识化无法提供的文档化证据。</li>
+<li><strong>准则 2（威胁模型）</strong>：识别关键攻击者群体并评估成员推理的实际风险。</li>
+<li><strong>准则 3（数据特征）</strong>：评估 5,000 名患者的有效样本量、单人重复测量、类别不平衡及罕见临床心律亚型。</li>
+<li><strong>准则 4（可接受效用损失）</strong>：设定漏诊危重事件、校准度与子群验收标准。</li>
+<li><strong>准则 5（算力预算）</strong>：估算 8 卡 GPU 集群上的 DP-SGD 显存与耗时，识别最紧约束。</li>
+</ul>
+</div>
+<p>将差分隐私放回整个数据隐私工具箱中进行横向权衡，各技术定位如下表所示：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>隐私技术</strong></th>
+<th style="text-align:center"><strong>隐私保证性质</strong></th>
+<th style="text-align:center"><strong>计算/通信开销</strong></th>
+<th style="text-align:center"><strong>部署成熟度</strong></th>
+<th style="text-align:left"><strong>典型应用场景</strong></th>
+<th style="text-align:left"><strong>核心工程权衡</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>差分隐私（DP）</strong></td>
+<td style="text-align:center">形式化 $(\epsilon, \delta)$-DP 界限</td>
+<td style="text-align:center">中至高</td>
+<td style="text-align:center">生产级</td>
+<td style="text-align:left">敏感或受监管数据建模</td>
+<td style="text-align:left">精度下降；需精细调优 $\epsilon$ 与噪声并维护隐私账本</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>联邦学习（FL）</strong></td>
+<td style="text-align:center">仅保证原始数据本地留存</td>
+<td style="text-align:center">中等</td>
+<td style="text-align:center">生产级</td>
+<td style="text-align:left">跨终端或跨机构协作学习</td>
+<td style="text-align:left">存在梯度泄露风险；需配合安全聚合与编排设施</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>同态加密（HE）</strong></td>
+<td style="text-align:center">密文计算期机密性</td>
+<td style="text-align:center">高</td>
+<td style="text-align:center">实验级</td>
+<td style="text-align:left">不可信云环境下的密文推理</td>
+<td style="text-align:left">极高延迟与内存占用；仅适于固定小电路推理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>安全多方计算（SMPC）</strong></td>
+<td style="text-align:center">依赖协议假设的输入隐私</td>
+<td style="text-align:center">极高</td>
+<td style="text-align:center">实验级</td>
+<td style="text-align:left">互不信任多方联合训练</td>
+<td style="text-align:left">通信开销昂贵；难以扩展至多参与方或深层网络</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>合成数据</strong></td>
+<td style="text-align:center">单纯合成无形式化保证</td>
+<td style="text-align:center">低至中</td>
+<td style="text-align:center">新兴期</td>
+<td style="text-align:left">无原始数据暴露的数据共享与基准测试</td>
+<td style="text-align:left">若生成器未经 DP 训练与审计，仍可能记忆并泄露原数据</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：隐私保护数据技术综合对比。密码学保护依赖密钥托管与合谋假设，不约束授权输出泄露；差分隐私则直接约束发布结果。</em></p>
+<h2 id="选择与排序防御措施">选择与排序防御措施</h2>
+<p>试图一次性同步上马差分隐私、TEE、对抗训练、模型水印与自动化红队演练的团队，往往会顾此失彼，反而让访问边界与传输加密等最基础防线留下漏洞。工程落地取决于两项决策：<strong>按场景选型</strong>与<strong>按依赖排序</strong>。</p>
+<h3 id="按部署场景选择防御">按部署场景选择防御</h3>
+<p>下表将七类典型机器学习部署场景映射到其首要威胁、推荐防御组合与必须实测的工程权衡：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>部署场景</strong></th>
+<th style="text-align:left"><strong>首要威胁</strong></th>
+<th style="text-align:left"><strong>推荐防御组合</strong></th>
+<th style="text-align:left"><strong>关键工程权衡</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>医疗健康 ML</strong>（联邦诊断模型）</td>
+<td style="text-align:left">数据泄露（HIPAA 违规）、成员推理、未授权访问</td>
+<td style="text-align:left">经会计核算的 DP 训练（按威胁模型启用）；跨院联邦学习；敏感推理采用 TEE；审计日志与 RBAC</td>
+<td style="text-align:left">DP 噪声与 TEE 延迟须结合临床子群效用实测</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>金融 ML</strong>（反欺诈 API）</td>
+<td style="text-align:left">模型窃取（IP 流失）、对抗逃逸、数据投毒</td>
+<td style="text-align:left">静态 AES-256 加密；HSM 密钥托管；扰动交易对抗训练；输入校验与按主体限流；输出置信度监控</td>
+<td style="text-align:left">单台 HSM 硬件成本约 2 万–10 万美元（未含集成认证）；限流可能误伤高频合法交易</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>边缘 ML</strong>（移动/IoT 设备）</td>
+<td style="text-align:left">物理接触、侧信道攻击、模型提取</td>
+<td style="text-align:left">安全启动；适配平台的 TEE；认证加密模型存储；PUF 绑定设备身份</td>
+<td style="text-align:left">受保护工作集、换页支持、功耗与物理抗性高度依赖端侧平台</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>云端多租户训练平台</strong></td>
+<td style="text-align:left">数据投毒、后门植入、梯度泄露</td>
+<td style="text-align:left">带血缘溯源的安全数据流水线；经会计核算的 DP-SGD；梯度校验与异常检测；联邦安全聚合；模型水印</td>
+<td style="text-align:left">DP 与梯度校验开销视实现而异；联邦聚合需认证加密通道</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>面向公众的大语言模型</strong>（聊天机器人/API）</td>
+<td style="text-align:left">提示词注入、训练数据提取、滥用/钱包拒绝服务</td>
+<td style="text-align:left">指令-数据严格分离；输入/输出策略校验；沙箱隔离执行；身份认证与按成本/工作量计费配额</td>
+<td style="text-align:left">需实测护栏延迟与误报率；过滤与置信度分数不保证根除注入</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>多方协作 ML</strong>（跨机构联合训练）</td>
+<td style="text-align:left">数据共享禁令、好奇或恶意参与方、合规责任</td>
+<td style="text-align:left">联邦学习（原始数据不出域）；SMPC 安全聚合；经会计核算的 DP；关键算子辅以同态加密</td>
+<td style="text-align:left">通信与密码开销随拓扑与协议飙升；需配套法务责任分摊协议</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>关键基础设施</strong>（自动驾驶、电网）</td>
+<td style="text-align:left">供应链破坏、实时对抗攻击、安全关键失效</td>
+<td style="text-align:left">硬件证明（TPM 与 PUF）；安全启动与运行时完整性校验；冗余模型校验；故障注入检测；故障安全兜底机制</td>
+<td style="text-align:left">必须实证物理威胁覆盖度、硬实时延迟与安全兜底行为</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：按部署场景划分的安全与隐私防御选型框架。</em></p>
+<div class="callout"><p><strong>知识自检：将硬件与部署威胁映射至防御体系</strong></p>
+<p>结合四大硬件安全原语与上表七类部署场景，完成以下架构推演：</p>
+<ul>
+<li><strong>原语匹配</strong>：为“模型权重故障注入”与“推理侧信道提取”在关键基础设施与边缘场景下匹配最对口的硬件原语与运行时控制。</li>
+<li><strong>边缘防御栈</strong>：为面临物理接触、侧信道与模型提取的边缘推理设备组合一套硬件与部署防线。</li>
+<li><strong>供应链缺口</strong>：指出所选防线中哪些供应链破坏仍游离于四大硬件原语保证之外，并补充所需的溯源与抽检证据。</li>
+<li><strong>TEE vs. 远程证明</strong>：清晰区分运行时隔离与环境密码学证据，指出哪些故障注入、假冒硬件与输出泄露风险仍在二者覆盖之外。</li>
+</ul>
+</div>
+<h3 id="安全与隐私成熟度模型">安全与隐私成熟度模型</h3>
+<p>选定控制集后，必须按照<strong>累积依赖结构</strong>（而非刻板日历）分阶段建设——在模型检查点还裸露在公网存储桶时去部署同态加密毫无意义。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>成熟度层级</strong></th>
+<th style="text-align:left"><strong>核心追问</strong></th>
+<th style="text-align:left"><strong>关键控制族</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1. 访问与配置边界</strong></td>
+<td style="text-align:left">谁能触碰数据、权重、部署环境与日志？</td>
+<td style="text-align:left">最小权限、服务身份、传输加密、审计日志</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>2. 数据与隐私边界</strong></td>
+<td style="text-align:left">从训练、微调或输出中能学到什么敏感信息？</td>
+<td style="text-align:left">隐私会计、输出限幅、安全聚合、敏感数据隔离</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3. 模型完整性边界</strong></td>
+<td style="text-align:left">如何认证经过验证的模型与数据路径？</td>
+<td style="text-align:left">签名制品、仓库权限、哈希校验、发布门禁、回滚路径</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>4. 对抗与滥用边界</strong></td>
+<td style="text-align:left">自适应攻击者能提取、推断或诱导什么行为？</td>
+<td style="text-align:left">查询监控、速率与成本限额、鲁棒性评估、红队演练</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>5. 治理与证据边界</strong></td>
+<td style="text-align:left">部署后必须能够向审计证明哪些合规义务？</td>
+<td style="text-align:left">合规映射、事件留痕、留存策略、可复现控制核验</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：机器学习安全与隐私成熟度模型。五层呈自底向上的累积依赖关系，具体推进优先级由业务域的威胁模型决定。</em></p>
+<p>不同行业穿越该成熟度模型的路径不同：医疗部署在开放患者访问前必须优先夯实隐私会计与治理证据；金融反欺诈优先固化访问控制、模型完整性与滥用监控；自动驾驶则重兵布防对抗鲁棒性与安全事件取证。成熟度模型的真谛在于让威胁模型驱动下一道最急迫边界的演进，并将访问决策、发布预算与事件历史转化为可验证的工程证据。</p>
+<h2 id="谬误与陷阱">谬误与陷阱</h2>
+<p>机器学习安全领域最常见的系统性失误，是将某项<strong>局部机制</strong>误当作<strong>全局系统保证</strong>。</p>
+<div class="callout"><p><strong>谬误：隐匿即安全（Security Through Obscurity）足以为机器学习模型提供充分保护。</strong></p>
+<p>隐藏模型架构或参数并不能在 API 暴露的前提下建立安全性：黑盒查询提取与基于替代模型的对抗迁移攻击已反复打破这一幻想。遵循柯克霍夫原则（Kerckhoffs's Principle），防御机制必须在攻击者完全知晓其设计原理时依然有效——应依托访问控制、累计查询预算、输出精简与行为监控构筑显式防线，并将水印准确限定为事后归因工具而非防盗屏障。</p>
+</div>
+<div class="callout"><p><strong>陷阱：以为套用差分隐私库就能自动确保隐私，而忽略具体实现细节。</strong></p>
+<p>脱离相邻关系、$\delta$ 取值、采样协议与组合账本的孤立 $\epsilon$ 宣称毫无意义。多次数据依赖发布必将累积隐私损耗：独立训练并发布 10 个 $\epsilon=1.0$ 的模型，基础组合总界达 $\epsilon=10$ 而非 $1.0$。所有触及私有数据的重训、超参调优与模型筛选步骤都必须纳入同一隐私会计边界。</p>
+</div>
+<div class="callout"><p><strong>谬误：联邦学习无需额外防护即天然具备隐私保护能力。</strong></p>
+<p>原始数据留在端侧仅满足数据驻留要求，但上传的梯度与更新仍可通过成员推理或梯度反演泄露本地样本特征。完整的联邦隐私架构必须按威胁模型叠加安全聚合（隐藏单份更新）、经会计核算的差分隐私（约束发布泄露）以及认证加密传输通道。</p>
+</div>
+<div class="callout"><p><strong>陷阱：仅针对大规模训练数据污染规划投毒防御。</strong></p>
+<p>少量精心构造的投毒样本即可在不拉低干净验证集整体精度的前提下，精准植入特定后门或破坏特定决策。防御不能寄望于估算“低污染率”，而必须结合数据血缘溯源（尤其严审用户生成内容入口）以及面向触发器与特定子群的行为验收测试；重训或迁移学习后亦不可假定后门自动消失，必须重新验证。</p>
+</div>
+<div class="callout"><p><strong>谬误：可以将安全防护孤立于机器学习系统其余部分之外单独设计。</strong></p>
+<p>单一路径上的强防护会被旁路瞬间击穿：公网 API 上再严密的查询配额、输出加噪与 Top-$k$ 截断，也救不了存放在未认证仓库中的明文权重或明文落盘的查询日志。威胁建模必须紧跟资产流转全链路，同时识别旁路缺口与独立失效的边界。</p>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol2-13-security-privacy/vol2_security_privacy_margin_004.svg" alt="分布式拓扑通道膨胀示意：节点数不变，全互联拓扑相比环形拓扑使受威胁通信通道从线性骤增至平方级" loading="lazy" /><figcaption>分布式拓扑通道膨胀示意：节点数不变，全互联拓扑相比环形拓扑使受威胁通信通道从线性骤增至平方级</figcaption></figure>
+<div class="callout"><p><strong>陷阱：低估分布式机器学习系统带来的攻击面急剧膨胀。</strong></p>
+<p>单机防护完善的团队往往忽视了集群化带来的新边界与海量通道：全互联（All-to-All）拓扑包含 $\mathcal{O}(N_{\text{nodes}}^2)$ 条链路，而环形拓扑为 $\mathcal{O}(N_{\text{nodes}})$ 条——每条新增链路、每个节点与每把凭证都必须纳入威胁模型。在 1,024 卡（128 节点）训练集群中，每个节点同时身兼梯度贡献者、网络端点与密钥持有者；而在 10,000 客户端的联邦网络中，各端硬件证明能力参差不齐，且“检视单份恶意更新”与“通过安全聚合隐藏单份更新”之间存在天然架构冲突，需要专门协议加以调和。</p>
+</div>
+<h2 id="本章小结">本章小结</h2>
+<p>安全与隐私保护着机器学习集群的模型、数据、硬件与服务边界免受窃取、投毒、操纵与未授权访问。四大历史案例确立了系统必须守护的根本边界：Strava 揭示聚合发布无需泄露单条记录即可暴露敏感行为，Stuxnet 暴露供应链信任缺口，Jeep Cherokee 暴露内部隔离缺失，Mirai 暴露弱终端身份的规模化威慑。机器学习习得的行为又叠加了全新边界——投毒数据、提取查询与提示词注入均可借由合法接口瓦解系统。集群内部更存在 API 网关全然不可见的四道隐秘边界：工作节点梯度完整性、互联链路机密性、多租户共享加速器与缓存，以及节点准入的硬件远程证明。硬件信任根、全链条来源溯源、运行时监控与形式化差分隐私共同构成了纵深防线，且唯有当每项机制都精准锚定其对抗的行为体与暴露路径时，组合防御方能奏效。</p>
+<p>安全与隐私的代价贯穿 $C^3$ 全维度并直接写入集群定律：输出塑形、输入校验、冗余梯度核验、DP-SGD 裁剪加噪与机密执行增加 $T_{\text{compute}}$；链路加密、收集式鲁棒聚合与掩码联邦上传推高 $T_{\text{comm}}(N)$（具体暴露于关键路径的比例取决于硬件卸载与计算通信重叠）；节点证明准入、密钥轮转、隐私预算核验与联邦聚合门限则增加 $T_{\text{sync}}(N)$。容量规划必须在真实生产路径上实测这些开销，确保服务绝不因高负载而被迫关停安全防线。</p>
+<div class="callout"><p><strong>核心工程启示：防御模型本身，而不只是服务器</strong></p>
+<ul>
+<li><strong>模型即是攻击面</strong>：机器学习系统在继承传统服务器威胁之外，叠加了针对习得决策边界的算法攻击；投毒、提取、对抗输入与提示词注入无需传统软件漏洞即可得手。</li>
+<li><strong>模型提取由累计预算封顶</strong>：日限流仅拖慢收集速度；唯有将生命周期按主体累计预算定价至与重训盈亏平衡，并配合收紧输出契约，才能消除提取套利空间（且须严防跨账号分拆）。</li>
+<li><strong>隐私是必须记账的有限预算</strong>：正常运行的模型亦会通过记忆化与成员推理泄露训练数据；差分隐私（信息泄露不变量）仅在所有数据依赖步骤正确组合核算后才成立，而查询固定 DP 模型属于无损后处理。</li>
+<li><strong>生成式系统需要强制外部控制边界</strong>：提示词注入、越狱与 PII 泄露皆借由常规文本流穿行；必须将模型输出一律视为不可信输入，严格分离指令与数据，并将鉴权交由外部策略层强制执行。</li>
+<li><strong>集群内部接口本身就是信任边界</strong>：单个无界恶意更新即可击溃算术平均，而收集式鲁棒聚合会引入约 $N_{\text{DP}}/2$ 倍通信开销；节点准入证明不能替代更新校验，链路与共享加速器亦须独立设防。</li>
+<li><strong>来源溯源界定信任并支撑快速恢复</strong>：模型的可信上限止步于其数据、代码、权重与硬件的完整可验证记录（来源界定信任原则）；缺乏签名与血缘链条，集群级回滚与取证便只能沦为盲猜。</li>
+<li><strong>硬件信任拥有明确边界</strong>：TEE 隔绝运行时、安全启动验证启动链、HSM 托管密钥；它们守护不同硬件边界，但均无法替代模型行为正确性测试或输出级隐私界限。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>章节衔接：从安全防御迈向系统韧性</strong></p>
+<p>安全与隐私控制聚焦于对抗意图与权限边界——界定谁能推断、操纵、阻断或授权系统资产。然而，通过全部访问校验与健康检查的集群，仍可能在输入分布漂移、满足接口契约的精巧对抗扰动或静默出错的硬件面前，悄无声息地输出似是而非的错误预测。检测并约束这类静默失效，需要在环境偏移、输入攻击与硬件故障下建立关于精度、校准与兜底机制的行为证据——这正是下一章<strong>鲁棒 AI（Robust AI）</strong>所要攻克的核心命题。</p>
+</div>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol2-12-ops-scale/"><span class="pager-dir">← 上一章 (V2·C12)</span><span class="pager-title">规模化 ML 运维与成本</span></a>
+        <a class="pager-card next" href="../vol2-14-robust-ai/"><span class="pager-dir">下一章 (V2·C14) →</span><span class="pager-title">鲁棒 AI 与抗分布偏移</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章主旨">本章主旨</a></li><li class="toc-h2"><a href="#扩展的攻击面">扩展的攻击面</a></li><li class="toc-h2"><a href="#安全与隐私基础">安全与隐私基础</a></li><li class="toc-h3"><a href="#安全的定义">安全的定义</a></li><li class="toc-h3"><a href="#隐私的定义">隐私的定义</a></li><li class="toc-h3"><a href="#安全与隐私的对比">安全与隐私的对比</a></li><li class="toc-h2"><a href="#从历史安全漏洞中汲取教训">从历史安全漏洞中汲取教训</a></li><li class="toc-h3"><a href="#stuxnet震网与供应链破坏">Stuxnet（震网）与供应链破坏</a></li><li class="toc-h3"><a href="#jeep-cherokee-入侵中的隔离不足">Jeep Cherokee 入侵中的隔离不足</a></li><li class="toc-h3"><a href="#被武器化的终端与-mirai-僵尸网络">被武器化的终端与 Mirai 僵尸网络</a></li><li class="toc-h2"><a href="#系统化威胁分析与风险评估">系统化威胁分析与风险评估</a></li><li class="toc-h3"><a href="#机器学习系统的安全威胁建模">机器学习系统的安全威胁建模</a></li><li class="toc-h3"><a href="#威胁优先级排序框架">威胁优先级排序框架</a></li><li class="toc-h2"><a href="#模型特定攻击向量">模型特定攻击向量</a></li><li class="toc-h3"><a href="#模型窃取">模型窃取</a></li><li class="toc-h3"><a href="#通过授权输出造成的信息泄露">通过授权输出造成的信息泄露</a></li><li class="toc-h3"><a href="#数据投毒">数据投毒</a></li><li class="toc-h3"><a href="#对抗性攻击">对抗性攻击</a></li><li class="toc-h3"><a href="#大语言模型llm特定攻击向量">大语言模型（LLM）特定攻击向量</a></li><li class="toc-h3"><a href="#可用性滥用与钱包拒绝服务denial-of-wallet">可用性滥用与钱包拒绝服务（Denial of Wallet）</a></li><li class="toc-h2"><a href="#集群内部信任边界">集群内部信任边界</a></li><li class="toc-h3"><a href="#梯度同步完整性">梯度同步完整性</a></li><li class="toc-h3"><a href="#集合通信流量机密性">集合通信流量机密性</a></li><li class="toc-h3"><a href="#共享加速器与缓存">共享加速器与缓存</a></li><li class="toc-h3"><a href="#集群规模的远程证明与密钥托管">集群规模的远程证明与密钥托管</a></li><li class="toc-h2"><a href="#硬件级安全漏洞">硬件级安全漏洞</a></li><li class="toc-h3"><a href="#硬件缺陷">硬件缺陷</a></li><li class="toc-h3"><a href="#物理攻击">物理攻击</a></li><li class="toc-h3"><a href="#故障注入攻击">故障注入攻击</a></li><li class="toc-h3"><a href="#侧信道攻击">侧信道攻击</a></li><li class="toc-h3"><a href="#泄露接口">泄露接口</a></li><li class="toc-h3"><a href="#供应链风险">供应链风险</a></li><li class="toc-h2"><a href="#全面防御架构">全面防御架构</a></li><li class="toc-h3"><a href="#硬件安全基础">硬件安全基础</a></li><li class="toc-h3"><a href="#安全模型部署">安全模型部署</a></li><li class="toc-h3"><a href="#运行时系统监控">运行时系统监控</a></li><li class="toc-h3"><a href="#安全模型设计">安全模型设计</a></li><li class="toc-h3"><a href="#隐私保护数据技术">隐私保护数据技术</a></li><li class="toc-h2"><a href="#差分隐私">差分隐私</a></li><li class="toc-h3"><a href="#数学基础与隐私参数">数学基础与隐私参数</a></li><li class="toc-h3"><a href="#隐私预算组合">隐私预算组合</a></li><li class="toc-h3"><a href="#量化隐私-效用权衡">量化隐私-效用权衡</a></li><li class="toc-h3"><a href="#差分隐私部署权衡决策框架">差分隐私部署权衡决策框架</a></li><li class="toc-h2"><a href="#选择与排序防御措施">选择与排序防御措施</a></li><li class="toc-h3"><a href="#按部署场景选择防御">按部署场景选择防御</a></li><li class="toc-h3"><a href="#安全与隐私成熟度模型">安全与隐私成熟度模型</a></li><li class="toc-h2"><a href="#谬误与陷阱">谬误与陷阱</a></li><li class="toc-h2"><a href="#本章小结">本章小结</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>

@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol I · 第 2 章：机器学习系统范式与技术栈演化 · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="软硬件协同栈、工作负载光谱（判别/生成/多模态）与系统设计权衡边界" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="../guide/vol1-02-system-paradigms/" class="">交互精学版</a>
+        <a href="./" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link active" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V1·C2 · 完整译文版</div>
+        <h1 class="chapter-title">Vol I · 第 2 章：机器学习系统范式与技术栈演化</h1>
+        <p class="chapter-subtitle">软硬件协同栈、工作负载光谱（判别/生成/多模态）与系统设计权衡边界</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../guide/vol1-02-system-paradigms/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../assets/images/vol1-02-system-paradigms/cover_system_paradigms_blueprint_labeled.webp" alt="系统范式架构蓝图：从数据中心云端到微控制器端侧的机器学习部署光谱" loading="lazy" /><figcaption>系统范式架构蓝图：从数据中心云端到微控制器端侧的机器学习部署光谱</figcaption></figure>
+<h2 id="本章导言">本章导言</h2>
+<p><em>为什么将同一个模型分别部署到智能手机和数据中心，需要截然不同的系统工程设计？</em></p>
+<p>机器学习系统工程的核心洞见在于：<strong>物理约束驱动系统架构</strong>。光速为远端服务器的响应速度设定了不可逾越的下限；热力学决定了在给定物理体积内能够持续执行多少计算，否则芯片散热就会失控；存储物理学则使得搬运数据的代价高于执行运算本身。由于这些物理极限不会随着工艺进步而消失，各类部署形态本质上代表的是反复出现的<strong>约束区间（Constraint Regimes）</strong>，而非彼此互斥的固定硬件分类，同一台设备也可能同时处于多个约束区间之中。</p>
+<p>数据中心可以训练数十亿参数的模型，却无法为数千公里之外的用户提供极低延迟的实时响应；智能手机能够即时响应用户交互，但可用内存仅占数据中心的极小一部分，且必须与整机其他模块共享一块小型电池；微控制器则能依靠一颗纽扣电池连续运行数年，却几乎只能提供足以运行简单关键词检测器的微弱算力。横跨这些运行区间，功耗预算跨越了约<strong>九个数量级</strong>——从数据中心的兆瓦（MW）级降至微控制器的毫瓦（mW）级；内存容量则从太字节（TB）级跨越至千字节（KB）级。因此，将同一个模型应用于同类数据，在不同部署区间内需要完全不同的工程方案——并非物理定律发生了改变，而是占据主导地位的约束发生了转移。系统工程的目标并非寻找“放之四海而皆准”的最优部署方式，而是识别目标运行区间中最先触达的限制约束。从数据-算法-机器（D·A·M）协同设计的视角来看，理解这些部署区间能够使部署不再沦为事后补救的运维环节，而成为由数据局部性、算法结构与机器物理边界共同界定可行域的协同设计问题。</p>
+<div class="callout"><p><strong>学习目标</strong></p>
+<ul>
+<li>解释物理约束如何塑造从云端到 TinyML 的四大部署范式。</li>
+<li>诊断各层级硬件“硅片契约（Silicon Contract）”中究竟是哪一项限制了工作负载，区分铁律时间项上限与内存/能耗可行性前置条件。</li>
+<li>结合五个灯塔模型（Lighthouse Models），将工作负载的资源需求与各部署层级的预算进行定量匹配。</li>
+<li>从运行约束与定量权衡出发，系统比较 Cloud ML、Edge ML、Mobile ML 与 TinyML。</li>
+<li>运用分层决策框架，依据隐私、延迟、资源与全生命周期成本约束筛选部署范式。</li>
+<li>分析混合架构（Hybrid Architectures）如何组合不同范式以满足复杂系统约束。</li>
+<li>基于数据局部性截止期限、单次推理能耗与全生命周期成本，评估具体的部署落点方案。</li>
+</ul>
+</div>
+<hr>
+<h2 id="横跨九个数量级的四大部署范式">横跨九个数量级的四大部署范式</h2>
+<p>智能手表上的唤醒词检测器运行在毫瓦级功耗预算与千字节级内存限制之内，而数据中心里的推荐引擎则需要调用太字节级嵌入表并依托兆瓦级基础设施。二者正处于机器学习运行硬件光谱的两端。第 1 章提出的 D·A·M 分类体系将数据（Data）、算法（Algorithm）与机器（Machine）视为同一设计问题中相互作用的三个维度；在真实部署场景中，<strong>机器</strong>是变化最为剧烈的维度，其物理极限直接决定了哪些数据策略和算法设计仍然可行。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-02-system-paradigms/system_paradigms_dam_locator.svg" alt="D·A·M 分类定位图：机器维度决定了系统的部署物理包络" loading="lazy" /><figcaption>D·A·M 分类定位图：机器维度决定了系统的部署物理包络</figcaption></figure>
+<p>这些物理约束以任何算法技巧都无法绕过的方式决定了模型能够在何处运行，并且制约着整个软件与硬件系统——而不仅仅是模型权重本身。数据摄取流水线、特征提取、推理服务运行时、遥测监控以及硬件资源管理器，都必须完整塞进宿主平台的物理包络之内。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-02-system-paradigms/system_paradigms_deployment_span.svg" alt="部署光谱跨度图：功耗从云端的兆瓦级跨越九个数量级降至 TinyML 的毫瓦级" loading="lazy" /><figcaption>部署光谱跨度图：功耗从云端的兆瓦级跨越九个数量级降至 TinyML 的毫瓦级</figcaption></figure>
+<p>延迟、功耗散热与内存这三重物理极限，将从兆瓦到毫瓦的硬件光谱组织为四种<strong>部署范式（Deployment Paradigms）</strong>。所谓部署范式，是由延迟、功耗、内存与网络连接约束共同定义的独立运行区间；将特定工作负载与目标平台配对，即决定了系统会最先触及哪条物理红线。如果所选运行区间本身就不可行，在区间内部做再多微调也无法满足部署预算——例如，若仅广域网往返延迟就已超过 10 ms 的截止期限，将云端模型吞吐量提升 5% 毫无意义。</p>
+<ul>
+<li><strong>云端 ML（Cloud ML）</strong>：将计算集中到数据中心，提供弹性算力与海量内存容量，代价是每次推理都必须承担广域网通信延迟。</li>
+<li><strong>边缘 ML（Edge ML）</strong>：将计算迁移至靠近数据源的本地服务器或网关，消除长距离网络往返并使敏感数据留在本地场所，但可用算力受限于现场供电与散热预算。</li>
+<li><strong>移动端 ML（Mobile ML）</strong>：在电池供电的智能手机和平板电脑上直接提供即时响应的交互体验，受限于被动散热包络，持续高负载计算会触发降频节流（Throttling，即芯片主动降速以控制发热）。</li>
+<li><strong>TinyML</strong>：处于超低功耗极端，运行于微控制器之上，毫瓦级功耗与千字节级内存迫使系统采用极度精简的模型与整数运算。</li>
+</ul>
+<p>这四个类别在边界上存在重叠：因为“边缘”描述的是与数据源的物理邻近性，而“移动端”与“TinyML”则按本地设备的资源包络加以区分。若将所有硬件沿单一物理连续谱排列，便构成<strong>分布式智能光谱（Distributed Intelligence Spectrum）</strong>：从最左端的超低功耗设备与传感器（TinyML）、智能终端设备（Mobile ML）、本地网关与本地部署服务器（Edge AI，涵盖从传感器到本地服务器的本地化范围），一路延伸至最右端的集中式云端数据中心（Cloud AI）。从云端向端侧 TinyML 移动的过程，本质上是用原始计算规模与弹性扩展能力，换取更短的通信路径、数据局部性以及断网自治能力。</p>
+<p>下表从概念层面量化了四大范式的运行包络，对比了处理位置、典型往返延迟、功耗量级、内存量级及最适用场景（其中云端功耗指设施级功耗，其余三行指本地系统或单设备功耗）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">部署范式</th>
+<th style="text-align:left">处理位置</th>
+<th style="text-align:center">典型延迟（ms）</th>
+<th style="text-align:center">典型功耗量级</th>
+<th style="text-align:center">内存容量量级</th>
+<th style="text-align:left">最适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Cloud ML</strong></td>
+<td style="text-align:left">数据中心</td>
+<td style="text-align:center">100–500</td>
+<td style="text-align:center">MW（兆瓦）</td>
+<td style="text-align:center">TB（太字节）</td>
+<td style="text-align:left">大规模训练、复杂推理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Edge ML</strong></td>
+<td style="text-align:left">本地服务器/网关</td>
+<td style="text-align:center">10–100</td>
+<td style="text-align:center">100 W 级</td>
+<td style="text-align:center">GB（吉字节）</td>
+<td style="text-align:left">实时推理、隐私与本地化处理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Mobile ML</strong></td>
+<td style="text-align:left">智能手机/平板</td>
+<td style="text-align:center">5–50</td>
+<td style="text-align:center">3–5 W</td>
+<td style="text-align:center">GB（吉字节）</td>
+<td style="text-align:left">个人 AI、离线即时交互</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TinyML</strong></td>
+<td style="text-align:left">微控制器（MCU）</td>
+<td style="text-align:center">1–10</td>
+<td style="text-align:center">mW（毫瓦）</td>
+<td style="text-align:center">KB（千字节）</td>
+<td style="text-align:left">始终在线（Always-on）传感</td>
+</tr>
+</tbody>
+</table></div>
+<p>在每一个层级上，硬件都会向软件提供一份<strong>硅片契约（Silicon Contract）</strong>，明确约定三项性能供给：<strong>峰值计算速率</strong>、<strong>内存带宽</strong>与<strong>固定执行开销</strong>。这三项恰好一一对应机器学习系统铁律中的三个时间项：内存带宽决定数据搬运时间，计算速率决定算术计算时间，固定执行开销则是每次请求无论规模大小都必须支付的固定延迟（如任务调度与运行时派发开销；对于远端部署，还必须叠加网络往返时间）。由于不同层级受制于不同的物理极限，它们提供的资源预算迥然不同。此外，硅片契约还包含两项并未出现在时间方程中、却决定任务能否运行的<strong>前置条件</strong>：一是<strong>内存容量</strong>，决定工作集能否装入目标设备；二是在电池供电层级上的<strong>能量预算</strong>，决定设备能否负担应用所需的推理频率。</p>
+<p>硬件本身虽呈连续分布，但<strong>光速极限、热耗散极限与内存信号传输极限</strong>这三道物理边界各自在光谱的不同区段接管了主导权。正是这种主导物理极限的切换，使部署范式成为本质不同的工程运行区间，而非连续滑块上的任意刻度。</p>
+<hr>
+<h2 id="部署的物理约束">部署的物理约束</h2>
+<p>一个要求 10 ms 内做出反应的安全控制系统，绝不可能等待一次横跨大陆的网络往返；同样，仅靠优化代码也绝无可能将十亿参数模型塞进微控制器。这两点都直接源于支配光速、功耗热力学与内存信号传输的物理定律。<strong>光速壁垒（Light Barrier）</strong>限制了远端响应能力，<strong>功耗墙（Power Wall）</strong>限制了持续吞吐率，<strong>内存墙（Memory Wall）</strong>则制约了数据供给速率。系统部署的位置直接改写了硬件的硅片契约，进而决定了硬件能为模型提供什么能力。</p>
+<h3 id="光速壁垒the-light-barrier">光速壁垒（The Light Barrier）</h3>
+<p>将一个传感器数据包从加利福尼亚发送至弗吉尼亚的云端数据中心（直线距离约 $3{,}600\text{ km}$），仅在光纤中完成一次往返传播就需要约 $36\text{ ms}$——这还发生在远端执行任何一次浮点运算之前，而且真实网络还会叠加路由转发、协议握手、排队与处理延迟。因此，任何需要低于 $10\text{ ms}$ 响应的应用，无论远端加速器有多快，都<strong>不可能</strong>依赖远距离云基础设施。<strong>光速壁垒</strong>正是这一不可压缩的绝对延迟下限。设 $\text{Distance}$ 为单向传输距离，$c_{\text{fiber}}$ 为光在光纤中的传播速度，则最小往返传播时间由下式给出：</p>
+<p>\[
+L_{\text{lat,min}} = \frac{2 \times \text{Distance}}{c_{\text{fiber}}} \approx \frac{2 \times \text{Distance}}{200{,}000\text{ km/s}}
+\]</p>
+<p>光在玻璃介质中的传播速度慢于真空，因此光纤光速约为真空光速的三分之二，即 $c_{\text{fiber}} \approx 200{,}000\text{ km/s}$。这一传播下限直接催生了边缘 ML：当严苛的延迟预算否决了远端往返路径时，计算就必须向数据源头迁移。在系统铁律中，传播延迟通过固定开销项 $L_{\text{lat}}$ 进入总延迟 $T$，距离消耗掉的每一毫秒都直接挤占模型推理预算，因此光速壁垒迫使工程师在架构层面切换范式，而无法通过软件微调消除。</p>
+<h3 id="功耗墙the-power-wall">功耗墙（The Power Wall）</h3>
+<p>试图通过将处理器时钟频率翻倍来把算术耗时减半，带来的功耗代价绝不仅仅是翻倍。为了确保晶体管在更高频率下可靠开关，通常需要同步提高供电电压，导致动态功耗激增至约原来的八倍；而每增加一瓦功耗，都会转化为封装与机壳必须排出的热量。这一散热上限被称为<strong>功耗墙</strong>，它限制了单位物理体积内能够持续发生的计算量。CMOS 电路的动态功耗遵循如下关系，其中 $C$ 为等效电容，$V$ 为供电电压，$f$ 为时钟频率；在电压随频率成正比上升（$V \propto f$）的示意性假设下，动态功耗呈频率的立方增长：</p>
+<p>\[
+\text{Power} \propto C \times V^2 \times f, \quad \text{若 } V \propto f \implies \text{Power} \propto f^3
+\]</p>
+<p>尽管具体器件的电压-频率关系各有差异，但同时抬升二者会迅速耗尽热余量。2000 年代中期，由 Robert Dennard 等人于 1974 年提出的 <strong>Dennard 缩放定律（Dennard Scaling）</strong>——即随着晶体管微缩，电压与电流可同步降低以维持功耗密度大致恒定——走向失效。立方级的功耗惩罚终结了“免费”的主频红利，迫使芯片架构师全面转向<strong>并行化</strong>（多核 CPU）与<strong>领域专用化</strong>（GPU 与张量处理器 TPU）。回顾 1971 年至 2021 年长达五十年的微处理器演进数据可以清楚看到这一拐点：自 2000 年代中期至 2020 年代初期，顶级芯片的晶体管数量增长了约 $190\times$，但最高时钟频率停滞在约 $4.7\text{ GHz}$ 附近，典型功耗亦趋于平缓，单线程性能（SPECint）仅提升 $5\times$（相比前十年的 $21\times$ 大幅放缓），新增的晶体管几乎全部被投入了更多计算核心与专用加速单元。其中 TPU 等专用集成电路（ASIC）通过牺牲通用灵活性，换取矩阵乘法等 ML 核心算子的高能效比，其相对 GPU 的优势取决于具体模型、数值精度与系统实现。</p>
+<p>功耗墙在移动设备上体现得尤为苛刻：被动散热的手机机身在 <strong>3–5 W</strong> 处就会撞上散热天花板；一旦超出，设备便会触发<strong>热节流（Thermal Throttling）</strong>，主动降低频率以防过热。正是这道物理红线催生了移动端 ML——电池供电设备绝不可能照搬云端规模的模型直接运行。</p>
+<h3 id="内存墙the-memory-wall">内存墙（The Memory Wall）</h3>
+<p>加速器的矩阵计算单元可以在纳秒级内完成一批乘法运算，却往往在推理步的大部分时间里空转等待权重和激活值（各层的中间计算结果）从片外 DRAM 缓缓流进芯片。Wulf 与 McKee（1995）提出的<strong>内存墙</strong>描述的正是处理器速度与内存供给能力之间不断拉大的鸿沟，在机器学习中它主要表现为<strong>带宽短缺</strong>。以代表性的年增长率因子进行估算，可见这一鸿沟的复利式扩大：</p>
+<p>\[
+\frac{\text{算力年增长率}}{\text{内存带宽年增长率}} \approx \frac{1.6}{1.2} \approx 1.33
+\]</p>
+<figure class="book-figure"><img src="../assets/images/vol1-02-system-paradigms/system_paradigms_memory_wall_divergence.svg" alt="内存墙发散图：计算能力的增速持续远超内存带宽增速，二者间不断扩大的鸿沟构成内存墙" loading="lazy" /><figcaption>内存墙发散图：计算能力的增速持续远超内存带宽增速，二者间不断扩大的鸿沟构成内存墙</figcaption></figure>
+<p>上式分子与分母均为无量纲的年化增长因子：假设算力每 18 个月翻倍（约每年 $1.6\times$），而内存带宽每年增长约 $20\%$（$1.2\times$）。只要比值大于 1，算力就会持续甩开带宽；若上述趋势延续十年，算力相对带宽的领先幅度将比初始状态再拉大约 $16\times$。这意味着除非工作负载能够提高数据局部性或<strong>算术强度（Arithmetic Intensity，即每搬运一字节数据所执行的运算次数）</strong>，否则每一代新硬件都会让数据搬运在性能瓶颈中占据更大比重。</p>
+<p>这种不断扩大的落差使得<strong>数据搬运</strong>在时间与能耗两方面都成为 ML 工作负载的高频瓶颈。片上算术逻辑单元（ALU）仅驱动极短的本地互连，而一次片外 DRAM 访问必须驱动内存接口与更长的互连导线。在典型硬件上，从 DRAM 读取操作数所消耗的能量可能比对其执行算术运算高出几个数量级（具体比值取决于算子类型、数值精度、存储工艺及传输规模）。内存墙影响所有部署范式，而在 TinyML 设备上，它甚至以更极端的形式出现——往往在触及带宽瓶颈之前，<strong>内存容量</strong>就已经率先耗尽。</p>
+<div class="callout"><p><strong>检查点：部署的物理约束</strong></p>
+<p>部署决策由物理定律主宰，而非主观偏好。请检验以下理解：</p>
+<ul>
+<li><strong>光速壁垒</strong>：能否利用跨大陆光纤传播下限，解释为何远端云路径无法满足 $<10\text{ ms}$ 的安全控制截止期限？</li>
+<li><strong>功耗墙</strong>：能否解释为何功耗超过手机持续散热预算的工作负载无法维持其初始峰值性能？</li>
+<li><strong>内存墙</strong>：能否解释为何数据搬运在时间和能量上往往都比算术计算本身更加昂贵？</li>
+</ul>
+</div>
+<p>正是这些物理定律塑造了四大范式背后的权衡结构。物理极限决定了哪些系统设计在原则上可行，而隐私法规、经济激励与数据主权要求则进一步在可行域内收窄选择范围——没有任何法规能加快光速，也没有任何商业模式能废除热力学定律。在实践中，三堵墙共同作用，系统总是受制于<strong>最先触达的那堵墙</strong>（即工作负载需求相对于该层级供给消耗最快的那种资源）。要定量评估这些限制，就需要借助三类分析工具：用<strong>系统铁律</strong>拆解执行时间，用<strong>瓶颈原则</strong>锁定限速阶段，并用<strong>工作负载原型</strong>归类模型的资源需求。</p>
+<hr>
+<h2 id="工作负载分析">工作负载分析</h2>
+<p>系统最先撞上哪堵物理墙，并不是某个模型家族一成不变的固有属性。同一个视觉网络，在批量训练时可以打满加速器的计算单元，但在单张图片在线推理时却可能卡死在内存带宽上；一个在数据中心轻松运行的模型，搬到手机上可能不到一分钟就会触发过热降频。要将物理极限转化为针对任意“工作负载-目标硬件”组合的定量诊断，必须运用第 1 章确立的<strong>机器学习系统铁律（Iron Law of ML Systems）</strong>。对于串行执行路径，总执行时间 $T$ 为三项成本之和：</p>
+<p>\[
+T = \frac{D_{\text{vol}}}{\text{BW}} + \frac{O}{R_{\text{peak}} \cdot \eta_{\text{hw}}} + L_{\text{lat}}
+\]</p>
+<p>该方程将端到端延迟拆解为三个部分：数据搬运时间（$D_{\text{vol}} / \text{BW}$）、计算时间（$O / (R_{\text{peak}} \cdot \eta_{\text{hw}})$，其中 $\eta_{\text{hw}}$ 是硬件实际达到的峰值算力利用效率）以及固定开销（$L_{\text{lat}}$）。当计算项 $O / (R_{\text{peak}} \cdot \eta_{\text{hw}})$ 大于数据项 $D_{\text{vol}} / \text{BW}$ 时，工作负载为<strong>计算受限（Compute-bound）</strong>；反之则为<strong>带宽受限（Bandwidth-bound）</strong>。究竟落入哪种状态，取决于工作负载本身、执行条件（如批大小）以及部署硬件。若单次推理严格按顺序执行各阶段，其耗时直接相加；若单次请求内部实现重叠（例如在计算当前层的同时预取下一层权重），则耗时遵循真实数据依赖。而在生产环境中，请求通常作为连续流持续处理，分析重心随之从单任务延迟转向决定稳态吞吐率的限速阶段。</p>
+<h3 id="瓶颈原则the-bottleneck-principle">瓶颈原则（The Bottleneck Principle）</h3>
+<p>在一台实现了加载与计算重叠的流水线服务器上，如果处理器在每一步中有一半时间都在空等内存总线送来下一批权重，那么即使将加速器速度提升一倍，稳态吞吐率也不会有任何增长。铁律量化了每个阶段的耗时，而<strong>瓶颈原则</strong>则识别出决定连续吞吐率的限速阶段。在<strong>流水线执行（Pipelined Execution）</strong>中，内存系统在加速器计算第 $k$ 批数据时预取第 $k+1$ 批数据，最慢的阶段会掩盖其他阶段的耗时，决定相邻两次任务完成的间隔时间；只要系统瓶颈未被移动，加速非瓶颈阶段就无法提升理想稳态吞吐率（就像拓宽高速公路无法疏通前方窄桥造成的拥堵）。</p>
+<p>真实部署中还需要计入另一项可重叠阶段 $T_{\text{IO}}$，即通过存储或网络链路传输数据的时间（包括将请求卸载至远端服务器）。由此得到扩展后的流水线稳态下界，其中左侧 $T_{\text{pipelined}}$ 为稳态下每完成一个任务的耗时，固定开销 $L_{\text{lat}}$ 因无法与其他阶段重叠而位于 $\max$ 之外，且仅在其余阶段完美重叠时等号成立：</p>
+<p>\[
+T_{\text{pipelined}} \ge \max\left(\frac{D_{\text{vol}}}{\text{BW}},\; \frac{O}{R_{\text{peak}} \cdot \eta_{\text{hw}}},\; T_{\text{IO}}\right) + L_{\text{lat}}
+\]</p>
+<p>当系统处于带宽受限状态（$D_{\text{vol}} / \text{BW} > O / (R_{\text{peak}} \cdot \eta_{\text{hw}})$）时，提升峰值算力 $R_{\text{peak}}$ 无法提高理想流水线吞吐率，尽管缩短计算阶段仍可降低<strong>单个请求</strong>从开始到结束的串行延迟（单次请求需先加载输入再执行算术，而重叠数据流每任务只付出最慢阶段的代价）。因此，工程师在动手优化前必须明确两点：核心目标指标究竟是单次延迟还是稳态吞吐，以及当前的主导限制项是什么。<strong>加法形式</strong>支配单个串行任务的端到端路径，<strong>取最大值形式</strong>支配理想重叠连续流的完成间隔，而实际数据依赖关系决定了哪些阶段可以重叠。</p>
+<h3 id="工作负载原型workload-archetypes">工作负载原型（Workload Archetypes）</h3>
+<p>瓶颈原则将系统优化归结为识别特定工作负载的主导约束，其答案同时取决于 D·A·M 三个轴：单次请求携带的数据量、算法的算术与存储需求，以及执行该任务的机器特性。按“最先限制系统的物理瓶颈”而非模型家族来归类，可划分出四种<strong>工作负载原型（Workload Archetypes）</strong>。误判原型会把优化精力浪费在铁律的错误项上——例如给带宽受限的推理流水线增加峰值 FLOP/s，收益微乎其微。</p>
+<p>前两种原型直接对应铁律中的两个时间项：</p>
+<ol>
+<li><strong>计算受限（Compute-bound）</strong>：每搬运一字节数据执行大量算术运算（高算术强度），性能提升依赖于更高的算术吞吐、更高的硬件利用率与更强并行度；大型神经网络训练是典型代表。</li>
+<li><strong>带宽受限（Bandwidth-bound）</strong>：核心耗时卡在密集的权重或激活值搬运上，更宽的内存总线与更高的数据复用率远比追加峰值 FLOP/s 有效；自回归（逐 Token）文本生成是典型代表。Roofline 文献常称之为“内存受限（Memory-bound）”，本书特称为“带宽受限”，以区别于内存容量不足的情形。</li>
+</ol>
+<p>后两种原型则受制于铁律时间方程隐含的<strong>可行性前置条件</strong>——即工作集必须装得进内存，且能量预算必须负担得起运行开销：
+3. <strong>容量受限（Capacity-bound）</strong>：工作集所需内存超出单设备容量。在拥有庞大嵌入表的推荐系统中，不规则查表访问与极差的缓存局部性进一步加剧压力，内存容量、访问延迟与跨节点通信共同决定性能。
+4. <strong>功耗受限（Power-bound）</strong>：受限于严格能量预算。在始终在线传感场景中，单次推理能耗（而非峰值速度）决定了应用能否落地，因为每一次推理都在消耗有限的电池或采集能源。简言之，容量受限意味着“装不下”，功耗受限意味着“装得下却跑不起所需频率”。</p>
+<div class="callout"><p><strong>灯塔模型：五类基准工作负载</strong></p>
+<p>全书通过五个灯塔模型（Lighthouse Models）将系统铁律锚定于具体工程实践。下表列出了每个模型对应的典型工作负载原型与主流部署范式（即其“主场运行区间”）。需注意，改变批大小、模型尺寸或目标硬件会切换主导瓶颈——例如 ResNet-50 在批量处理时呈计算受限，但在 <code>batch = 1</code> 在线推理时可能转为带宽受限；MobileNetV2 虽处于“高效计算受限区间”，但部分算子每字节运算量较低，在特定移动加速器上也可能受限于内存带宽。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">灯塔模型</th>
+<th style="text-align:left">主导工作负载原型</th>
+<th style="text-align:left">典型部署范式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>ResNet-50</strong></td>
+<td style="text-align:left">计算受限（Compute-bound）</td>
+<td style="text-align:left">云端训练、边缘推理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2 / Llama</strong></td>
+<td style="text-align:left">带宽受限（解码阶段）</td>
+<td style="text-align:left">云端推理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DLRM</strong></td>
+<td style="text-align:left">容量受限（Capacity-bound）</td>
+<td style="text-align:left">大规模嵌入表云端部署</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MobileNetV2</strong></td>
+<td style="text-align:left">计算受限（高效区间）</td>
+<td style="text-align:left">移动端、边缘端</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>关键词检测（KWS）</strong></td>
+<td style="text-align:left">功耗受限（Power-bound）</td>
+<td style="text-align:left">TinyML、始终在线传感</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p>每种原型都会自然流向能够缓解其首要瓶颈的部署层级：</p>
+<ul>
+<li><strong>ResNet-50</strong> 锚定了计算受限区间：每张图像消耗约 $8.2\text{ GFLOP}$ 运算量，拥有 $2560$ 万参数，FP32（每权重 4 字节）下仅占 $102.2\text{ MB}$。其规整且计算密集的卷积结构使其成为衡量硬件加速器性能的经典基准。</li>
+<li><strong>GPT-2 / Llama</strong> 在自回归文本生成阶段将云端瓶颈从算力转移到了内存带宽：数十亿参数模型（GPT-2 达 $15$ 亿参数，Llama 涵盖 $70$ 亿至 $700$ 亿参数）远超片上缓存容量，权重常驻片外显存；单请求逐 Token 生成迫使处理器每生成一个 Token 就将全部权重经内存总线完整流式读取一遍，复用率极低。这一自回归瓶颈主导了大语言模型的服务成本，使大模型解码通常停留在云端，除非压缩变体能够装入本地设备。</li>
+<li><strong>DLRM（深度学习推荐模型）</strong> 是 Meta 提出的嵌入密集型推荐架构，在触及带宽或算力上限前就先撞上了内存容量前置条件：每个用户与物品都由一个可学习的嵌入向量表示，查表规模动辄超过 $100\text{ GB}$（Meta 更通过嵌入卸载技术将其扩展至 $100\text{ TB}$），内存容量与跨节点通信成为决定性约束。</li>
+<li><strong>MobileNetV2</strong> 将视觉任务带入移动与边缘包络：它执行与 ResNet-50 相同的图像分类任务，但通过<strong>深度可分离卷积（Depthwise Separable Convolutions）</strong>将单次昂贵滤波拆分为两步轻量操作，使计算量骤降 <strong>$13.7\times$</strong>，从而有机会在智能手机 $3\text{–}5\text{ W}$ 的功耗包络内实现实时推理。</li>
+<li><strong>关键词检测（KWS）</strong> 代表 TinyML 的始终在线传感原型：模型参数仅约 $20\text{ 万}$，INT8 量化（每权重 1 字节）后仅占约 $200\text{ KB}$（存于闪存），单次推理运算量约 $20\text{ MFLOP}$。权重首先必须装进千字节级存储；一旦装入，单次推理耗能就决定了设备可持续监听的寿命，因此被归类为功耗受限。</li>
+</ul>
+<p>对于高度受限的工作负载，可行性审查必须遵循<strong>两级筛选</strong>：第一级先检查容量前置条件，第二级再用铁律评估延迟。以贯穿后续章节的<strong>智能门铃（Smart Doorbell）</strong>场景为例：设备上运行一个视觉唤醒词（Visual Wake-Word）小模型（仅判断视野中是否出现行人），部署在低成本微控制器 <strong>ESP32-S3</strong> 上（配备 $4.2\text{ MB}$ 闪存用于存放权重与代码，以及 $512\text{ KB}$ 片上 SRAM 用于工作内存）。</p>
+<ul>
+<li><strong>第一级（容量初筛）</strong>：$0.5\text{ MB}$ 的 16 位权重仅占 $4.2\text{ MB}$ 闪存的 <strong>$11.9\%$</strong>（通过）。但通过闪存检查并不代表内存完全合格，中间激活值与运行时状态还必须单独核验能否装入更小的片上 SRAM。</li>
+<li><strong>第二级（铁律延迟核验）</strong>：该模型每帧需 $25\text{ MFLOP}$，ESP32-S3 在该精度下持续算力约 $0.25\text{ GFLOP/s}$，因此计算耗时为 $25 / 250 = 100\text{ ms}$，加上约 $1\text{ ms}$ 固定开销，总计 <strong>$101\text{ ms}$</strong>。这一估算满足该场景标准的 $200\text{ ms}$ 延迟预算（仍需补充核验传感器采集与数据搬运耗时）；但如果产品升级为更灵敏的门铃、将截止期限收紧至 <strong>$50\text{ ms}$</strong>，即便模型丝毫未变，延迟也将飙升至预算的 <strong>$202\%$</strong>（未通过）。在这一收紧场景的约束记分卡中，闪存远未饱和（$11.9\%$），延迟却成了压垮部署的限制约束。</li>
+</ul>
+<p>即便在同一颗微控制器上，收紧截止期限也会让延迟从“通过项”突变为“决定性瓶颈”；而在五个灯塔模型之间，资源需求的跨度更是高达数个数量级。每项需求能否通过容量与时间检验，最终取决于目标硬件平台的系统平衡。</p>
+<hr>
+<h2 id="系统平衡与硬件">系统平衡与硬件</h2>
+<p>一个在纸面上满足延迟预算的模型，部署到真实主机上仍可能陷入停滞——例如连接 CPU 与 GPU 的 PCIe 扩展总线成为传输瓶颈，或者单样本推理令加速器的矩阵单元处于“饥饿”状态。将铁律和工作负载原型落到真实硬件上，必须沿单台主机的全栈路径逐层追踪请求如何转化为硅片上的操作。</p>
+<h3 id="单机内部单节点软件硬件栈">单机内部：单节点软件硬件栈</h3>
+<p>当应用在单台机器上发起一次推理请求或一步训练时，任务会自上而下穿越四层<strong>单节点栈（Single-Node Stack）</strong>，这也是 D·A·M 分类中“机器”维度在单机内部的精细展开：</p>
+<ol>
+<li><strong>应用层（Application）</strong>：将数据与算法需求转化为具体的训练吞吐率或推理延迟目标。</li>
+<li><strong>ML 框架层（ML Framework）</strong>：将高层模型代码编译、翻译为面向目标目标的可执行算子序列。</li>
+<li><strong>操作系统、驱动与运行时层（OS, Drivers &amp; Runtime）</strong>：协调软硬件资源调度，并负责在主机内存与加速器显存之间搬运张量（多维数值数组）。</li>
+<li><strong>硬件层（Hardware）</strong>：内存容量、内存带宽、处理器间互连链路与峰值算力在此设定不可逾越的物理上限，内存墙在此反复显现。</li>
+</ol>
+<p>硬件层锁定了提供给任意模型的硅片契约三要素：内存带宽（$\text{BW}$）、峰值算力（$R_{\text{peak}}$）与执行开销（$L_{\text{lat}}$）；而模型结构则决定了每搬运一字节数据执行多少运算，从而决定了它最先触及哪一项上限。部署分析要回答的是“给定平台让哪项资源变得稀缺”。</p>
+<h3 id="将工作负载与硬件精准匹配">将工作负载与硬件精准匹配</h3>
+<p>在投入底层内核级性能剖析之前，验证主机硅片契约能否满足工作负载分为“先粗后细”两步：</p>
+<p><strong>第一步（粗筛）：操作延迟与关键路径法则。</strong> 计算机系统中的各类操作延迟跨越约八个数量级——从片上缓存命中或单次加速器乘法的约 $1\text{ ns}$，到移动端视觉模型单次推理的数毫秒，再到跨区域网络调用的数十至数百毫秒。这对应一条严格法则：<strong>任何单步延迟大于 $T_{\text{deadline}}$ 的操作，绝不能出现在总延迟预算为 $T_{\text{deadline}}$ 的系统关键路径（Critical Path）上</strong>。所谓关键路径，是流水线中耗时最长的串行依赖操作链；若 $100\text{ ms}$ 总预算的关键路径上存在一个 $200\text{ ms}$ 的跨区网络调用，无论其他阶段优化得多快，系统必然失败。同时，预处理与后处理往往可能比模型推理本身更耗时，导致真实关键路径远超单纯的模型执行时间。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-02-system-paradigms/vol1_system_paradigms_margin_001.svg" alt="Roofline 算术强度迁移示意图：增大批处理规模（Batching）可提高数据复用，将工作负载从内存带宽受限区间推向算力天花板" loading="lazy" /><figcaption>Roofline 算术强度迁移示意图：增大批处理规模（Batching）可提高数据复用，将工作负载从内存带宽受限区间推向算力天花板</figcaption></figure>
+<p><strong>第二步（细筛）：系统平衡与 Roofline 瓶颈分析。</strong> 对于通过粗筛的操作，由<strong>系统平衡（System Balance）</strong>——即硬件峰值算力与内存带宽之比 $R_{\text{peak}} / \text{BW}$（Roofline 模型中称为<strong>脊点 / 拐点 Ridge Point</strong>）——决定具体受限资源。通过比较工作负载的算术强度 $I = O / D_{\text{vol}}$（单位：FLOP/byte）与硬件拐点：若 $I < R_{\text{peak}} / \text{BW}$，工作负载处于带宽受限区间；若 $I > R_{\text{peak}} / \text{BW}$，则进入计算受限区间。因此，同一个 ResNet-50 模型，在高批大小训练时是计算受限的，而在 <code>batch = 1</code> 单图推理时则偏向带宽受限。</p>
+<div class="callout"><p><strong>速算分析（Napkin Math）：ResNet-50 在云端加速器与移动端 NPU 上的对比</strong></p>
+<p><strong>问题</strong>：ResNet-50 单图推理（<code>batch = 1</code>）在（a）高端数据中心加速器（NVIDIA A100）与（b）旗舰移动端神经处理单元（NPU）上，分别是计算受限还是带宽受限？（已知 ResNet-50 单次推理需 $8.2\text{ GFLOP}$，$2560$ 万参数，FP32 占 $102.2\text{ MB}$，FP16 占 $51.1\text{ MB}$。）</p>
+<p><strong>(a) 云端数据中心加速器（A100，<code>batch = 1</code>，FP16）</strong>
+分析模型计入权重与激活值流量，假设单次推理共搬运 $97.0\text{ MB}$ 数据（注：该值为建模流量而非静态权重体积，复用与运行时调度会改变之）：</p>
+<ul>
+<li>峰值算力：$312\text{ TFLOP/s}$（FP16）；内存带宽：$2.04\text{ TB/s}$。</li>
+<li>计算时间：$T_{\text{compute}} = \frac{8.20 \times 10^9}{3.12 \times 10^{14}} = 0.026\text{ ms}$。</li>
+<li>内存搬运时间：$T_{\text{memory}} = \frac{9.70 \times 10^7}{2.04 \times 10^{12}} = 0.048\text{ ms}$。</li>
+<li><strong>结论</strong>：瓶颈为<strong>内存带宽</strong>（访存比计算慢 $1.8\times$）。硬件拐点 $R_{\text{peak}}/\text{BW} = 312\text{ TFLOP/s} \div 2.04\text{ TB/s} \approx 153\text{ FLOP/byte}$，而模型算术强度 $I = \frac{8.20 \times 10^9}{9.70 \times 10^7} = 85\text{ FLOP/byte} < 153\text{ FLOP/byte}$。由于 <code>batch = 1</code> 权重复用不足，即便顶级云端加速器也受限于带宽。因工作负载距离拐点不足两倍，实际核函数的计算效率 $\eta_{\text{hw}}$ 与有效带宽将决定实测主导项。</li>
+</ul>
+<p><strong>(b) 移动端旗舰 NPU（<code>batch = 1</code>，INT8）</strong>
+INT8 量化下权重占 $25.6\text{ MB}$，计入激活流量后建模总搬运量为 $48.5\text{ MB}$：</p>
+<ul>
+<li>峰值算力：约 $35\text{ TOPS}$（INT8，万亿次整数操作/秒）；内存带宽：约 $51.2\text{ GB/s}$（LPDDR5 低功耗移动内存）。</li>
+<li>计算时间：$T_{\text{compute}} = \frac{8.20 \times 10^9}{3.50 \times 10^{13}} = 0.23\text{ ms}$。</li>
+<li>内存搬运时间：$T_{\text{memory}} = \frac{4.85 \times 10^7}{5.12 \times 10^{10}} = 0.95\text{ ms}$。</li>
+<li><strong>结论</strong>：瓶颈同样为<strong>内存带宽</strong>（访存比计算慢 $4.0\times$）。</li>
+</ul>
+<p><strong>系统洞见</strong>：在峰值速率假设下，两个平台在 <code>batch = 1</code> 时均为带宽受限。A100 凭借高出 $39.8\times$ 的内存带宽（$2.04\text{ TB/s}$ 对比 $51.2\text{ GB/s}$），在各自 FP16 与 INT8 流量假设下实现了约 $19.9\times$ 更低的建模访存耗时（并非端到端实测加速比）。这说明在推理部署中，减少数据搬运量与降低位宽往往比堆砌峰值 FLOP/s 更有效。只有当批处理（每加载一次权重供全部 $B$ 个样本复用）将数据复用推高至 $I > R_{\text{peak}}/\text{BW}$ 时，ResNet-50 才会跨过拐点转为计算受限。</p>
+</div>
+<p>训练与推理之间的批大小差异，只是执行阶段切换引发全局变化的冰山一角。物理约束会在训练（参数可变）与推理（参数不可变）两个阶段同时重塑 D·A·M 三个维度（注：云端服务也可通过请求批处理来换取吞吐）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">D·A·M 维度</th>
+<th style="text-align:left">训练阶段（权重可变 Mutable）</th>
+<th style="text-align:left">推理阶段（权重不可变 Immutable）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>数据（Data）</strong></td>
+<td style="text-align:left">追求极致吞吐：大批量、随机打乱、数据增强</td>
+<td style="text-align:left">追求低延迟：单样本、数据时效性与响应速度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>算法（Algorithm）</strong></td>
+<td style="text-align:left">学习阶段：双向计算（前向+反向），依据样本更新参数</td>
+<td style="text-align:left">预测阶段：将固定权重应用于新输入</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>机器（Machine）</strong></td>
+<td style="text-align:left">吞吐优化型：高带宽集群、大容量显存与内存</td>
+<td style="text-align:left">延迟优化型：边缘设备、专用推理加速器</td>
+</tr>
+</tbody>
+</table></div>
+<p>将前述概念包络落地到具体商业硬件平台，即可得到覆盖四大范式的<strong>硬件光谱表</strong>。需注意，“示例平台”与“功耗”两列刻画的是完整系统（如整座云端 Pod），而“层级算力”与“层级内存带宽”刻画的是单个设备的典型特征阈值；由于各层级芯片主打的数值精度不同（云端标 16 位算力，边缘端覆盖 8 位整数嵌入式模组至 4 位稀疏工作站芯片），算力列不可直接跨精度排序——若统一按 16 位稠密算力对比，单颗 TPU v4 的吞吐是 DGX Spark 的 $2.2\times$，内存带宽是其 $4.4\times$。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">部署范式</th>
+<th style="text-align:left">代表性硬件平台</th>
+<th style="text-align:center">单设备层级算力</th>
+<th style="text-align:center">单设备内存带宽</th>
+<th style="text-align:center">系统功耗</th>
+<th style="text-align:center">价格参考</th>
+<th style="text-align:left">首要限制约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Cloud ML</strong></td>
+<td style="text-align:left">Google TPU v4 Pod：4,096 颗 TPU v4（单颗 275 TFLOP/s BF16，整机 1.1 EFLOP/s），128 TB HBM2</td>
+<td style="text-align:center">$> 200\text{ TFLOP/s}$</td>
+<td style="text-align:center">$> 1000\text{ GB/s}$</td>
+<td style="text-align:center">约 3 MW/Pod；PUE 1.1–1.3</td>
+<td style="text-align:center">按需租用</td>
+<td style="text-align:left">算力（训练）；内存带宽（LLM 解码）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Edge ML</strong></td>
+<td style="text-align:left">NVIDIA DGX Spark：GB10 Grace Blackwell（1 PFLOP/s 稀疏 FP4），128 GB LPDDR5x，4 TB NVMe</td>
+<td style="text-align:center">1–100 TOPS（INT8）至 ~1 PFLOP/s（稀疏 FP4）</td>
+<td style="text-align:center">8–273 GB/s</td>
+<td style="text-align:center">约 200 W；典型边缘 100 W 级</td>
+<td style="text-align:center">约 3,000–5,000 美元</td>
+<td style="text-align:left">内存带宽</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Mobile ML</strong></td>
+<td style="text-align:left">旗舰智能手机：移动 SoC（CPU + GPU + NPU），8–16 GB RAM，128 GB–1 TB 存储</td>
+<td style="text-align:center">15–45 TOPS</td>
+<td style="text-align:center">51.2–77 GB/s</td>
+<td style="text-align:center">3–5 W</td>
+<td style="text-align:center">999 美元起</td>
+<td style="text-align:left">能量（电池容量与被动散热）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TinyML</strong></td>
+<td style="text-align:left">ESP32-S3：双核 240 MHz，512 KB SRAM，4.2 MB 闪存</td>
+<td style="text-align:center">$< 1\text{ TOPS}$</td>
+<td style="text-align:center">—</td>
+<td style="text-align:center">活跃 0.05–1.2 W；平均目标 $< 1\text{ mW}$</td>
+<td style="text-align:center">约 10 美元</td>
+<td style="text-align:left">内存容量（工作状态须装入 SRAM）</td>
+</tr>
+</tbody>
+</table></div>
+<p>以完整系统跨度审视，内存容量从云端的 $128\text{ TB}$ 骤降至 TinyML 的 $512\text{ KB}$，缩减幅度高达 <strong>$2.68\text{ 亿倍}$</strong>；功耗从约 $3\text{ MW}$ 降至不足 $1\text{ mW}$ 的平均目标；硬件采购成本横跨六个数量级（从数百万美元集群到 $10\text{ 美元}$ 的微控制器）。再加上数据中心设施的<strong>电源使用效率（PUE，即设施总能耗与 IT 设备能耗之比）</strong>等额外开销（哪怕 PUE 低至 $1.06$，在兆瓦级规模下非计算冷却与配电损耗依然惊人；而 TinyML 虽无设施制冷成本，其传感、通信、电源转换损耗与休眠功耗仍须计入整机能耗），这些悬殊的物理与经济落差决定了模型压缩为何随预算收紧而变得不可或缺。</p>
+<div class="callout"><p><strong>系统视角：跨范式的系统平衡</strong></p>
+<p>上述硬件光谱表的最后一列正是通过流水线瓶颈方程解读各层级的直接结果：对于云端与边缘端，首要限制约束落在时间方程的显式项中（云端训练受算力限制，奖励高利用率与大批量；云端 LLM 解码与边缘推理受内存带宽限制，奖励模型瘦身、低精度与高权重复用，堆砌算力收效甚微）。而进入电池供电设备后，系统增加了时间方程之外的隐式前置约束：移动端在严格的热上限下对功率做时间积分，低精度与占空比调度（Duty Cycling，仅在需要时运行模型）可同时延长续航并维持持续速度；TinyML 则在任何时间或能耗分析之前先面临严苛的内存容量门槛——权重与代码须装入闪存，激活值与运行时状态须装入片上 SRAM。</p>
+</div>
+<p>从仓库级数据中心一路向下到微控制器，呈现出一条“以原始算力换取能效与内存效率”的物理梯度。接下来四节将沿此梯度逐层剖析，每节均围绕统一约束图谱的四个分支展开：<strong>限制约束（Limiting Constraint）</strong>、<strong>系统响应（System Response）</strong>、<strong>失效边界（Failure Boundary）</strong>与<strong>适配工作负载（Workloads That Fit）</strong>。</p>
+<hr>
+<h2 id="云端-ml算力最大化">云端 ML：算力最大化</h2>
+<p>位于物理梯度顶端的是 <strong>Cloud ML</strong>，它在集中式数据中心内汇集兆瓦级供电、液冷散热与海量加速器，以承接任何本地设备都无法容纳的工作负载。以训练 <strong>GPT-3</strong> 所需的估算资源为例：总计算量高达 $3{,}634\text{ PFLOP-days}$（$1\text{ PFLOP-day}$ 为每秒 $10^{15}$ 次浮点运算持续一天，约合 $8.6 \times 10^{19}$ 次浮点运算），相当于 $10{,}000$ 颗 V100 GPU 按报告的持续速率连续运行约 $15\text{ 天}$，耗电约 $1.3\text{ GWh}$。任何智能手机或边缘服务器都无法在合理周期内完成这一任务，唯有具备庞大聚合算力、显存与存储的数据中心集群才能胜任。</p>
+<p>“苦涩的教训（The Bitter Lesson）”在云端以硬件形态充分显现：能够随算力规模扩展的通用方法持续胜出，而它们吞噬的海量算力必然向能够汇集兆瓦级电力与液冷设施的地点集中。在延迟可容忍的前提下，云端提供其他范式望尘莫及的计算规模——并且云端训练出的大模型或经蒸馏压缩后的衍生模型，日后仍可部署至靠近用户与传感器的端侧。</p>
+<p>通过<strong>公用事业计算模式（Utility Computing）</strong>，云服务商拥有并运维绝大多数企业无力独立构建的专用异构硬件组合并按需出租，从而自然承载了四大工作负载原型中的三种：</p>
+<ul>
+<li><strong>计算受限型</strong>（如 ResNet 与基础大模型训练）：在数千颗加速器上持续输出 TFLOP/s 级算力；</li>
+<li><strong>带宽受限型</strong>（如大语言模型推理）：依托 HBM 的 TB/s 级高显存带宽；</li>
+<li><strong>容量受限型</strong>（如 DLRM 推荐系统）：将超 TB 级嵌入表分片存放在池化的主机内存与加速器显存中，借助高速集群互连完成分布式查表与梯度更新。</li>
+</ul>
+<p>即便以云端为核心的服务也常跨层级分工（例如语音助手在设备端常驻唤醒词检测，在云端运行自然语言理解）；同时，无论集群扩展到多少万颗芯片，其基本构建单元仍是单台主机，前文所述的单节点栈物理极限在每个节点内部依然生效。</p>
+<div class="callout"><p><strong>核心定义：云端机器学习（Cloud ML）</strong></p>
+<p><strong>云端机器学习</strong>是一种将 ML 工作负载部署在集中式数据中心、以通信延迟换取弹性计算规模的部署范式，它使计算能力与数据源及用户的物理位置解耦。</p>
+<ol>
+<li><strong>核心意义</strong>：提供所有层级中最高的 $R_{\text{peak}}$（单个云区域可池化数千颗加速器，受容量、配额与成本约束）。其代价是 $L_{\text{lat}}$ 项：跨大陆距离带来的 $10\text{–}100\text{ ms}$ 最小往返延迟使远端云路径无法满足亚 $10\text{ ms}$ 响应需求。</li>
+<li><strong>范式区分</strong>：边缘 ML 在固定本地 $R_{\text{peak}}$ 下优先保障本地响应与数据局部性；云端 ML 则以可变的 $L_{\text{lat}}$ 为代价优先换取弹性 $R_{\text{peak}}$。</li>
+<li><strong>常见陷阱</strong>：误以为云端 ML 等于“无限算力”。事实上，物理距离强加的往返延迟（$L_{\text{lat}}$）与将数据传入数据中心的耗时（$D_{\text{vol}} / \text{BW}$）是软件优化无法消除的物理硬底线。</li>
+</ol>
+</div>
+<p><strong>云端 ML 约束图谱</strong>清晰概括了该层级的四个系统维度：</p>
+<ul>
+<li><strong>限制约束</strong>：任务规模超越单机上限；数据或状态天然集中；延迟预算宽松；资源用量具有弹性波动。</li>
+<li><strong>系统响应</strong>：池化加速器与存储；对数据与模型进行分片；机群级统一调度；集中化运维。</li>
+<li><strong>失效边界</strong>：光速传播延迟；强互联网依赖；数据主权与隐私暴露；利用率驱动的成本失控。</li>
+<li><strong>适配工作负载</strong>：大模型训练、大规模推荐系统、异步欺诈检测、云端辅助语音理解。</li>
+</ul>
+<p>当应用进入毫秒级实时控制闭环时，网络延迟不再只是工程不便，而是不可逾越的物理红线。</p>
+<div class="callout"><p><strong>速算分析（Napkin Math）：距离惩罚（The Distance Penalty）</strong></p>
+<p><strong>问题</strong>：工厂车间的一条机械臂配备实时安全监控系统，需在 $10\text{ ms}$ 内完成端到端响应以防工伤。若推理模型部署在距离工厂 $1{,}500\text{ km}$ 的区域云数据中心（不到跨大陆距离的一半），能否满足安全预算？</p>
+<p><strong>物理计算</strong>：</p>
+<ol>
+<li>光纤光速：约 $200{,}000\text{ km/s}$。</li>
+<li>往返传播延迟：$(1{,}500\text{ km} \times 2) / 200{,}000\text{ km/s} = 15\text{ ms}$。</li>
+<li><strong>结论</strong>：仅光信号往返传播就需要 $15\text{ ms}$，在模型开始任何一次推理之前就已经超出 $10\text{ ms}$ 端到端预算整整 $5\text{ ms}$。</li>
+</ol>
+<p><strong>系统洞见</strong>：该区域云路径仅凭传播下限即被彻底否决。将模型迁至机械臂旁的边缘设备虽可消除远端传播项，但仍需针对完整的本地“传感—推理—控制”链路验证是否满足 $10\text{ ms}$ 截止期限。</p>
+</div>
+<h3 id="云端基础设施与规模">云端基础设施与规模</h3>
+<p>若工作负载不处于毫秒级控制环内，接受网络距离便能换取本地设施无法企及的物理算力规模。在数百 TB 数据上训练前沿模型，需要将数千颗专用加速器芯片紧密互联为一台巨型超级计算机。TPU 超级计算集群通过液冷机柜与高密度光互连组织数千颗芯片，在兆瓦级功耗支撑下提供 PFLOP/s 至 EFLOP/s 级的低精度矩阵吞吐能力。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-02-system-paradigms/cloud_ml_tpu.jpeg" alt="云端数据中心规模实景：液冷机柜与密集光互连将数千颗专用 TPU 芯片聚合为百亿亿次级矩阵算力集群" loading="lazy" /><figcaption>云端数据中心规模实景：液冷机柜与密集光互连将数千颗专用 TPU 芯片聚合为百亿亿次级矩阵算力集群</figcaption></figure>
+<p>集中化还改变了模型服务与治理模式：云 API 让训练好的模型即时触达全球移动端、Web 与 IoT 终端；共享基础设施支持团队统一版本管理；按使用量计费的模式将前期资本支出（CapEx）转化为随需求伸缩的运营支出（OpEx）。</p>
+<p>然而，规模庞大并不意味着云端处处占优。<strong>数据引力原则（Data-Gravity Principle）</strong>揭示了原因：将体积为 $D_{\text{vol}}$ 的数据集经带宽为 $\text{BW}_{\text{network}}$ 的链路发往云端，耗时 $D_{\text{vol}} / \text{BW}_{\text{network}}$ 随数据量线性增长；而将计算（模型权重与代码）反向推送至数据所在地的开销几乎恒定，不受远端数据规模影响。当数据量不断膨胀时，搬运数据的代价终将超过搬运计算的代价。部署范式的选择取决于主导物理约束，而非谁拥有最大的理论吞吐量。</p>
+<h3 id="云端-ml-的权衡与约束">云端 ML 的权衡与约束</h3>
+<p>一次区域云故障可能让所有在线客户端瞬间瘫痪，一次突发流量洪峰则可能让弹性 GPU 池产生失控账单。除延迟与网络抖动之外，集中化还伴随三项深层成本：</p>
+<ol>
+<li><strong>隐私与安全合规</strong>：将敏感数据发送至远端数据中心扩大了暴露面，并增加合规复杂度。受《通用数据保护条例》（GDPR）或《健康保险流通与责任法案》（HIPAA）监管的机构，必须落实与法律义务相匹配的技术与治理保障；隐私增强计算虽可减少敏感信息外泄，但只能作为基础设施管控的补充而非替代。</li>
+<li><strong>财务与全生命周期成本（TCO）</strong>：单纯对比加速器小时单价会掩盖网络出站流量费（Egress，云商对流出其网络的数据收取费用）、持久化存储与托管编排的累积开销。严谨的架构评估必须比较<strong>总拥有成本（TCO）</strong>，在同一生命周期内综合核算硬件购置、电力、制冷、网络与运维人力。</li>
+<li><strong>网络依赖与厂商锁定（Vendor Lock-in）</strong>：任何链路中断都会立即导致服务降级或中断；专有云 API 则会大幅抬高跨云迁移的成本。</li>
+</ol>
+<p>下面通过一个具体视觉服务场景对比固定容量云部署与本地边缘服务器的年度局部预算（假设每天 $100\text{ 万}$ 次 ResNet-50 级推理、单次 $10\text{ ms}$、响应体 $100\text{ KB}$、生命周期 $3\text{ 年}$；云端为满足冗余与峰值余量配置 $4$ 台实例。需注意，两表均属说明性局部预算，未计入云端运维人力、边缘高可用冗余、现场施工与故障恢复成本）：</p>
+<p><strong>云端推理年度预算（固定容量池）</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">成本构成</th>
+<th style="text-align:left">估算方式</th>
+<th style="text-align:right">年度成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>GPU 推理实例</strong></td>
+<td style="text-align:left">4 台实例 $\times$ 8,760 小时/年 $\times$ 0.75 美元/小时</td>
+<td style="text-align:right">约 26,280 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>网络出站流量（Egress）</strong></td>
+<td style="text-align:left">100 GB/天 $\times$ 365 天/年 $\times$ 0.09 美元/GB</td>
+<td style="text-align:right">约 3,285 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>负载均衡器</strong></td>
+<td style="text-align:left">0.025 美元/小时 + 容量单元费</td>
+<td style="text-align:right">约 3,723 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>监控与日志</strong></td>
+<td style="text-align:left">指标监控与告警</td>
+<td style="text-align:right">约 2,000 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>云端年度合计</strong></td>
+<td style="text-align:left"></td>
+<td style="text-align:right"><strong>约 35,288 美元/年</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>本地边缘服务器年度预算</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">成本构成</th>
+<th style="text-align:left">估算方式</th>
+<th style="text-align:right">年度成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>硬件折旧（CapEx）</strong></td>
+<td style="text-align:left">15,000 美元 $\div$ 3 年折旧期</td>
+<td style="text-align:right">约 5,000 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>电力（7×24 运行）</strong></td>
+<td style="text-align:left">300 W $\times$ 8,760 小时/年 $\times$ 0.12 美元/kWh</td>
+<td style="text-align:right">约 315 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>制冷开销</strong></td>
+<td style="text-align:left">约占电力成本的 30%</td>
+<td style="text-align:right">约 95 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>网络（专线光纤）</strong></td>
+<td style="text-align:left">远程管理固定线路</td>
+<td style="text-align:right">约 1,200 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DevOps 运维人力</strong></td>
+<td style="text-align:left">0.1 FTE $\times$ 150,000 美元年薪</td>
+<td style="text-align:right">约 15,000 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>边缘年度合计</strong></td>
+<td style="text-align:left"></td>
+<td style="text-align:right"><strong>约 21,610 美元/年</strong></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>速算分析（Napkin Math）：云端与边缘年度预算对比</strong></p>
+<p><strong>计算</strong>：在每日 $100\text{ 万}$ 次推理的运行点上，云端与边缘的年支出差额为 $35{,}288 - 21{,}610 = 13{,}678\text{ 美元/年}$，边缘方案低约 <strong>$38.8\%$</strong>。值得注意的是，云端支出几乎全来自“预置容量”而非“实际用量”：按单次 $10\text{ ms}$ 计，全天流量仅消耗约 $2.8\text{ GPU-小时}$，仅占 $4$ 台实例每日 $96\text{ GPU-小时}$ 供给的 <strong>$2.9\%$</strong> 利用率，唯有出站流量费随请求量线性变动。由于固定云池底薪本身已高于边缘总预算，在固定配置前提下不存在使云端更便宜的流量拐点；真正有意义的盈亏平衡分析必须基于按需弹性伸缩的云资源。</p>
+<p><strong>系统洞见</strong>：边缘年度预算的主导项并非硬件，而是<strong>运维人力</strong>（$15{,}000 \div 21{,}610 \approx 69.4\%$）。且这一结论仅适用于单台本地服务器；一旦扩展到数百上千个分布式站点，随之倍增的现场运维人力可能彻底抹平边缘硬件的成本优势。</p>
+</div>
+<p>即便存在上述局限，集中式云端仍是需要弹性容量的消费级服务（如语音助手后台、全站推荐引擎）的天然归宿。只有当延迟预算跌破远端链路极限、或原始数据流量撑爆广域网带宽时，计算才必须向数据源头迁移。</p>
+<hr>
+<h2 id="边缘-ml延迟与隐私">边缘 ML：延迟与隐私</h2>
+<p>前文工厂机械臂安全监控的速算结果只留下了一条出路：将模型直接部署在机械臂旁。<strong>边缘 ML（Edge ML）</strong>正是建立在这一架构迁移之上——用云端的弹性算力，换取极短的请求路径与本地数据留存。从系统铁律来看，将计算紧邻传感器部署，从请求路径中彻底移除了广域网传输与远端传播下限 $L_{\text{lat}}$，使单次请求延迟仅受限于本地计算、本地访存与设备固定开销。当然，物理临近本身并不自动保证达标：本地硬件算力固定，完整的“传感—推理—控制”路径仍须通过实测验证。</p>
+<div class="callout"><p><strong>核心定义：边缘机器学习（Edge ML）</strong></p>
+<p><strong>边缘机器学习</strong>是一种将计算物理部署在数据源紧邻位置、以本地实时响应与数据局部性为首要优化目标的部署范式。</p>
+<ol>
+<li><strong>核心意义</strong>：规避云端的距离惩罚（$L_{\text{lat}}$），以固定的本地计算容量（$R_{\text{peak}}$）换取低延迟与数据就地留存。</li>
+<li><strong>范式区分</strong>：云端 ML 优先优化吞吐规模，边缘 ML 优先满足响应截止期限与本地数据管控；与 TinyML 不同，边缘 ML 仍可使用工作站级加速器（如通用 GPU）。</li>
+<li><strong>常见陷阱</strong>：误以为边缘 ML 特指某一类硬件。事实上，边缘 ML 是一种<strong>位置范式</strong>——从物联网网关、工业 PC 到机房本地服务器，只要物理紧邻数据源，皆属于边缘 ML。</li>
+</ol>
+</div>
+<p>除了毫秒级实时截止期限，数据主权与隐私合规同样推动着计算下沉。<strong>边缘 ML 约束图谱</strong>的四个维度如下：</p>
+<ul>
+<li><strong>限制约束</strong>：亚 $100\text{ ms}$ 实时响应；原始数据率宽于网络管道；数据须留在本地场所；站点须支持断网自治。</li>
+<li><strong>系统响应</strong>：在传感器旁部署算力；上传前本地过滤聚合；使用本地加速器；仅同步摘要结果。</li>
+<li><strong>失效边界</strong>：本地容量固定；分布式设备物理安全；大规模机群运维管理；跨站模型更新协同。</li>
+<li><strong>适配工作负载</strong>：工业物联网（IIoT）、零售视频分析、自动驾驶汽车、医院医学影像。</li>
+</ul>
+<figure class="book-figure"><img src="../assets/images/vol1-02-system-paradigms/vol1_system_paradigms_margin_002.svg" alt="边缘带宽瓶颈示意图：原始传感器数据流宽度可能远超广域网上传管道容量" loading="lazy" /><figcaption>边缘带宽瓶颈示意图：原始传感器数据流宽度可能远超广域网上传管道容量</figcaption></figure>
+<p>即使应用的延迟预算十分宽松，<strong>物联网数据墙（IoT Data Wall）</strong>——即连续原始传感器数据率超过广域网上行带宽——也能单凭带宽一项就彻底否决纯云端摄取方案。</p>
+<div class="callout"><p><strong>速算分析（Napkin Math）：视频流带宽瓶颈</strong></p>
+<p><strong>问题</strong>：一座工厂质检车间部署了 $100$ 台 $1080\text{p}$、$30\text{ FPS}$ 摄像头。直接上传视频流会触发带宽瓶颈吗？边缘本地处理能削减多少带宽？</p>
+<p><strong>物理计算</strong>：</p>
+<ol>
+<li><strong>单路原始码率</strong>：$1920 \times 1080 \times 3\text{ 字节} \times 30\text{ FPS} \approx 186.6\text{ MB/s}$。</li>
+<li><strong>总原始码率</strong>：$100 \times 186.6\text{ MB/s} = 18.7\text{ GB/s}$。</li>
+<li><strong>网络现实</strong>：即便是独占的 $10\text{ Gbps}$（$1.25\text{ GB/s}$）专线也完全无法承载——需求是可用带宽的 <strong>$14.9\times$</strong>。</li>
+<li><strong>回取成本</strong>：即便勉强存上云端，日后若需拉回重标以重新训练，按 $0.09\text{ 美元/GB}$ 出站流量费计算，每月账单将高达 <strong>$440\text{ 万美元}$</strong>。</li>
+</ol>
+<p><strong>系统洞见</strong>：在给定链路上实时上传原始视频在物理上<strong>不可能</strong>。必须采用本地处理或压缩表征（压缩须保证不损失缺陷检测所需信息与时效）。若边缘服务器仅上传缺陷告警元数据（每事件 $1\text{ KB}$，全车间约 $20\text{ 事件/秒}$），上行带宽需求将骤降约 <strong>$933{,}120\times$</strong>。</p>
+</div>
+<p>对于依赖电池供电的无线边缘终端（无线摄像头、无人机、可穿戴设备），无线射频传输的能量开销构成了比带宽更严苛的物理上限。卸载决策必须同时权衡毫秒与焦耳。</p>
+<div class="callout"><p><strong>速算分析（Napkin Math）：无线传输能耗 vs 本地推理能耗</strong></p>
+<p><strong>问题</strong>：一台电池供电设备（如手机）处理单次推理的 $1\text{ MB}$ 原始输入，应直接在本地 NPU 推理还是上传云端？（已知 Wi-Fi/LTE 传输能耗 $E_{\text{tx}} = 100\text{ mJ/MB}$；本地 MobileNetV2 在 NPU 上的计算能耗 $E_{\text{local}} = 0.1\text{ mJ/次}$，不含整机其余组件。）</p>
+<p><strong>计算</strong>：</p>
+<ol>
+<li><strong>云端卸载方案</strong>：$E_{\text{transmit}} \approx D_{\text{vol}} \times E_{\text{tx}} = 1\text{ MB} \times 100\text{ mJ/MB} = 100\text{ mJ}$。</li>
+<li><strong>本地推理方案</strong>：$E_{\text{local}} \approx 0.1\text{ mJ}$。</li>
+</ol>
+<p><strong>系统洞见</strong>：传输原始数据的能耗是本地 NPU 推理的 <strong>$1{,}000\times$</strong>。即便把整个推理窗口内手机整机功耗都算到本地推理头上（约 $2.6\text{ mJ}$），无线传输依然贵 <strong>$39\times$</strong>。哪怕云端算力无穷大（$T \approx 0$），电池物理预算依然坚定偏向本地推理。</p>
+</div>
+<p>将视野拉远到整个部署光谱，单次推理能耗横跨了整整<strong>八个数量级（$1\text{ 亿倍}$）</strong>：从始终在线的 TinyML 关键词检测（约 $10\text{ }\mu\text{J}$）、智能手机整机运行 MobileNetV2（约 $2.6\text{ mJ}$）、边缘 NVIDIA Jetson 嵌入式 GPU 视觉推理、云端单卡 A100 运行 <code>batch = 1</code> ResNet-50（约 $15.5\text{ mJ}$），一直攀升到云端大语言模型单次查询（约 $1\text{ kJ}$，含数据中心级综合开销的量级锚点）。</p>
+<div class="callout"><p><strong>系统视角：如何正确解读单次推理能耗对比</strong></p>
+<p>跨层级的能耗量级对比综合了模型估算的设备级能耗与场景量级锚点，并非严格同口径的能效测试。例如云端 ResNet-50 的 $15.5\text{ mJ}$ 仅计入单颗 A100 在 $0.07\text{ ms}$ 推理窗口内约 $230\text{ W}$ 的平均功耗，未计入主机 CPU、内存、网络与冷却（整台服务器功耗约 $1\text{ kW}$，整机口径会高出数倍）。</p>
+<p>若借用一块常见的智能手机电池（$3.7\text{ V}$、$3000\text{ mAh}$）标称储能作为直观的能量标尺：同等能量足以支撑约 <strong>$40\text{ 亿次}$</strong> TinyML 关键词检测，却仅够支付约 <strong>$40\text{ 次}$</strong> 云端大语言模型查询（注：云端能耗消耗在数据中心而非手机电池；而关键词检测的实际续航还取决于推理频率、休眠功耗、传感器与射频开销）。</p>
+</div>
+<h3 id="数据局部性不变量当网络注定太慢时">数据局部性不变量：当网络注定太慢时</h3>
+<p>即使电池驱动的无人机或摄像头负担得起射频能量，无线链路仍会撞上一道更直接的墙——时间。当配送无人机以 $60\text{ FPS}$ 采集 $4\text{K}$ 视频进行避障时，在蜂窝链路上发出一帧未压缩图像的时间，远超下一帧到达前的 $16.7\text{ ms}$ 窗口。将云端一节的“数据引力原则”细化到单个请求与截止期限，便得到<strong>数据局部性不变量（The Data Locality Invariant）</strong>。</p>
+<div class="callout"><p><strong>核心定义：数据局部性不变量（The Data Locality Invariant）</strong></p>
+<p><strong>数据局部性不变量</strong>指出：任何远端硬件都无法缩短将输入数据经网络发送并返回的时间；因此，只要远端路径的理论下界（网络传输时间、网络固定延迟与理想远端计算时间之和）已经超过服务截止期限 $T_{\text{deadline}}$，远端卸载方案便被直接排除。远端完整耗时 $T_{\text{remote}}$ 满足下界：</p>
+<p>\[
+T_{\text{remote}} \ge \frac{D_{\text{vol}}}{\text{BW}_{\text{network}}} + L_{\text{lat,network}} + \frac{O}{R_{\text{peak,remote}} \cdot \eta_{\text{hw,remote}}}
+\]</p>
+<p>其中 $\text{BW}_{\text{network}}$ 为卸载链路带宽，$L_{\text{lat,network}}$ 涵盖传播、路由与协议握手延迟，$R_{\text{peak,remote}}$ 与 $\eta_{\text{hw,remote}}$ 为远端算力与效率。由于该下界省略了远端访存、排队、预处理、运行时开销与响应序列化，下界超标即可一票否决远端路径；下界达标仅意味着进入完整路径实测候选。</p>
+<ol>
+<li><strong>核心意义</strong>：不可被远端算力压缩的不变量正是传输与传播时间。该不变量刻画了一个<strong>局部性拐点（Locality Crossover）</strong>——当单次输入体积大到仅传输时间就耗尽截止期限时，再快的远端硬件也无力回天；本地路径则需另行检验自身完整耗时与资源极限。</li>
+<li><strong>范式区分</strong>：系统铁律拆解单条执行路径，数据局部性不变量则用截止期限率先否决理想化的远端路径。</li>
+<li><strong>常见陷阱</strong>：误以为 5G/6G 能“消灭”局部性问题。高速无线通信虽提高了 $\text{BW}_{\text{network}}$，却无法消除光速传播与协议延迟，远端路径依然可能违背严苛的实时截止期限。</li>
+</ol>
+</div>
+<p>这一公式同样解释了边缘、移动端与 TinyML 共享的四大局部性收益：将广域网传输移出关键路径（需校验本地完整路径满足 $T_{\text{local}} \le T_{\text{deadline}}$）；将上行流量从原始传感器流压缩为轻量事件遥测；缩小传输层面的数据攻击面（需注意：本地处理本身不等同于隐私合规，静态数据访问控制、留存周期与二次使用治理同样关键）；以及在本地供电正常时具备广域网断网自治能力。</p>
+<div class="callout"><p><strong>速算分析（Napkin Math）：无人机避障的局部性拐点</strong></p>
+<p><strong>问题</strong>：一架无人机运行 $4\text{K}$、$60\text{ FPS}$ 避障视觉系统，能否卸载到云端？（已知单帧未压缩 $4\text{K}$ 图像 $D_{\text{vol}} \approx 24.9\text{ MB}$；蜂窝上行带宽 $\text{BW}_{\text{network}} = 100\text{ Mb/s}$；远端网络往返加计算响应 $110\text{ ms}$；每帧截止期限 $16.7\text{ ms}$。）</p>
+<p><strong>计算</strong>：</p>
+<ol>
+<li><strong>传输时间</strong>：$(24.9\text{ MB} \times 8\text{ bit/byte}) / 100\text{ Mb/s} \approx 1.99\text{ s}$。</li>
+<li><strong>远端路径下界</strong>：$1.99\text{ s} + 0.11\text{ s} = 2.10\text{ s}$，远超 $16.7\text{ ms}$ 帧间隔。</li>
+</ol>
+<p><strong>系统洞见</strong>：远端路径惨败，且再强的云端 GPU 也无法抹掉那 $1.99\text{ s}$ 的上传时间。云端卸载在物理上不可行，系统必须转向机载本地路径并实测验证其是否满足 $16.7\text{ ms}$ 预算。</p>
+</div>
+<h3 id="边缘-ml-的部署挑战">边缘 ML 的部署挑战</h3>
+<p>将推理留在工厂车间或零售门店内消除了广域网延迟，却也引入了严峻的本地容量与分布式运维挑战：</p>
+<ul>
+<li><strong>固定本地容量与带宽受限</strong>：边缘硬件覆盖 $5\text{–}50\text{ W}$ 嵌入式模组至数百瓦现场服务器。许多紧凑嵌入式模组仅有 $1\text{–}8\text{ GB}$ 内存（在计入激活值与运行时缓冲区之前约可存放 $10\text{ 亿–}80\text{ 亿}$ INT8 参数），且因功耗和板级成本限制无法使用 HBM，只能依赖 LPDDR 或共享系统 DRAM。因此，必须借助<strong>量化（Quantization）</strong>、<strong>剪枝（Pruning）</strong>与<strong>蒸馏（Distillation）</strong>压缩模型体积，同时统筹管理激活缓冲区、运行时状态与散热占空比。</li>
+<li><strong>大规模异构机群运维</strong>：跨数千台物理分散、网络时断时续的异构设备协调固件与模型版本更新极其困难；版本漂移、针对不同目标芯片的编译调优以及回滚失败后的现场人工维护都会急剧推高运维负担。</li>
+<li><strong>物理暴露安全</strong>：边缘设备暴露在零售卖场或公共设施中，容易遭受物理篡改或模型窃取，需要硬件级安全启动与存储加密保护。</li>
+<li><strong>线性扩张的前期资本支出（CapEx）</strong>：为 $1{,}000$ 个站点配备单价 $500\text{–}2{,}000\text{ 美元}$ 的边缘盒子，仅硬件采购就需 $50\text{ 万–}200\text{ 万美元}$ 前期投入，还未计入施工、布线与运维。</li>
+</ul>
+<p>下面通过一个拥有 $500$ 家门店的智慧零售连锁部署案例（每店 $20$ 台摄像头、$15\text{ FPS}$ 运行轻量化目标检测模型 <strong>YOLOv8-nano</strong>），定量演示如何从需求推导至边缘加速器选型与机群预算。边缘加速器通常以 INT8 运行并将浮点操作数近似折算为等效 INT8 操作数，同时预留 $2\times$ 突发余量以防饱和：</p>
+<p><strong>边缘推理容量需求测算</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">指标</th>
+<th style="text-align:center">计算过程</th>
+<th style="text-align:center">结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>单店推理速率</strong></td>
+<td style="text-align:center">20 台摄像头/店 $\times$ 15 FPS</td>
+<td style="text-align:center">300 次推理/秒</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型总算力需求</strong></td>
+<td style="text-align:center">YOLOv8-nano：8.7 GFLOP/次 $\times$ 300 次/秒</td>
+<td style="text-align:center">2,610 GFLOP/s</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>含余量目标吞吐</strong></td>
+<td style="text-align:center">2,610 GFLOP/s $\times$ 2（突发余量）</td>
+<td style="text-align:center">约 5.22 TOPS 等效算力</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>三类候选边缘加速器对比（500 家门店规模）</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">边缘设备方案</th>
+<th style="text-align:center">INT8 算力</th>
+<th style="text-align:center">功耗</th>
+<th style="text-align:center">单店硬件成本</th>
+<th style="text-align:center">500 店机群硬件成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>NVIDIA Jetson Orin NX</strong></td>
+<td style="text-align:center">100 TOPS</td>
+<td style="text-align:center">10–25 W</td>
+<td style="text-align:center">600 美元</td>
+<td style="text-align:center">300,000 美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Intel NUC + Movidius</strong></td>
+<td style="text-align:center">1 TOPS</td>
+<td style="text-align:center">15 W</td>
+<td style="text-align:center">400 美元</td>
+<td style="text-align:center">200,000 美元（单台不足）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Google Coral Dev（每店 3 块）</strong></td>
+<td style="text-align:center">峰值 12 TOPS / 降额 6 TOPS</td>
+<td style="text-align:center">6 W（仅 TPU）</td>
+<td style="text-align:center">450 美元</td>
+<td style="text-align:center">225,000 美元</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>(注：Coral 功耗仅统计 3 颗各 2 W 的 Edge TPU，未含宿主机主板功耗；Jetson 不同模组功耗差异明显：Orin Nano 7–15 W、Orin NX 10–25 W、AGX Orin 15–60 W。)</em></p>
+<div class="callout"><p><strong>速算分析（Napkin Math）：边缘推理容量规划与选型</strong></p>
+<p><strong>计算</strong>：采用 $50\%$ 持续效率降额（相当于铁律中的 $\eta_{\text{hw}} = 0.5$）而非数据手册峰值进行容量初筛：</p>
+<ul>
+<li><strong>Jetson Orin NX</strong>：降额后为 $50\text{ TOPS}$，远超 $5.22\text{ TOPS}$ 需求，每店 $1$ 台，硬件总计 $300{,}000\text{ 美元}$。</li>
+<li><strong>Intel NUC + Movidius</strong>：降额后仅 $0.5\text{ TOPS}$，单店达标需 $11$ 台，全网硬件成本暴涨至约 $2{,}200{,}000\text{ 美元}$。</li>
+<li><strong>Google Coral Dev Board</strong>：单板峰值 $4\text{ TOPS}$，降额后 $2\text{ TOPS}$，每店需 $5.22 \div 2 = 2.6 \to 3\text{ 块板卡}$（提供 $6\text{ TOPS}$ 持续算力，假设算子与数据流可分片切分）。$500$ 家门店 $3\text{ 年}$ 仅计 TPU 功耗的硬件加电费预算为：$225{,}000 + (0.006\text{ kW} \times 500 \times 8760 \times 3 \times 0.12\text{ 美元/kWh} = 9{,}461) = \mathbf{234{,}461\text{ 美元}}$；若计入三块 Linux 单板机整板功耗（每块 $5\text{–}10\text{ W}$），三年总额升至 $248{,}652\text{–}272{,}304\text{ 美元}$。作为对照，若每店租用 $1$ 台 $0.75\text{ 美元/小时}$ 的云端 GPU，三年费用高达约 <strong>$9{,}855{,}000\text{ 美元}$</strong>。</li>
+</ul>
+<p><strong>系统洞见</strong>：边缘选型本质上是容量与成本的权衡，而非硬件名牌的比拼。每店多块小加速卡的切分方案在硬件与电费上比单颗大芯片便宜约 $1.3\times$，但需权衡多卡协同与维护复杂度——当集成简洁性比硬件差价更关键时，单台 Jetson 反而是更优选项；且部署前仍须对真实模型和运行时进行精度、吞吐与端到端延迟实测。</p>
+</div>
+<h3 id="实时工业与物联网系统">实时工业与物联网系统</h3>
+<p>当物理局部性令远端执行彻底失效时，企业最愿意承担边缘硬件的资本与运维投入：</p>
+<ul>
+<li><strong>自动驾驶汽车</strong>：安全关键的感知与控制决策必须在毫秒级闭环内完成，多摄像头与其他传感器流只能由车载边缘硬件本地处理。</li>
+<li><strong>智慧零售与无人结账门店</strong>：融合多路摄像头与货架事件流本地追踪顾客与商品，仅上传精选事件或聚合记录，避免海量原始视频外传（但衍生事件记录依然落在隐私治理边界之内）。</li>
+<li><strong>工业物联网（工业 4.0）</strong>：在焊接机器人 $60\text{ Hz}$ 缺陷检测（$16.7\text{ ms}$ 采样间隔）等控制闭环中合并了延迟红线与多相机带宽墙；在连续振动/温度预测性维护中，市电工业网关与电池无线节点则分别在百瓦与亚瓦级占空比约束下运行。</li>
+</ul>
+<p>大多数工业与零售边缘节点固定安装并接入市电，可以持续消耗数百瓦功率。而一旦计算随用户装进口袋，脱离市电束缚并受限于有限电池，优化目标便从单纯的执行时间转向了<strong>单次推理能耗</strong>。</p>
+<hr>
+<h2 id="移动端-ml离线个人智能">移动端 ML：离线个人智能</h2>
+<p>把边缘计算装进用户口袋，最先告急的预算瞬间改写：智能手机必须在无风扇、薄型被动散热机壳内，依靠一块袖珍电池支撑全天候响应迅速且保护隐私的本地推理。<strong>移动端 ML（Mobile ML）</strong>将机器学习直接集成于智能手机与平板电脑，适配对局部性、离线可用与即时交互要求高于绝对算力的场景——如语音识别、<strong>计算摄影（Computational Photography，利用多帧融合与神经降噪弥补微型手机镜头的物理光学局限）</strong>、健康监测以及离线导航与翻译。</p>
+<p>与接入市电的云端及边缘服务器不同，移动端必须严格约束总能耗（$\text{Energy} = \text{Power} \times T$），使每次推理同时满足全天电池储备以及功耗墙所施加的 <strong>$3\text{–}5\text{ W}$ 被动散热包络</strong>。在工作负载层面，这意味着不能照搬桌面或云端模型，而必须更换模型家族——例如用 MobileNetV2 替代 ResNet-50，以微小精度代价换取 $13.7\times$ 的计算量缩减。</p>
+<div class="callout"><p><strong>核心定义：移动端机器学习（Mobile ML）</strong></p>
+<p><strong>移动端机器学习</strong>是受限于<strong>热设计功耗（TDP）</strong>与<strong>电池能量预算</strong>的部署范式。</p>
+<ol>
+<li><strong>核心意义</strong>：受制于被动散热仅能承受数瓦级热耗散的物理极限，架构设计必须优先保障持续能效，而非追求瞬时峰值算力（$R_{\text{peak}}$）。</li>
+<li><strong>范式区分</strong>：不同于可配备主动风扇散热的边缘 ML，移动端必须在个人电池与被动散热包络内运行；不同于 TinyML，它依然具备完整操作系统与多瓦级计算能力。</li>
+<li><strong>常见陷阱</strong>：误以为移动设备性能是一个恒定数值。实际上，移动端性能是<strong>随时间衰减的动态约束</strong>——一旦撞上热墙触发热节流，芯片主频与有效占空比都会显著下降。</li>
+</ol>
+</div>
+<p>移动端包络由两道硬边界界定，共同驱使系统采用片上 NPU 加速、<strong>算子融合（Fused Kernels，合并相邻算子使中间张量驻留片上）</strong>与模型压缩：</p>
+<ul>
+<li><strong>电池税（Battery Tax）</strong>：一项始终在线的 ML 功能在整机其他应用运行之前，就从有限电池总量中强行抽走的能量份额。</li>
+<li><strong>热墙（Thermal Wall）</strong>：功耗墙在个人终端上的具体体现——哪怕插着充电器，被动散热机身单位时间能够排出的热量依然有绝对上限。</li>
+</ul>
+<p><strong>移动端 ML 约束图谱</strong>的四个维度为：</p>
+<ul>
+<li><strong>限制约束</strong>：共享电池预算；被动散热包络；私密传感器数据；用户离线或处于移动状态。</li>
+<li><strong>系统响应</strong>：设备端执行推理；启用 NPU 与融合算子；压缩模型与激活值；按热状态动态节流。</li>
+<li><strong>失效边界</strong>：电池税过重；热节流降频；存储与内存上限；多平台与更新碎片化。</li>
+<li><strong>适配工作负载</strong>：计算摄影、离线语音与翻译、健康监测、端侧个性化。</li>
+</ul>
+<div class="callout"><p><strong>速算分析（Napkin Math）：电池税（The Battery Tax）</strong></p>
+<p><strong>问题</strong>：在配备标准 $15\text{ Wh}$ 电池的智能手机上部署一个持续消耗 $2\text{ W}$ 功率的“实时”后台目标检测器，能否全天开启？</p>
+<p><strong>物理计算</strong>：</p>
+<ol>
+<li><strong>理想极限续航</strong>：$15\text{ Wh} \div 2\text{ W} = 7.5\text{ 小时}$。</li>
+<li><strong>现实落差</strong>：用户期望手机续航 $24\text{ 小时}$；仅这一个后台功能全天运行就将吞噬手机整日电池预算的 <strong>$320\%$</strong>。</li>
+</ol>
+<p><strong>系统洞见</strong>：模型绝不能直接“裸奔上线”，必须通过更轻量的模型架构、占空比休眠调度或二者结合，大幅压低能量需求。</p>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol1-02-system-paradigms/vol1_system_paradigms_margin_003.svg" alt="移动端热节流曲线示意图：芯片在持续高负载下因触及热上限而降频，导致持续稳态性能远低于短时爆发峰值" loading="lazy" /><figcaption>移动端热节流曲线示意图：芯片在持续高负载下因触及热上限而降频，导致持续稳态性能远低于短时爆发峰值</figcaption></figure>
+<p>电池税本质上是能量总额问题（可减少调用频率或增大电池），而热墙是纯粹的物理速率上限——再大的电池也无法提高被动机壳的散热瓦数。在系统铁律中，二者打击的位置截然不同：电池限制了单次充电可执行的总操作数（各次推理 $O$ 的总和），热墙则封死了硅片可持续维持的瞬时计算速率（$R_{\text{peak}} \cdot \eta_{\text{hw}}$）。</p>
+<div class="callout"><p><strong>速算分析（Napkin Math）：热墙与降频（The Thermal Wall）</strong></p>
+<p><strong>问题</strong>：一个未经优化的视觉模型峰值功耗达 $12\text{ W}$，而手机 SoC 的被动散热上限仅约 $3\text{ W}$。直接部署会发生什么？</p>
+<p><strong>代表性节流轨迹</strong>：</p>
+<ol>
+<li><strong>温升阶段</strong>：在 $12\text{ W}$ 功耗下，SoC 结温以约 $1\,^\circ\text{C/s}$ 快速攀升。</li>
+<li><strong>触发热保护</strong>：不到 $60\text{ s}$ 便触及 $80\,^\circ\text{C}$ 热跳变点（Thermal Trip Point），触发操作系统强制降频。</li>
+<li><strong>吞吐骤降</strong>：原本 $100\text{ FPS}$ 的模型骤降至 $30\text{ FPS}$，才能勉强退回散热包络内。</li>
+</ol>
+<p><strong>重构测算</strong>：假设通过架构重写加 INT8 量化将整机活跃功耗降低 $4\times$：$12\text{ W} \div 4 = 3\text{ W}$，这仅仅是刚好贴着 $3\text{ W}$ 被动散热天花板擦边运行，毫无余量（且单纯量化虽将权重体积缩减 $4\times$，但外围电路开关与静态漏电功耗不会同比例下降）。</p>
+<p><strong>系统洞见</strong>：优化可以把模型功耗拉低到热天花板之下，却永远无法抬高热天花板本身。</p>
+</div>
+<h3 id="移动端-ml-的优势与资源约束">移动端 ML 的优势与资源约束</h3>
+<p>哪怕一个仅耗电 $1\text{ W}$ 的连续 ML 任务，也会把配备 $15\text{–}22\text{ Wh}$ 电池、原本续航 $24\text{ 小时}$ 的手机直接腰斩至 $9.2\text{–}11.5\text{ 小时}$。为了规避此类耗电，现代智能手机普遍采用<strong>片上系统（SoC）</strong>，将 CPU、GPU、数十 TOPS 的 NPU、缓存与内存控制器高度集成以压低数据搬运能耗（移动 DRAM 通常仍位于芯片外）。在所有本地层级的通用收益之上，移动端还额外带来两项独特优势：</p>
+<ol>
+<li><strong>硬件级隐私隔离</strong>：如 Apple Face ID 将人脸特征匹配完全限定在专用安全隔区（Secure Enclave）内部并加密存储数学表征，永不离端（隐私保证强度仍取决于完整系统设计与威胁模型）。</li>
+<li><strong>高度个性化与极速交互</strong>：直接利用端侧上下文信号提供 $5\text{–}50\text{ ms}$ 的 UI 级响应。</li>
+</ol>
+<p>其代价不仅体现在焦耳上，也体现在工程成本上：NPU 峰值算力远高于长时间持续性能；终端碎片化迫使团队维护多个模型变体；跨平台（iOS/Android）开发成本翻倍；应用商店审核与灰度发布显著拖慢了迭代节奏。</p>
+<h3 id="个人助理与多媒体处理">个人助理与多媒体处理</h3>
+<p>手机上多个短时 ML 流水线必须共享同一份 $3\text{–}5\text{ W}$ 功耗与热预算：</p>
+<ul>
+<li><strong>计算摄影</strong>：人像模式（深度估计+语义分割）、夜景模式（多帧对齐+神经降噪）、HDR 融合与超分串联执行，限制约束落在<strong>整条流水线</strong>而非单一模型上，必须在用户感知的快门延迟内跨 CPU/GPU/NPU 精密调度以避免过热。</li>
+<li><strong>语音交互</strong>：按功耗层级在 SoC 内部切分任务——唤醒词检测常驻专用低功耗核心，仅在触发后唤醒高功耗神经引擎执行语音识别。</li>
+<li><strong>健康监测与增强现实（AR）</strong>：如智能手表端侧处理心电图（ECG）与加速度计数据以节省射频能耗；AR 必须在 $60\text{ FPS}$（$16.7\text{ ms}$ 帧预算）内同步完成定位建图、手势追踪与场景理解，代表了被动散热电池设备的持续性能极限。</li>
+</ul>
+<p>即便低于这一天花板，也绝不能将桌面训练好的模型未经架构改造直接丢进移动端或低端边缘设备。例如，桌面 ResNet-50 流水线计入激活值、批次与预处理缓冲后往往占用数 GB 内存；即便其 $102.2\text{ MB}$ 的 FP32 权重能塞进低端边缘设备的 $512\text{ MB}$ RAM 中，在 $1\text{ GFLOP/s}$ 处理器上执行 $8.2\text{ GFLOP}$ 也需耗时数秒——先于容量耗尽而触发严重延迟失效。此外，桌面模型还可能包含移动端不支持的算子或精度格式。成功部署必须从一开始就进行硬件感知的协同设计。</p>
+<p>尽管移动端 ML 在 $3\text{–}5\text{ W}$ 包络内实现了强大的个人智能，但手机仍需数百美元、携带吉字节级内存且每天充电。当应用需要以个位数美元成本部署数百万个无人值守节点并运行数年时，移动端与微控制器之间近 $10{,}000\times$ 的内存鸿沟，呼唤着截然不同的硬件与算法范式。</p>
+<hr>
+<h2 id="tinyml普适传感">TinyML：普适传感</h2>
+<p>如果要给仓库里的每一块托盘、悬索桥上的每一根钢缆、或者蜂场里的每一座蜂箱都装上“眼睛和耳朵”，设备规模将达到数万乃至数百万台。在这一量级上，单机成本必须低于 $10\text{ 美元}$、尺寸缩小至毫米级，且在占空比调度下平均功耗低于 <strong>$1\text{ mW}$</strong>。<strong>TinyML</strong> 以极低成本与超低功耗的嵌入式智能补全了部署光谱的最后一环，也成为实现 Mark Weiser“普适计算（Ubiquitous Computing）”愿景的现代工程路径。</p>
+<p>突破 <strong>$1\text{ mW}$ 门槛</strong>具有质变意义：当环境能量采集（如拇指盖大小太阳能电池在室外约 $10\text{ mW}$、室内约 $10\text{ }\mu\text{W}$，热管道温差发电器约 $100\text{ }\mu\text{W}$，近场射频采集约 $10\text{ }\mu\text{W}$）的长期均值超过整机平均功耗，设备即可从“电池寿命受限”跃迁为“部署即忘（Deploy and Forget）”。即便依赖常规纽扣电池（如一颗 $3\text{ V}$、$225\text{ mAh}$、约 $675\text{ mWh}$ 的 CR2032 电池），理想情况下也足以支撑一台 $10\text{–}50\text{ }\mu\text{W}$ 整机连续工作 <strong>$1.5\text{–}7.7\text{ 年}$</strong>。</p>
+<p>在 TinyML 设备上，第一道门槛是<strong>内存容量</strong>（权重进闪存、工作态进 SRAM）；一旦装入，<strong>功耗</strong>便成为主导约束（功耗受限原型），优化目标全面转向压低单次推理能耗。例如，运行在专用低功耗音频芯片上的关键词检测模型单次仅耗约 $10\text{ }\mu\text{J}$（相较云端 A100 单次 ResNet-50 的 $15.5\text{ mJ}$ 低约 $1{,}500\times$，相较云端 LLM 单次 $1\text{ kJ}$ 低达 $1\text{ 亿倍}$；需注意通用微控制器运行同一模型耗时与耗能仍会高出若干数量级）。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-02-system-paradigms/tiny_ml.png" alt="TinyML 硬件尺度实景：Arduino Nano 33 BLE Sense 等微控制器开发板将传感器、处理核与低功耗射频集成于紧凑基板之上" loading="lazy" /><figcaption>TinyML 硬件尺度实景：Arduino Nano 33 BLE Sense 等微控制器开发板将传感器、处理核与低功耗射频集成于紧凑基板之上</figcaption></figure>
+<p>TinyML 运行在<strong>微控制器（MCU）</strong>之上。与移动和边缘处理器不同，MCU 剥离了高功耗的片外 DRAM、高速内存总线及重型操作系统（单是维持片外 DRAM 自刷新就会消耗毫瓦级功率，激活总线更需数百毫瓦），而是将处理器核、非易失性闪存（Flash）与静态随机存取存储器（SRAM）集成于同一块硅片之上（部分型号如部分 ESP32-S3 变体虽可外挂闪存或 PSRAM，但会重新引入部分片外信号功耗）。然而，片上集成也带来了严格的物理天花板：每个 SRAM 存储单元需要 $6$ 颗晶体管（$6\text{T}$），扩充容量会直接推高硅片面积与制造成本。因此，TinyML 必须在数十至数百千字节的 SRAM 内执行全套流水线，且<strong>没有任何虚拟内存、分页或交换空间</strong>来缓冲内存溢出。</p>
+<div class="callout"><p><strong>核心定义：TinyML</strong></p>
+<p><strong>TinyML</strong> 是受限于千字节级内存与毫瓦级功耗的始终在线传感机器学习领域。</p>
+<ol>
+<li><strong>核心意义</strong>：要求模型权重与代码装入闪存、激活值与运行时状态装入片上 SRAM，从而在毫瓦功耗预算内实现持续推理。</li>
+<li><strong>范式区分</strong>：不同于使用多瓦级处理器和完整操作系统的移动端 ML，TinyML 在微控制器上依托裸机固件（Bare-metal）或实时操作系统（RTOS）运行。</li>
+<li><strong>常见陷阱</strong>：误以为 TinyML 仅仅是“把模型做小”。实际上，内存容量先决条件决定了模型能否运行；一旦装入，TinyML 即是一个以<strong>单次推理能耗（微焦耳）</strong>而非单纯参数量为核心指标的功耗受限区间。</li>
+</ol>
+</div>
+<p>这一定义改写了系统铁律的应用前提：在评估时间项之前，系统必须先满足物理容量约束 $M_{\text{weights}} + M_{\text{activations}} \le M_{\text{device}}$。<strong>TinyML 约束图谱</strong>的四个维度如下：</p>
+<ul>
+<li><strong>限制约束</strong>：毫瓦级功耗预算；千字节级内存包络；始终在线占空比；稀疏网络连接。</li>
+<li><strong>系统响应</strong>：模型与激活值全部片上驻留；采用整数与二值运算；检测间隙深度休眠；先汇总摘要再传输。</li>
+<li><strong>失效边界</strong>：过度压缩导致的精度损失；现场固件升级风险；工具链生态碎片化；无法本地完整训练。</li>
+<li><strong>适配工作负载</strong>：唤醒词检测、野生动物监测、医疗可穿戴设备、工业产线传感器。</li>
+</ul>
+<h3 id="tinyml-的优势与运维权衡">TinyML 的优势与运维权衡</h3>
+<p>剥离持续射频与应用处理器使 TinyML 终端能够微缩至毫米级芯片（开发板体积与功耗仅用于原型调试，不代表最终量产产品极限），但也彻底剥夺了设备端完整训练的内存余量：模型训练必须保留前向中间激活值直至反向传播完成，所需工作内存远超纯推理，在 $256\text{ KB–}2\text{ MB}$ RAM 的 MCU 上通常不可行（除非采用 TinyTL 等仅更新极少数参数的受限适配技术），因此主流架构是在云端训练后经极致压缩与软硬件协同优化再部署至端侧。</p>
+<p>即便仅做推理，MCU 严格的<strong>两级内存分区</strong>也极具挑战性：</p>
+<ul>
+<li><strong>非易失性闪存（Flash，通常数 MB）</strong>：存放只读的静态模型权重与编译后代码。</li>
+<li><strong>片上 SRAM（通常数十至数百 KB，如 ESP32-S3 为 512 KB）</strong>：必须同时容纳可变的中间激活张量以及运行时固定预分配的<strong>张量竞技场（Tensor Arena）</strong>。</li>
+</ul>
+<p>因此，<strong>峰值中间激活值体积</strong>而非静态权重体积，往往才是阻止模型运行的真正拦路虎。正如智能门铃第一级检查所示，权重仅占闪存的 $11.9\%$，却完全不能保证中间激活值能塞进片上 SRAM。</p>
+<p>此外，现场运行还面临多重风险：能量采集设备哪怕满足长期平均功耗，也可能在下一次能量补给到来前因储能耗尽而宕机；激进的 INT8 量化与剪枝可能在分布外（OOD）传感器输入上造成精度与鲁棒性滑坡；裸机开发缺乏标准操作系统抽象，工程师必须手动管理内存池并面对 Arm Cortex-M、RISC-V、Xtensa 等高度碎片化的指令集、内核库与厂商工具链；模型打包在固件中还意味着远程升级必须应对存储受限、传输中断与安全回滚难题。</p>
+<h3 id="环境与健康监测应用">环境与健康监测应用</h3>
+<p>在消费电子中，始终在线的唤醒词检测作为低功耗前端过滤器，仅在听到触发词时才唤醒高功耗主处理器（该架构成立的前提是常驻路径的平均功耗远低于其所阻止唤醒的高功耗组件）。在环境与健康监测中，同样的本地过滤逻辑支撑了更高层级无力覆盖的场景：</p>
+<ul>
+<li><strong>精准农业</strong>：例如 FarmBeats 利用传感器、无人机与本地网关减少广袤农田的原始数据回传，TinyML 进一步将过滤下沉至毫瓦级单节点。</li>
+<li><strong>野生动物保护</strong>：太阳能声学传感器在端侧完成物种识别，仅定期回传检测摘要而非原始音频，将每日上行数据量从 <strong>$4.3\text{ GB/天}$</strong> 削减至 <strong>$400\text{ KB/天}$</strong>，实现了 <strong>$10{,}750\times$</strong> 的惊人压缩，极大节省了离网环境下的能源。</li>
+<li><strong>医疗可穿戴设备</strong>：持续生理监测的真实续航同样由传感器功耗、射频、占空比与休眠电流共同决定，而非模型单方面决定。</li>
+</ul>
+<p>四大范式共同立于光速、散热与存储信号传输的同一连续谱之上，而真实业务往往同时撞击多条红线。因此，范式选型需要一套统一的横向对比视图与结构化筛选流程。</p>
+<hr>
+<h2 id="选择部署范式">选择部署范式</h2>
+<p>在工程实践中，一个产品可能同时面临互相冲突的约束：隐私法规禁止上云、延迟预算否决远端推理、内存占用超出手机极限、成本上限又排除了常驻边缘服务器。要在这些冲突中做出理性架构决策，必须同时权衡物理预算与运维维度。</p>
+<h3 id="跨层级的运维权衡">跨层级的运维权衡</h3>
+<p>即便一个模型在纸面上完美契合某层级的延迟、功耗与内存预算，如果团队无法向其推送更新、断网即瘫痪、或云账单超出产品营收，系统依然会在生产中失败。下表从八个核心运维维度对四大范式进行全景对照（注：成本锚点混列了月度服务账单与设备采购单价，仅作量级参考，并非同口径全生命周期成本排名）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">对比维度</th>
+<th style="text-align:left">Cloud ML</th>
+<th style="text-align:left">Edge ML</th>
+<th style="text-align:left">Mobile ML</th>
+<th style="text-align:left">TinyML</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>可扩展性</strong></td>
+<td style="text-align:left">高（受云商配额限制）</td>
+<td style="text-align:left">良（受限于边缘硬件）</td>
+<td style="text-align:left">中（按设备独立扩展）</td>
+<td style="text-align:left">有限（硬件固化）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>数据暴露面</strong></td>
+<td style="text-align:left">远端处理扩大暴露面</td>
+<td style="text-align:left">本地处理减少外传</td>
+<td style="text-align:left">端侧处理减少外传</td>
+<td style="text-align:left">原始数据可完全留本地</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>网络依赖</strong></td>
+<td style="text-align:left">远端请求强依赖网络</td>
+<td style="text-align:left">间歇性连接即可</td>
+<td style="text-align:left">可选连接</td>
+<td style="text-align:left">无需网络</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>离线能力</strong></td>
+<td style="text-align:left">无</td>
+<td style="text-align:left">良</td>
+<td style="text-align:left">优</td>
+<td style="text-align:left">完全离线自治</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>实时处理能力</strong></td>
+<td style="text-align:left">网络+执行须合乎期限</td>
+<td style="text-align:left">本地执行须合乎期限</td>
+<td style="text-align:left">受限于期限与持续功耗</td>
+<td style="text-align:left">受限于期限与内存容量</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>成本锚点</strong></td>
+<td style="text-align:left">服务账单（数千美元+/月）</td>
+<td style="text-align:left">硬件购置（百至千美元/台）</td>
+<td style="text-align:left">终端购置（200–1000+ 美元，常为用户自有）</td>
+<td style="text-align:left">硬件购置（1–10 美元/台）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>开发复杂度</strong></td>
+<td style="text-align:left">高（需云架构与分布式专长）</td>
+<td style="text-align:left">中高（边缘+网络协同）</td>
+<td style="text-align:left">中（移动端 SDK 成熟）</td>
+<td style="text-align:left">高（需嵌入式底层专长）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>部署迭代速度</strong></td>
+<td style="text-align:left">快</td>
+<td style="text-align:left">中</td>
+<td style="text-align:left">快（受应用商店审核影响）</td>
+<td style="text-align:left">慢（固件烧录/OTA 谨慎）</td>
+</tr>
+</tbody>
+</table></div>
+<p>没有任何一列能够在所有维度胜出：每一项优势都是用另一项代价换来的。云端需要多租户网络与动态成本治理专长；边缘与 TinyML 则将其置换为散热、内存、分布式固件升级与现场维护负担；移动端借用用户自有硬件省去了基建采购费，却背上了平台碎片化、系统后台限制与共享电池预算的枷锁。忽视层级极限、仅凭离线准确率拍板部署目标，是导致架构失败的常见根源——物理不变量必须在投入训练算力之前就充当早期筛网。</p>
+<h3 id="选择层级的四道筛选关卡">选择层级的四道筛选关卡</h3>
+<p>在进入四道层级筛选之前，工程师必须先回答一个更前置的问题：<strong>这个问题真的需要机器学习吗？</strong> 深度神经网络背负着确定性代码所没有的沉重运维债务，我们称之为机器学习的<strong>复杂度税（Complexity Tax）</strong>。</p>
+<div class="callout"><p><strong>系统视角：机器学习的复杂度税</strong></p>
+<p>考虑一个既可用确定性启发式规则、也可用深度学习流水线解决的分类任务。启发式方案仅需 $50$ 行代码，计算成本近乎为零，每月仅需约 $1\text{ 小时}$ 维护规则，且故障原因一目了然；ML 方案虽然模型定义也只有 $50$ 行，但正如 Sculley 等人所指出，生产级 ML 会附带约 $2{,}000$ 行支撑基础设施代码（特征摄取、遥测日志、漂移监控、GPU 驱动管理），每月需消耗约 $40\text{ 小时}$ 排查数据漂移与维护流水线。</p>
+<p>当 ML 模型将准确率从 $90\%$ 提升至 $95\%$，却将运维工时放大 $40\times$ 时，单纯看准确率或工时倍数无法拍板——必须做经济账核算：避免那 $5\%$ 错误所带来的业务价值，是否足以覆盖新增的工程与运维成本？如果不能，确定性软件才是更优秀的系统工程选择。</p>
+</div>
+<p>一旦确认值得引入机器学习，即可通过<strong>四道逐级淘汰的筛选关卡</strong>（按约束否决架构的速度从快到慢排序）对候选集合 <code>{Cloud, Edge, Mobile, TinyML}</code> 进行严格过滤。任何关卡淘汰的候选层级在后续关卡中永久保持淘汰状态：</p>
+<ol>
+<li><strong>第一关：隐私与合规检查（Privacy Check）</strong>——留存合规的数据传输与处理路径，直接剔除法律或数据主权禁止外传数据的远端选项（无需任何性能实测即可快速剪枝）。</li>
+<li><strong>第二关：延迟检查（Latency Check）</strong>——剔除理论下界（如光速往返或链路传输时间）已超过服务截止期限的路径。</li>
+<li><strong>第三关：资源与任务质量检查（Resource Check）</strong>——留存具备充足内存容量、持续算力与能量预算、且能运行满足<strong>任务质量要求</strong>的模型的候选层级（若压缩后的端侧变体精度跌破业务红线，同样在此关淘汰）。</li>
+<li><strong>第四关：全生命周期成本检查（Cost Check）</strong>——仅在幸存的物理可行候选之间，比较<strong>同口径全生命周期预算</strong>（相同服务年限、相同可用性目标、相同费用范围）。</li>
+</ol>
+<p>若任意关卡之后候选集合为空，则说明单一层级无法满足全局约束，必须重构工作负载或将其跨层级切分（即转向混合架构）；而最终留存的候选方案仍须进行完整端到端路径与任务质量实测验证。</p>
+<div class="callout"><p><strong>案例分析 1：自动驾驶紧急制动</strong></p>
+<p><strong>场景</strong>：自动驾驶视觉系统需在 $100\text{ ms}$ 端到端延迟预算内完成实时行人检测并触发紧急制动。</p>
+<p><strong>诊断</strong>：在 $100\text{ km/h}$ 时速下，车辆在 $100\text{ ms}$ 内会向前冲出 $2.8\text{ m}$，每一毫秒延迟都意味着制动距离的延长。若采用云端卸载，假设网络往返延迟为 $50\text{–}150\text{ ms}$，最好情况也吞噬掉一半预算，最坏情况直接超标；而车规级边缘加速器本地目标检测耗时仅 $10\text{–}30\text{ ms}$（单帧 $10\text{ GFLOP}$、$30\text{ FPS}$ 需持续算力 $300\text{ GFLOP/s}$）。</p>
+<p><strong>系统教训</strong>：延迟关卡直接否决云端路径；本地候选随后进入资源关卡核验内存、算力与功耗。车规级边缘加速器成为可行候选（仍需验证完整传感到制动路径），云端仅用于离线训练与遥测汇总，绝不介入紧急制动关键路径。</p>
+</div>
+<div class="callout"><p><strong>案例分析 2：完成一次完整的部署落点决策</strong></p>
+<p><strong>问题</strong>：一条固定工厂质检产线要求 $20\text{ FPS}$ 视觉检测与 $100\text{ ms}$ 传感到决策截止期限，且原始图像严禁离场。在以下假设实测证据下，哪种可行方案拥有最低的同口径全生命周期成本？</p>
+<p><strong>已知证据</strong>：规则基线未通过漏检率指标，深度学习检测器在代表性数据上同时满足漏检与误报要求；压缩后的移动端与微控制器变体未达质量红线（在资源关被淘汰）。本地边缘候选方案 A 与 B 均保留完整验证后的检测器与预处理，完整峰值工作集为 $2\text{ GB}$（低于 $4\text{ GB}$ 可用内存），持续系统功耗预算上限为 $25\text{ W}$。在峰值负载与散热条件下，端到端完整路径实测延迟上限：A 为 $80\text{ ms}$（持续 $25\text{ FPS}$、功耗 $10\text{ W}$），B 为 $40\text{ ms}$（持续 $40\text{ FPS}$、功耗 $20\text{ W}$）。二者满足相同可用性与恢复指标，涵盖硬件、电力、安装、维护与备件恢复的同口径年化预算：A 为 <strong>$2{,}400\text{ 美元/年}$</strong>，B 为 <strong>$3{,}600\text{ 美元/年}$</strong>。</p>
+<p><strong>决策结果</strong>：选择<strong>本地边缘方案 A</strong>。隐私关排除了云端，任务质量排除了移动端与 MCU，A 与 B 均满足时延、吞吐、内存与功耗要求，A 成本更低；B 多出来的速度冗余在当前规格下并未创造必需收益（除非未来截止期限收紧）。</p>
+<p><strong>系统教训</strong>：最终落点取决于任务质量与完整路径实测证据，而非层级标签或峰值算力参数；一旦输入流、模型、负载或热环境变化，必须重新评估相应关卡。</p>
+</div>
+<div class="callout"><p><strong>检查点：系统设计与筛选</strong></p>
+<ul>
+<li><strong>基线核验</strong>：能否解释为何引入 ML 必须先击败简单规则基线，以及复杂度税如何改变部署成本账？</li>
+<li><strong>物理可行性</strong>：若远端路径的传播下限已超出截止期限，能否果断否决它，并指出评估本地替代方案前还须补测哪些执行与内存指标？</li>
+<li><strong>基础设施成本</strong>：要判断“准确率从 $90\%$ 升至 $95\%$ 是否值得让月度运维工时暴增 $40\times$”，需要补充哪些关于错误损失与工程成本的证据？</li>
+</ul>
+</div>
+<p>当四道筛网之后没有任何单一层级能够独自满足整条流水线的全部约束时，问题便自然过渡到：<strong>哪些阶段应当拆开运行，以及层级边界之间需要传递什么？</strong></p>
+<hr>
+<h2 id="混合架构">混合架构</h2>
+<p>一套成熟的语音交互系统往往横跨三个层级：微控制器在毫瓦包络内持续监听唤醒词，智能手机在唤醒后执行本地语音转写，云端服务器则负责需要大语言模型推理的复杂语义理解。将每帧原始音频都发往云端会击穿带宽与射频能耗；把所有任务硬塞进微控制器又远超其内存与算力极限。<strong>混合架构（Hybrid Architectures）</strong>按物理约束将流水线切分至多个层级，让每个阶段运行在最适合自己的资源包络中。驱动这一切分的不仅是延迟，更是不容妥协的规模经济学——“语音助手之墙”用精确数字揭示了这一点。</p>
+<div class="callout"><p><strong>速算分析（Napkin Math）：语音助手之墙（The Voice Assistant Wall）</strong></p>
+<p><strong>问题</strong>：假设全球有 $10\text{ 亿}$ 台语音设备（手机、智能音箱、耳机），每台在唤醒后每天发起 $20$ 次查询。若连唤醒词检测都在云端执行会造成多大负载？将唤醒词下沉至端侧后，残余云端负载又有多大？</p>
+<p><strong>若在云端执行始终在线唤醒检测</strong>：</p>
+<ul>
+<li><strong>音频流带宽</strong>：单台设备 $16\text{ kHz}$、$16\text{-bit}$ 持续上传约 $32\text{ KB/s}$；$10\text{ 亿}$ 台汇聚带宽高达 <strong>$32\text{ TB/s}$</strong>，且每路都需常驻检测器。</li>
+<li><strong>云端成本</strong>：按每台每年约 $0.50\text{ 美元}$ 计，年支出高达 <strong>$5\text{ 亿美元/年}$</strong>，对免费基础功能而言经济上完全不可行。</li>
+<li><strong>TinyML 替代方案</strong>：端侧 $0.1\text{–}1\text{ mW}$ 本地唤醒检测，成本 $< 0.01\text{ 美元/台/年}$。若每次唤醒后仅上传约 $5\text{ 秒}$ 音频，本地过滤使每台设备的音频上传量骤降约 <strong>$860\times$</strong>。</li>
+</ul>
+<p><strong>下沉唤醒词后的残余云端负载</strong>：</p>
+<ol>
+<li><strong>日查询总量</strong>：$10\text{ 亿台} \times 20\text{ 次/天} = 200\text{ 亿次/天}$。</li>
+<li><strong>GPU 算力需求</strong>：单次查询约需 $200\text{ ms}$ GPU 时间，日总计约 <strong>$110\text{ 万 GPU-小时/天}$</strong>。</li>
+<li><strong>单数据中心容量基准</strong>：一座配备 $10{,}000$ 颗 GPU 的数据中心每日提供 $240{,}000\text{ GPU-小时}$。</li>
+<li><strong>平均集群需求</strong>：仅语音推理就需要约 <strong>$4.6$ 座专用万卡数据中心</strong>。</li>
+<li><strong>峰值现实</strong>：查询集中在清醒时段（峰均比约 $4.5\times$），峰值容量高达约 <strong>$20.8$ 座万卡数据中心</strong>。</li>
+</ol>
+<p><strong>系统洞见</strong>：端侧过滤将上传流量收敛为用户真正发问的少量片段；残余的数十座数据中心峰值负载虽依然庞大，但已被精确约束在真实高价值查询之内——这正是混合架构刻意留给云端以调用大语言模型的核心价值部分。</p>
+</div>
+<h3 id="跨层级分工三种集成模式">跨层级分工：三种集成模式</h3>
+<p>将 ML 流水线跨物理边界切分，可归纳为三种核心集成模式，其本质依然是系统铁律决策——让每个计算阶段落位在其主导惩罚项（$R_{\text{peak}}$、$L_{\text{lat}}$ 或内存容量前置条件）最低的层级：</p>
+<ol>
+<li><strong>训推分离（Train-Serve Split）</strong>：在集中式云端数据中心完成训练，将产出的推理制品部署至边缘、移动端或嵌入式设备本地服务。训练除存储权重外，还必须保留用于计算和更新参数的额外状态——在常见的 $16$ 位混合精度训练配置下，每参数所需训练状态约 <strong>$16\text{ 字节}$</strong>，在不计批次激活值前就已是 $16$ 位推理权重（$2\text{ 字节/参数}$）的约 <strong>$8\times$</strong>。训推分离的经济基础在于<strong>摊销（Amortization）</strong>：将周期性高昂的云端训练固定成本，摊薄到数百万次零广域网传输开销的本地前向推理之中。</li>
+<li><strong>层级化处理（Hierarchical Processing）</strong>：计算沿“传感器 $\to$ 边缘 $\to$ 云端”逐级过滤与汇总，使跨层通信量始终匹配链路带宽。TinyML 运行低功耗异常检测，边缘网关聚合多路传感器时空特征，云端仅接收异常事件或全局摘要。在在线推理中，该模式常实现为<strong>置信度级联（Confidence Cascade）</strong>：本地紧凑模型先行推理，若校准后的预测置信度超过阈值则直接返回，仅将模糊低置信度样本上传云端大模型（部署前须实测评估“高置信度本地误判跳过上报”所带来的错误成本与上报比例）。</li>
+<li><strong>渐进式部署（Progressive Deployment）</strong>：从统一架构或训练语料衍生出一族针对不同层级内存容量、系统平衡与热包络量身定制的模型变体，逐级权衡资源压缩与任务质量保留，使共享任务在不同能力的设备上均能优雅降级运行。</li>
+</ol>
+<div class="callout"><p><strong>核心定义：混合机器学习（Hybrid ML）</strong></p>
+<p><strong>混合机器学习</strong>是一种将 ML 流水线分布于两个及以上部署层级、并依据延迟、算力、数据与运维约束为各阶段分配执行位置的部署策略。</p>
+<ol>
+<li><strong>核心意义</strong>：充分利用系统铁律的可加结构——边缘端削减时延敏感阶段的 $L_{\text{lat}}$，云端供给训练、重训与重型批推理所需的 $R_{\text{peak}}$，并按数据局部性不变量逐阶段裁定落点。</li>
+<li><strong>范式区分</strong>：既避免了纯云端对全链路强加距离惩罚，又避免了纯边缘将全链路锁死在有限的本地 $R_{\text{peak}}$ 中。</li>
+<li><strong>常见陷阱</strong>：误以为混合 ML 只是“跑两个模型”。实际上，各层级之间必须严格同步特征定义、模型版本与预处理逻辑；一旦失步，层级边界就会滋生隐蔽的<strong>训练-服务偏移（Training-Serving Skew）</strong>，导致模型接收到与训练分布不一致的输入。</li>
+</ol>
+</div>
+<p>三种混合集成模式的选型对照如下：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">集成模式</th>
+<th style="text-align:left">核心权衡</th>
+<th style="text-align:left">适用条件</th>
+<th style="text-align:left">规避条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>训推分离</strong></td>
+<td style="text-align:left">训练成本 vs 推理延迟</td>
+<td style="text-align:left">训练资源需求远超推理；训练数据允许离开服务设备</td>
+<td style="text-align:left">本地自适应迭代等不及远端训练与模型下发</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>层级化处理</strong></td>
+<td style="text-align:left">本地自治 vs 全局优化</td>
+<td style="text-align:left">原始数据量超过链路传输能力；决策跨越多个时间尺度</td>
+<td style="text-align:left">单一层级足以完成全部处理；网络极度可靠且高速</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>渐进式部署</strong></td>
+<td style="text-align:left">模型质量 vs 部署覆盖面</td>
+<td style="text-align:left">同一任务需覆盖多档能力终端；要求优雅降级能力</td>
+<td style="text-align:left">模型无法有效压缩；仅有单一目标硬件平台</td>
+</tr>
+</tbody>
+</table></div>
+<p>真实生产系统往往组合运用上述三种模式。例如自动驾驶汽车同时采用渐进式部署适配车载算力、采用层级化处理区分毫秒级本地紧急制动与秒级路径规划、并采用训推分离将异常驾驶片段回传云端重训；当法规禁止原始训练数据离开终端时，还可进一步结合<strong>联邦学习（Federated Learning）</strong>，由各设备在本地训练并仅向云端聚合模型参数更新。</p>
+<h3 id="生产环境中混合层级的通信协同">生产环境中混合层级的通信协同</h3>
+<p>如果手机端音频预处理器更新了归一化常数，而云端转写模型仍期待旧尺度；或者智能手表与手机对活动类别标签定义不一致，混合流水线就会在层级边界悄无声息地失效。要让跨层级系统如同一体般协同工作，必须显式维护五类核心通信通道：</p>
+<ol>
+<li><strong>模型下发（Deploy）</strong>：云端训练集群将编译量化后的模型制品向下分发至边缘、移动端与 TinyML 推理引擎；</li>
+<li><strong>原始数据流（Data）</strong>：传感器向本地推理引擎输入数据，或移动端将必要数据上传云端分析；</li>
+<li><strong>推理结果上报（Results）</strong>：TinyML 与边缘端将过滤后的事件与推理结果向上游处理节点及云端分析平台汇报；</li>
+<li><strong>协同卸载（Assist）</strong>：当本地负载过重或样本置信度不足时，移动端等节点向临近边缘节点发起辅助推理卸载；</li>
+<li><strong>状态同步（Sync）</strong>：在相邻终端与各层级之间持续对齐特征定义、预处理参数与模型版本号。</li>
+</ol>
+<p>结合前文三大行业场景，可见生产系统如何精准切分边界：</p>
+<ul>
+<li><strong>工业缺陷检测（训推分离）</strong>：云端基于历史缺陷库训练高容量视觉模型，编译量化后下发工厂边缘服务器与智能相机本地执行亚 $10\text{ ms}$ 确定性检测，彻底摆脱外网依赖。</li>
+<li><strong>农田监测（层级化处理）</strong>：分布数百公顷的土壤探针运行在纽扣电池或微型太阳能上，依托低功耗广域网（LoRa，速率极低且每比特能耗高）。TinyML 在亚毫瓦包络内完成高频采样与基础异常检测，边缘网关跨探针集群聚合特征，再经蜂窝回传仅向云端发送压缩的田块级摘要以调度全局灌溉。</li>
+<li><strong>可穿戴健身追踪（层级化处理）</strong>：智能手表在 $<1\text{ mW}$ 常驻预算内用 MCU 整数内核实时监测运动与心率阈值；中间生理特征经低功耗蓝牙（BLE）同步至配对手机，由手机 NPU 与 GB 级 DRAM 完成复杂活动分类；手机再定期经 Wi-Fi/蜂窝将压缩摘要传至云端构建长期健康模型。</li>
+</ul>
+<div class="callout"><p><strong>检查点：混合 ML 架构模式</strong></p>
+<ul>
+<li><strong>训推分离</strong>：能否解释即便推理完全在本地运行，云端训练+端侧服务往往仍在经济上最优？</li>
+<li><strong>层级化处理</strong>：能否说明传感器 $\to$ 边缘 $\to$ 云端各层的职责，以及为何将部分决策下沉可同时降低延迟与带宽？</li>
+<li><strong>渐进式部署</strong>：能否解释为何共享任务在不同层级需要不同模型制品，以及需要哪些质量与资源指标来验证适配性？</li>
+<li><strong>边界与状态同步</strong>：给定具体应用，能否依据延迟、隐私、带宽、功耗论证边界划定，并列出必须在层级间保持严格同步的特征、模型版本与预处理逻辑？</li>
+</ul>
+</div>
+<p>跨层级切分之所以奏效，是因为无论运行在纽扣电池 MCU 还是兆瓦级云端 Pod 上，每个阶段都遵循相同的物理定律与软件工程根基。</p>
+<hr>
+<h2 id="所有层级的共同基础">所有层级的共同基础</h2>
+<p>将权重从 32 位浮点量化为 8 位整数，在毫瓦级微控制器上减少了闪存与 SRAM 的读取字节数，在兆瓦级云端集群的自回归解码中则削减了 HBM 显存流量——二者背后的物理动因完全一致。尽管四大部署范式在能量、内存与算力上相差数个数量级，所有 ML 系统实现最终都收敛于三大<strong>共同系统支柱</strong>：</p>
+<ol>
+<li><strong>数据流水线（Data Pipeline）</strong>：数据采集、处理与部署流转；</li>
+<li><strong>资源管理（Resource Management）</strong>：对计算、内存、能量与网络固定预算的统筹分配；</li>
+<li><strong>系统架构（System Architecture）</strong>：模型、硬件与软件栈的协同映射。</li>
+</ol>
+<p>在这三大支柱之上，支撑着跨层级的三大<strong>系统工程关注点</strong>：<strong>优化与效率</strong>（模型—硬件—能效协同）、<strong>运维生命周期</strong>（部署—监控—更新闭环）以及<strong>可信 AI</strong>（安全—隐私—可靠性）。</p>
+<p>这种底层收敛意味着，直击同一物理瓶颈的核心优化技术能够跨越硬件尺度通用迁移：</p>
+<ul>
+<li><strong>低精度表示（FP8、INT8、INT4）</strong>：无论端侧还是云端都能同步压缩存储占用与访存字节数（仅在数据通路具备对应低精度硬件单元时才能同步提升算术吞吐，且最终有效收益取决于预测精度与全链路流量）。</li>
+<li><strong>算子融合（Kernel Fusion）</strong>：将相邻算子合并为单次遍历，使中间结果驻留片上存储，既削减了移动 SoC 的片外 DRAM 访存，也削减了云端大模型解码时的 HBM 流量。</li>
+<li><strong>模型切分（Model Splitting）</strong>：将计算图划分到异构处理器协同执行，其抽象逻辑在手机 SoC 的 CPU/GPU/NPU 之间与在云端分布式集群工作节点之间一脉相承。</li>
+</ul>
+<p>同样，所有层级也共同暴露于一类核心系统脆弱性：<strong>数据分布漂移（Data Distribution Drift）</strong>、<strong>模型陈旧（Model Staleness）</strong>与<strong>遥测退化</strong>。其中分布漂移最为危险——它在代码与权重丝毫未变、基础设施零告警的情况下引发静默性能退化，因此无论模型部署在哪一层级，持续监控与闭环更新都不可或缺。</p>
+<hr>
+<h2 id="谬误与陷阱">谬误与陷阱</h2>
+<p>绝大多数部署误区都源于同一个病根：<strong>把不可逾越的物理包络当成后期靠软件优化就能摆平的细节</strong>。以下七条谬误与陷阱记录了系统与运行包络错配的典型后果。</p>
+<div class="callout"><p><strong>谬误 1：存在一种能够解决所有 ML 问题的单一部署范式。</strong></p>
+<p>没有任何单一范式能够满足所有物理约束：要求亚 $10\text{ ms}$ 响应的实时机器人无法使用网络往返本身就超标的远端云；十亿参数大模型无论如何压缩都塞不进微控制器的数百 KB SRAM。稳健的生产系统往往组合使用多种范式。另一个衍生误区是以为“把计算移近用户就必然降低延迟”——它忽视了热受限或低带宽边缘处理器本身引入的额外执行耗时，只有将端到端延迟与纯模型执行时间拆解剖析才能看清这一权衡。</p>
+</div>
+<div class="callout"><p><strong>陷阱 1：指望单靠模型优化就能突破移动端功耗与散热极限。</strong></p>
+<p>压缩技术可以降低功耗，却无法移除物理热天花板。以配备 $15\text{ Wh}$ 电池的智能手机为例：$1\text{ W}$ 轻量推理可运行 $15\text{ 小时}$，而 $5\text{ W}$ 重度推理仅 $3\text{ 小时}$ 即耗尽电量；更重要的是，持续 $5\text{ W}$ 远超手机机身约 $3\text{ W}$ 的被动散热上限，必然触发热节流。将 FP32 权重定量至 INT8 虽可将体积缩小 $4\times$，但开关能耗与芯片静态漏电不会同比例下降。超出热包络的持续流水线必须依赖降低占空比、重构模型架构或专用加速芯片。</p>
+</div>
+<div class="callout"><p><strong>谬误 2：TinyML 只是按比例缩小的移动端 ML。</strong></p>
+<p>TinyML 与移动端之间并非平滑缩放，而是执行环境的彻底断层。微控制器仅提供 $10^5\text{–}10^6$ 字节片上 RAM，相比手机的 $8\text{–}16\text{ GB}$ LPDDR 存在 <strong>$10{,}000\times$</strong> 的容量鸿沟；功耗预算也从 $3\text{–}5\text{ W}$ 骤降至 $<1\text{ mW}$ 的环境能量采集级目标。直接将移动端优化手段（如把现成模型从 FP32 量化到 INT8）搬到仅含 $64\text{ KB}$ SRAM 的超小 MCU 上注定失败，必须从零开始彻底重构算法架构与层调度策略。</p>
+</div>
+<div class="callout"><p><strong>陷阱 2：最小化计算资源开销就能最小化总成本。</strong></p>
+<p>孤立地压低单次推理计算成本，往往会推高运维总账单并拖慢上市节奏。设想某服务云端算力月费 $2{,}000\text{ 美元}$，看似比摊销后 $500\text{ 美元/月}$ 的边缘硬件昂贵；但一旦运营分布式边缘机群，每月将新增网络工程（$3{,}000\text{ 美元}$）、现场硬件维护（$500\text{ 美元}$）与机群可靠性工程（$2{,}000\text{ 美元}$），使边缘总月预算飙升至 <strong>$6{,}000\text{ 美元/月}$</strong>（与单服务器对比不同，多站点机群的运维人力随站点数扩展，彻底盖过硬件本身）。此外，若托管云服务 $2\text{ 个月}$ 上线而自建边缘需 $6\text{ 个月}$，多出的 $4\text{ 个月}$ 延期还包含巨大的商业机会成本。</p>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol1-02-system-paradigms/vol1_system_paradigms_margin_004.svg" alt="流水线瓶颈优化陷阱图：压缩非瓶颈阶段的耗时无法移动重叠流水线的稳态吞吐瓶颈" loading="lazy" /><figcaption>流水线瓶颈优化陷阱图：压缩非瓶颈阶段的耗时无法移动重叠流水线的稳态吞吐瓶颈</figcaption></figure>
+<div class="callout"><p><strong>谬误 3：模型推理加速能够线性转化为整个系统的端到端加速。</strong></p>
+<p>瓶颈原则揭示了为何加速非限速阶段对稳态吞吐率的增益为零。考虑一条智能手机连拍流水线：图像信号处理（ISP）占 $100\text{ ms}$、ML 场景分类占 $60\text{ ms}$、色调映射与 HDR 融合占 $40\text{ ms}$。在连续抓拍的重叠流水线中，稳态帧间隔由最慢的 ISP 钉死在 $100\text{ ms}$（$10\text{ FPS}$）；即便把 ML 模型加速 $10\times$ 缩至 $6\text{ ms}$，稳态帧率依然纹丝不动停在 $10\text{ FPS}$。哪怕在单次串行拍摄中，各阶段耗时相加，这 $10\times$ 的模型提速也仅将总延迟从 $200\text{ ms}$ 压到 $146\text{ ms}$（仅 <strong>$1.37\times$</strong> 加速），这正是 <strong>Amdahl 定律</strong> 的串行上限。优化系统前必须剖析完整执行图，确保精力落在真正决定目标指标的阶段上。</p>
+</div>
+<div class="callout"><p><strong>陷阱 3：盲目认为增加更多训练数据总能提升部署后的模型表现。</strong></p>
+<p>数据缩放的收益受三重约束封顶：（1）<strong>算法容量饱和</strong>——当模型参数预算固定时，过小的网络层无法装下额外规律；（2）<strong>数据质量高于数量</strong>——错标样本、未校准传感器与虚假捷径只会让模型以更高置信度学坏；（3）<strong>部署层级决定了域内分布</strong>——微控制器麦克风、手机摄像头与数据中心日志具有截然不同的噪声、分辨率与采样特性。在目标层级真实传感条件下采集的高保真小数据集，其在线推理精度往往远胜体量庞大却域外失配的语料库。</p>
+</div>
+<div class="callout"><p><strong>谬误 4：一份通用模型二进制文件就能高效服务所有边缘硬件目标。</strong></p>
+<p>把部署当成简单打包，将同一份编译产物统一分发到异构设备上，会白白丢掉决定成败的硬件效率。硬件专用编译与<strong>内核下沉（Kernel Lowering，将算子翻译为贴合目标指令集与内存布局的底层代码）</strong>能释放巨大潜能：例如在专用 NPU 上执行 INT8 运算的每瓦吞吐远超通用 CPU，算子融合也能让中间激活值留在片上 SRAM 而免于驱逐至高能耗片外 DRAM。可移植性不等于高效率，生产部署必须基于目标运行时与硬件剖析结果，定制编译、内核与内存布局。</p>
+</div>
+<hr>
+<h2 id="本章小结">本章小结</h2>
+<p>同一个模型部署在手机与数据中心之所以需要迥异的工程方案，是因为每个部署层级向模型交付了完全不同的硬件硅片契约。<strong>机器学习系统铁律</strong>（$T = \frac{D_{\text{vol}}}{\text{BW}} + \frac{O}{R_{\text{peak}} \cdot \eta_{\text{hw}}} + L_{\text{lat}}$）将这些物理限制统一进单一执行模型：光速传播贡献固定延迟 $L_{\text{lat}}$，内存墙制约数据搬运项 $D_{\text{vol}} / \text{BW}$，功耗与热包络则封顶持续算力。将瓶颈原则与工作负载原型应用于这三项，使工程师能够在决定采用单机还是混合架构之前，就先期判定系统究竟受限于算力、带宽、容量、能量还是网络传输。</p>
+<div class="callout"><p><strong>核心要点：同一模型，迥异工程</strong></p>
+<ul>
+<li><strong>物理约束定义可行边界</strong>：光速传播设定远端响应硬下限（跨大陆往返约 $36\text{ ms}$），功耗与内存预算决定了平台能够持续承载的上限，任何可行方案都必须在目标资源包络内满足截止期限。</li>
+<li><strong>先定位瓶颈，再动手优化</strong>：同一模型在批量训练时可能计算受限，在 <code>batch = 1</code> 推理时却带宽受限。用铁律与瓶颈原则精准锁定主导项——加速非限速阶段或许能略微降低单次延迟，却无法提升稳态吞吐。</li>
+<li><strong>按运行条件匹配工作负载与预算</strong>：大规模视觉训练依赖云端算力，始终在线关键词检测受益于微控制器能效。决策依据必须是具体执行条件下的主导约束，而非模型名称本身。</li>
+<li><strong>先筛可行性，再比总成本</strong>：隐私、延迟与资源关卡先淘汰不可行层级；在幸存者之间，决定总成本高低的往往是资源利用率、预置方式与机群运维人力，而非单纯的算力硬件单价。</li>
+<li><strong>混合架构按约束切分流水线</strong>：语音助手将唤醒词交给 TinyML、语音转写交给移动端、语义理解交给云端。训推分离、层级化处理与渐进式部署提供了三种标准组合范式。</li>
+<li><strong>部署开启运维闭环</strong>：真实世界数据分布会随时间偏离训练分布，而线上代码与权重保持静止，因此持续监控与有界风险暴露是系统架构的固有组成部分。</li>
+</ul>
+</div>
+<p>部署范式并非商业产品目录，而是由物理与运维约束共同界定的运行区间。系统工程的起点是尽早测量并锁定首要限制约束——在未查明真正瓶颈前盲目调优模型或运行时，终将在真实物理世界中碰壁。</p>
+<div class="callout"><p><strong>章节衔接：从理论约束到工程流程</strong></p>
+<p>本章的决策框架明确了 ML 系统<strong>能够在哪里运行</strong>，但团队必须在整个研发过程中贯彻这些约束。如果在临近上线时才发现部署内存预算不足，此前数月的模型开发都将付诸东流。下一章将追踪这样一个真实失败案例——在投入五个月开发后才暴露部署内存天花板——并展示如何将部署约束逆向传导回第一场需求设计会，系统引入贯穿问题定义、数据、训练、部署、监控与维护的<strong>机器学习生命周期工作流</strong>。</p>
+</div>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol1-01-introduction/"><span class="pager-dir">← 上一章 (V1·C1)</span><span class="pager-title">引言与 ML 系统铁律</span></a>
+        <a class="pager-card next" href="../vol1-03-ml-lifecycle/"><span class="pager-dir">下一章 (V1·C3) →</span><span class="pager-title">ML 生命周期与闭环</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章导言">本章导言</a></li><li class="toc-h2"><a href="#横跨九个数量级的四大部署范式">横跨九个数量级的四大部署范式</a></li><li class="toc-h2"><a href="#部署的物理约束">部署的物理约束</a></li><li class="toc-h3"><a href="#光速壁垒the-light-barrier">光速壁垒（The Light Barrier）</a></li><li class="toc-h3"><a href="#功耗墙the-power-wall">功耗墙（The Power Wall）</a></li><li class="toc-h3"><a href="#内存墙the-memory-wall">内存墙（The Memory Wall）</a></li><li class="toc-h2"><a href="#工作负载分析">工作负载分析</a></li><li class="toc-h3"><a href="#瓶颈原则the-bottleneck-principle">瓶颈原则（The Bottleneck Principle）</a></li><li class="toc-h3"><a href="#工作负载原型workload-archetypes">工作负载原型（Workload Archetypes）</a></li><li class="toc-h2"><a href="#系统平衡与硬件">系统平衡与硬件</a></li><li class="toc-h3"><a href="#单机内部单节点软件硬件栈">单机内部：单节点软件硬件栈</a></li><li class="toc-h3"><a href="#将工作负载与硬件精准匹配">将工作负载与硬件精准匹配</a></li><li class="toc-h2"><a href="#云端-ml算力最大化">云端 ML：算力最大化</a></li><li class="toc-h3"><a href="#云端基础设施与规模">云端基础设施与规模</a></li><li class="toc-h3"><a href="#云端-ml-的权衡与约束">云端 ML 的权衡与约束</a></li><li class="toc-h2"><a href="#边缘-ml延迟与隐私">边缘 ML：延迟与隐私</a></li><li class="toc-h3"><a href="#数据局部性不变量当网络注定太慢时">数据局部性不变量：当网络注定太慢时</a></li><li class="toc-h3"><a href="#边缘-ml-的部署挑战">边缘 ML 的部署挑战</a></li><li class="toc-h3"><a href="#实时工业与物联网系统">实时工业与物联网系统</a></li><li class="toc-h2"><a href="#移动端-ml离线个人智能">移动端 ML：离线个人智能</a></li><li class="toc-h3"><a href="#移动端-ml-的优势与资源约束">移动端 ML 的优势与资源约束</a></li><li class="toc-h3"><a href="#个人助理与多媒体处理">个人助理与多媒体处理</a></li><li class="toc-h2"><a href="#tinyml普适传感">TinyML：普适传感</a></li><li class="toc-h3"><a href="#tinyml-的优势与运维权衡">TinyML 的优势与运维权衡</a></li><li class="toc-h3"><a href="#环境与健康监测应用">环境与健康监测应用</a></li><li class="toc-h2"><a href="#选择部署范式">选择部署范式</a></li><li class="toc-h3"><a href="#跨层级的运维权衡">跨层级的运维权衡</a></li><li class="toc-h3"><a href="#选择层级的四道筛选关卡">选择层级的四道筛选关卡</a></li><li class="toc-h2"><a href="#混合架构">混合架构</a></li><li class="toc-h3"><a href="#跨层级分工三种集成模式">跨层级分工：三种集成模式</a></li><li class="toc-h3"><a href="#生产环境中混合层级的通信协同">生产环境中混合层级的通信协同</a></li><li class="toc-h2"><a href="#所有层级的共同基础">所有层级的共同基础</a></li><li class="toc-h2"><a href="#谬误与陷阱">谬误与陷阱</a></li><li class="toc-h2"><a href="#本章小结">本章小结</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>

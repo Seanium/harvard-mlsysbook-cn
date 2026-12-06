@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol I · 第 6 章：神经网络架构的系统级代价（CNN/RNN/Transformer） · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="注意力二次复杂度、KV Cache 增长、残差与归一化层的访存特征剖析" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="../guide/vol1-06-nn-architectures/" class="">交互精学版</a>
+        <a href="./" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link active" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V1·C6 · 完整译文版</div>
+        <h1 class="chapter-title">Vol I · 第 6 章：神经网络架构的系统级代价（CNN/RNN/Transformer）</h1>
+        <p class="chapter-subtitle">注意力二次复杂度、KV Cache 增长、残差与归一化层的访存特征剖析</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../guide/vol1-06-nn-architectures/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../assets/images/vol1-06-nn-architectures/cover_nn_architectures_blueprint_labeled.webp" alt="神经网络架构与系统硬件蓝图总览" loading="lazy" /><figcaption>神经网络架构与系统硬件蓝图总览</figcaption></figure>
+<h2 id="本章目的">本章目的</h2>
+<p><em>为什么选择神经网络架构不仅是一项建模决策，更是一项基础设施承诺？</em></p>
+<p>选择神经网络架构既是一项建模决策，也是与物理定律签订的一份契约。这份承诺始于数据本身的结构：与数据结构相匹配的架构能够以更少的参数和训练样本完成学习，而失配的架构则不得不消耗额外的数据和机器时间来弥补错误的计算模式。卷积（Convolution）、注意力（Attention）、循环（Recurrence）与嵌入查表（Embedding Lookup）并不仅仅编码了关于数据的不同假设，它们还直接塑造了截然不同的计算模式、状态分布与数据搬运模式。这些模式决定了工作负载能否干净利落地并行化、中间状态能否装入设备内存，以及在目标规模下训练与推理服务是否具备经济可行性。</p>
+<p>以注意力机制为例，它将序列中的每个元素与其他所有元素两两比较，因此输入长度翻倍大致会使相关计算量变为原来的四倍；而卷积的开销仅随输入尺寸线性增长。两种架构或许能提供相近的预测精度，却可能施加截然不同的内存占用与延迟特征，并为后续效率优化暴露出完全不同的切入点。因此，仅看基准测试准确率无法判断哪种设计在工程上可行。架构承诺还会向模型之外层层传导：数据流水线围绕特定的输入组织形式构建，训练基础设施按模型的计算画像配置，推理服务系统针对其请求路径进行调优，监控体系也继承了其特有的失效模式。一旦这些上下游依赖不断累积，替换底层架构往往意味着重写大部分外围系统，而且设计在生产环境运行得越久，重构成本就越高。一项架构决策只有在预测收益与完整部署语境相兼容时才算稳健。从 <strong>D·A·M（数据-算法-机器）</strong> 视角看，架构正是算法-机器协同设计的根源：数学计算图决定了机器必须完成的工作量，而机器预算划定了哪些计算图在现实中切实可行。</p>
+<div class="callout"><p><strong>学习目标（Learning Objectives）</strong></p>
+<p>读完本章后，你应当能够：</p>
+<ul>
+<li>解释神经网络架构的归纳偏置（Inductive Bias）如何匹配图像、序列和表格数据的内在结构；</li>
+<li>区分 MLP、CNN、RNN、Transformer 与 DLRM 风格推荐模型如何降维（Lower）到通用矩阵乘法（GEMM），以及哪些操作始终停留在访存受限区域；</li>
+<li>解释为什么跳跃连接（Skip Connections）与归一化（Normalization）能让深层网络变得可训练，以及二者各自付出的机器硬件代价；</li>
+<li>精确计算稠密层、卷积层、循环层、注意力层与嵌入层的权重参数量、乘加运算数（MACs）与内存占用；</li>
+<li>基于算术强度（Arithmetic Intensity）分析决定工作负载性能上限的铁律（Iron Law）主导项，包括 Transformer 的预填充（Prefill）与解码（Decode）两个阶段；</li>
+<li>将架构选型框架应用于真实部署场景中的数据、内存、延迟与功耗预算约束；</li>
+<li>批判性地剖析架构选型中关于运算次数、上下文长度以及训练与推理瓶颈差异的常见谬误。</li>
+</ul>
+</div>
+<h2 id="架构设计原则">架构设计原则</h2>
+<p>三个截然不同的请求同时抵达同一颗 AI 加速器：一帧用于图像分类的相机画面、一段发往大语言模型的提示词（Prompt），以及一条送入推荐系统的用户点击事件。底层的硅片完全相同，但第一个请求让算术运算单元持续满载，第二个请求却让计算单元长时间停等显存带宽，第三个请求甚至在系统决定如何安放那数十至数百 GB 的嵌入表（Embedding Tables）之前根本无法启动。造成这种天壤之别的根源正是<strong>网络架构</strong>——即不同模型如何围绕数据的内在结构排布同一种算术运算。</p>
+<p>上一章构建了所有神经网络共享的基础计算原语（矩阵乘法、激活函数与梯度计算），并将它们组装成稠密的多层感知机（MLP）。然而，稠密连接会为每一个像素与每一个隐藏单元之间都分配一个独立权重，其中绝大多数远距离像素关联对图像任务毫无必要。图像具有空间局部性，语言存在序列依赖关系，而表格记录往往缺乏固定的空间或序列组织。神经网络架构通过将共享的基础算子组织成贴合数据形态的计算图来消除稠密连接的浪费。每种架构编码进图拓扑中的结构性假设称为<strong>归纳偏置（Inductive Bias）</strong>（源自拉丁语 <em>inducere</em>，意为“引导进入”）。本章讨论的五大架构家族——MLP、CNN、RNN、Transformer 与 DLRM——本质上正是由各自所选择的归纳偏置所定义的。例如，CNN 的局部性偏置相比等效 MLP 将参数量削减了数个数量级，直接压缩了机器学习系统铁律中的运算量 $O$ 与数据搬运量 $D_{\text{vol}}$；而全局注意力则以二次方复杂度的两两得分计算为代价，换取了任意距离的直接连通性。</p>
+<div class="callout"><p><strong>定义：归纳偏置（Inductive Bias）</strong></p>
+<p><strong>归纳偏置</strong>是内嵌于模型架构中的结构性约束，它通过将特定领域的先验假设（如空间局部性或时序顺序）直接编码进计算图，限制假设空间的范围，从而使模型能够从有限数据中实现泛化。</p>
+<ol>
+<li><strong>系统意义</strong>：归纳偏置能显著降低泛化所需的数据集规模（$D$）。以边缘检测器为例，既可以为图像中的每个像素分配专属权重，也可以在所有位置复用同一组小权重。对于 $224 \times 224$ 的 RGB 图像，共享的 $3 \times 3$ 滤波器相比单个稠密特征检测器约减少 <strong>5,575×</strong> 参数量，不仅大幅压缩参数存储，也常常减少防止过拟合所需的训练样本数。</li>
+<li><strong>概念区分</strong>：与在训练期通过 L1/L2 惩罚项限制假设复杂度的正则化（Regularization）不同，归纳偏置在训练尚未开始前的架构设计阶段就已经裁剪了假设空间。</li>
+<li><strong>常见误区</strong>：并非归纳偏置越强越好。强局部性偏置（CNN）在空间图像数据上表现卓越，但在表示语言中的长距离依赖时远不如全局注意力直接。</li>
+</ol>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol1-06-nn-architectures/nn_architectures_inductive_bias.svg" alt="更强的先验假设用人工设计的结构替代数据量与计算量" loading="lazy" /><figcaption>更强的先验假设用人工设计的结构替代数据量与计算量</figcaption></figure>
+<p>卷积神经网络（CNN）编码了空间局部性偏置，假定相邻像素比远距离像素更相关；而 Transformer 允许序列中的任意元素直接关注其他任何元素，代价是二次方的得分计算开销。收窄模型可表达的函数空间，可以让它以更少的数据和算力完成学习；放宽这些先验，则隐含地假设数据量和算力规模足够大以弥补弱先验——这正是从单个架构内部观察到的“苦涩的教训（Bitter Lesson）”。</p>
+<p>这种取舍构成了核心的工程权衡：<strong>表达能力 vs. 计算效率</strong>。在机器学习系统铁律（Iron Law）下，架构选择是决定单样本算法工作量（$\text{FLOPs/Sample}$）——亦即运算量项 $O$——的首要因素。全局注意力以二次方得分开销换取长程连通性，而空间局部性让 CNN 的运算量随空间位置数保持线性增长。因此，架构选型的本质是在满足运算预算的前提下将归纳偏置与数据结构对齐。</p>
+<p>同时，依据<strong>硅片契约（Silicon Contract）</strong>，架构的计算图也是模型与底层硬件签订的隐式协议，这使架构选型天然成为一项系统工程问题。确定主干架构也就锁定了下游硬件的主导内存布局与计算模式。下表从目标数据结构、核心创新与典型运行态下暴露的系统瓶颈四个维度，对比了五大神经网络架构家族。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">架构家族</th>
+<th style="text-align:left">目标数据类型</th>
+<th style="text-align:left">核心创新</th>
+<th style="text-align:left">典型系统瓶颈</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>MLPs</strong></td>
+<td style="text-align:left">表格 / 非结构化数据</td>
+<td style="text-align:left">稠密全连接</td>
+<td style="text-align:left">小批量下流式读取权重导致的显存带宽受限</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>CNNs</strong></td>
+<td style="text-align:left">空间网格数据（图像）</td>
+<td style="text-align:left">局部滤波器 + 权重共享</td>
+<td style="text-align:left">充分复用下的计算吞吐受限</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>RNNs</strong></td>
+<td style="text-align:left">序列数据（时间序列）</td>
+<td style="text-align:left">循环隐藏状态</td>
+<td style="text-align:left">跨时间步的串行依赖链</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Transformers</strong></td>
+<td style="text-align:left">关系序列数据（语言）</td>
+<td style="text-align:left">动态内容注意力</td>
+<td style="text-align:left">二次方得分计算；若物化则另有 $S^2$ 存储压力</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DLRM</strong></td>
+<td style="text-align:left">类别型数据（推荐系统）</td>
+<td style="text-align:left">超大规模嵌入表</td>
+<td style="text-align:left">嵌入表超出单设备显存时的内存容量受限</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：五大神经网络架构家族对比。系统瓶颈列出了各家族的代表性运行机制：流式读取稠密权重压迫内存带宽，卷积复用推高算术强度，循环引入串行依赖，稠密注意力产生二次方得分交互，大型嵌入表触碰容量上限。实际部署中的最终主导瓶颈还取决于批大小（Batch Size）、数值精度、内核实现与目标硬件。</em></p>
+<p>前文随系统铁律一同引入的<strong>五大灯塔模型（Lighthouse Models）</strong>将在本章全面拆解其内部架构：<strong>ResNet-50</strong> 代表计算吞吐受限型、<strong>GPT-2</strong> 代表内存带宽受限型、<strong>DLRM（深度学习推荐模型）</strong> 代表内存容量受限型、<strong>MobileNetV2</strong> 代表移动功耗包络内的计算受限型，而<strong>关键词唤醒（KWS）</strong> 代表毫瓦级常开功耗包络。本章将在各自所属的架构家族中逐一解剖这五个灯塔，揭示究竟是哪一项架构决策把它们送进了对应的工作负载原型。</p>
+<p>在单裁剪（Single-Crop）ImageNet-1K Top-1 准确率与单图计算开销（以十亿次乘加 GMACs/图 为对数横轴）构成的经验<strong>帕累托前沿（Pareto Frontier）</strong>上，不同代际的视觉架构占据了清晰分层的成本区间：从早期不计运算量追求精度的 AlexNet 与 VGG-16（71.5%，15.5 GMACs），到 ResNet-50 v1.5（76.0%，4.1 GMACs）与 Inception-v3，再到专为最小化 GMACs 设计的移动端紧凑架构 MobileNetV2 与 EfficientNet 系列，以及后续将注意力机制引入图像的 Vision Transformer（ViT-B/16）、Swin Transformer 与现代卷积 ConvNeXt。MobileNetV2 稳居经验帕累托前沿之上（即图中没有其他模型能在精度和计算量上同时超越它），而 ResNet-50 则明显位于前沿下方。其余三个灯塔模型（GPT-2、DLRM、KWS）并不出现在这张图像分类前沿图上，因为它们是为了隔离不同的系统物理瓶颈而入选的。架构在设计时做出的选择，直接决定了系统最终落在这条效率前沿的哪一处坐标。</p>
+<p>接下来，本章对每一个架构家族都采用统一的四维分析框架：</p>
+<ol>
+<li><strong>模式处理需求</strong>：它所针对的数据结构特征；</li>
+<li><strong>算法结构</strong>：它所执行的数学变换；</li>
+<li><strong>计算映射</strong>：该数学变换如何降维并映射到物理硬件；</li>
+<li><strong>系统影响</strong>：它在机器上暴露出的核心瓶颈。</li>
+</ol>
+<p>而所有家族的成本核算最终都归结为同一组三项计数——<strong>存储的权重数量、执行的乘加（MAC）次数、必须搬运或常驻内存的字节数</strong>。三者共同构成一个架构家族的<strong>成本签名（Cost Signature）</strong>，由此即可预测铁律中的哪一项将主导执行时间。</p>
+<p>分析将从对数据假设最少的稠密多层感知机（MLP）出发，依次推进到空间卷积网络（CNN）以及让深层网络变得可训练的跳跃连接与归一化，再进入循环网络（RNN）、注意力原语与基于其构建的 Transformer，以及稀疏推荐架构（DLRM）；最后在同一台硬件上横向比较全部五大家族，并将其转化为一套可落地的架构选型方法论。</p>
+<h2 id="多层感知机稠密模式处理">多层感知机：稠密模式处理</h2>
+<p>对输入数据做最少假设，意味着允许每一个输入特征与每一个隐藏单元直接交互。上一章的 MNIST 手写数字分类器正是最纯粹的稠密处理范例：784 个像素输入分别连接到每一个隐藏单元，每个隐藏单元再连接到下一层的每一个单元。这种全连接模式天然适合表格型数据——例如垃圾邮件过滤器评分所用的发件人信誉、链接数与关键词统计等特征，列与列之间不存在固定的空间邻域。</p>
+<p><strong>多层感知机（MLP）</strong>（其核心单元“感知机 Perceptron”由 Frank Rosenblatt 于 1957 年在 McCulloch-Pitts 神经元基础上命名，意为加权求和接非线性激活，是整个现代 AI 硬件生态围绕其优化的基础计算原语——现代加速器每秒可执行超过 $10^{14}$ 次乘加）将这一最小先验固化为架构规则：<strong>不施加任何特定的空间或时间连接模式，允许任意输入与任意输出建立联系</strong>。这种通用性使 MLP 能灵活处理任意特征组合，但一旦输入本身蕴含可被专用算子利用的几何结构，全连接的代价就会急剧膨胀。MLP 的表达能力在理论上由<strong>通用逼近定理（Universal Approximation Theorem, UAT）</strong>保证：只要隐藏层足够宽且配备合适的非线性激活函数，MLP 就能以任意精度逼近紧致定义域上的任何连续函数。然而该定理在系统层面存在致命隐含条件——存在性证明既没有给出高效的训练算法，也没有承诺实际可用的网络宽度；对于缺乏结构的目标函数，达到给定精度所需的宽度可能随输入维度呈指数级增长。</p>
+<div class="callout"><p><strong>定义：多层感知机（Multilayer Perceptrons, MLPs）</strong></p>
+<p><strong>多层感知机</strong>是由一系列全连接层顺序堆叠而成的前馈神经网络架构：前一层的每一个神经元都与后一层的每一个神经元相连，不施加任何特定的空间或时序连接模式。</p>
+<ol>
+<li><strong>系统意义</strong>：缺乏结构先验导致稠密层的参数量随层宽呈二次方增长。单个将 1,024 维输入映射到 1,024 维输出的稠密层就需要 1,048,576 个参数，在 FP16 下占用约 2.1 MB 权重内存。每个输入都为每个输出维护独立权重，使 MLP 在图像等高维结构化输入上效率极低。</li>
+<li><strong>概念区分</strong>：与利用空间局部性压缩参数量的 CNN 不同，MLP 对称地对待所有输入分量，因此是缺乏空间或序列拓扑的表格数据的首选架构。</li>
+<li><strong>常见误区</strong>：很多人误以为 MLP 过于简单而在复杂模型中无足轻重。恰恰相反，稠密层承担了当今最复杂模型中的绝大部分算术工作：每一个 Transformer 块内部都包含逐位置前馈 MLP，DLRM 等推荐模型也依赖稠密 MLP 塔处理特征。其他架构家族是在稠密层周围添加结构（权重共享、循环、注意力），而非将其淘汰。</li>
+</ol>
+</div>
+<p>然而，理论上的通用表达能力，并不能解释为什么更深、约束更强的专用架构在结构化数据上全面超越了稠密层。</p>
+<h3 id="表达能力与可学习性">表达能力与可学习性</h3>
+<p>尽管通用逼近定理保证足够宽的 MLP 能表达任意有界连续函数，但它既不保证梯度下降能从有限数据集中找到这组权重，也不保证所需宽度能装入物理内存。<strong>表达能力（Representation Capacity）</strong>指架构在资源不受限时所能表示的函数集合，而<strong>可学习性（Learnability）</strong>指在有限训练样本与计算预算下，梯度下降能否实际搜寻到优质权重。一个函数完全可能“理论上可表达，实践中不可学习”。<strong>流形假说（Manifold Hypothesis）</strong>指出，高维真实数据实际上聚集在嵌入于高维空间中的低维光滑流形附近（例如 $256 \times 256$ 图像处于 65,536 维像素空间中，但“有效的猫照片”仅占据其中极小的结构化子区域），这解释了为何现实任务具备可被匹配架构利用的内在结构。</p>
+<p>这一区分消解了“通用逼近定理”与“架构持续演进”之间的表面悖论。CNN 及其深层残差变体 ResNet 通过嵌入契合数据结构的归纳偏置，即便主动限制了理论表达空间，反而大幅提升了工程可学习性。造成这种<strong>可学习性鸿沟（Learnability Gap）</strong>的核心原因有二：</p>
+<ol>
+<li><strong>样本复杂度（Sample Complexity）</strong>：UAT 并未对所需样本量或网络宽度给出界限，某些函数族所需的宽度随输入维度急剧膨胀。对于 $28 \times 28$ 的图像，MLP 接收 784 个扁平像素值，没有内置局部连接或空间权重共享，必须从零学习 CNN 直接由结构赋予的空间相关性。当先验与任务契合时，CNN 能够用更少的样本达到目标精度，并以更紧凑的参数量表示函数。</li>
+<li><strong>优化难度（Optimization Difficulty）</strong>：即便最优权重确实存在，梯度下降也未必能找到它。缺少架构约束收窄搜索空间时，优化器不得不自行摸索本可由架构直接提供的对称性，因此在图像或序列上训练纯 MLP 通常收敛更慢、稳定性更差。</li>
+</ol>
+<p>在经典的 MNIST 手写数字基准上，样本与参数效率的差异直观体现为每个特征检测器所需的权重数悬殊。</p>
+<div class="callout"><p><strong>案例：MNIST 上的表达能力 vs. 可学习性</strong></p>
+<ul>
+<li><strong>场景</strong>：使用全连接 MLP 与 CNN 对 $28 \times 28$ 的 MNIST 手写数字进行分类。</li>
+<li><strong>诊断</strong>：局部性带来的收益体现在<strong>单个特征检测器</strong>层面。稠密单元为每个像素学习一个独立权重，因此 32 个特征需要 $784 \times 32 = 25{,}088$ 个权重；而卷积层为每个特征仅学习一个 $3 \times 3$ 滤波器，32 个特征合计仅 288 个权重，并在全部 784 个空间位置上复用。在同等特征数下，卷积层所需权重减少了 <strong>87×</strong>。相比之下，整网总参数量主要取决于层宽设定：784-128-64-10 的 MLP 总计 109,184 个权重，少于一个小型双卷积 CNN 的 421,408 个权重——但这仅仅是因为该 CNN 末端的稠密分类头占用了全部参数的 96%。卷积真正赢取的是单特征检测器的参数效率。</li>
+<li><strong>系统启示</strong>：归纳偏置换来的是单特征参数效率与单权重数据复用。更少的单检测器权重降低了学习空间结构所需的样本量，而从内存读取的每个权重都能驱动数百次乘加运算，显著抬高算术强度。</li>
+</ul>
+</div>
+<p>可学习性鸿沟引出了本章的核心设计准则：嵌入契合数据结构的归纳偏置，以牺牲理论通用性为代价换取实际可学习性。Wolpert 与 Macready 的<strong>没有免费的午餐定理（No Free Lunch Theorem）</strong>严格刻画了这一权衡：在所有可能问题上取平均时，不存在普遍占优的算法；在某类问题上奏效的归纳偏置，在假设不成立的问题上反而会造成损害。例如，忽略图案绝对位置的平移不变性有利于图像分类，却会削弱需要精确定位目标坐标的检测任务。因此，选择架构本质上就是为特定问题类别选择匹配的偏置。</p>
+<h3 id="模式处理需求">模式处理需求</h3>
+<p>在客户画像或信用风险评估等表格数据集中，任意输入列（收入、账户年限、近期交易次数）都可能与其他任意列发生交互，列之间既无空间邻近关系，也无时间先后顺序。由于数据本身缺乏网格或序列拓扑，网络无法将计算限制在局部窗口或顺序步骤中，每个输出神经元都必须能够自由组合全部输入特征，由梯度下降决定哪些连接权重显著。</p>
+<p>将同样的无结构处理强加于图像，便能看清 MNIST MLP 为何消耗如此庞大的单检测器权重：把 $28 \times 28$ 图像展平为 784 维向量会直接抹除二维网格拓扑，网络将相邻像素与对角像素一视同仁，被迫在训练中从头重新发现空间邻接关系。</p>
+<h3 id="算法结构">算法结构</h3>
+<p>允许所有输入与所有输出自由交互，要求相邻层之间建立完全二分图连接。MLP 通过堆叠全连接层实现这一结构，而稠密连接直接映射为矩阵乘法，使稠密层能够在并行硬件上高效执行。输入向量与权重矩阵的每一列做点积，即得到对应隐藏神经元的预激活值：</p>
+<p>\[
+\mathbf{h}^{(\ell)} = f\big(\mathbf{h}^{(\ell-1)}\mathbf{W}^{(\ell)} + \mathbf{b}^{(\ell)}\big)
+\]</p>
+<p>其中 $\mathbf{h}^{(\ell)}$ 为第 $\ell$ 层输出，$\mathbf{h}^{(\ell-1)}$ 为上一层输入（此处按行向量约定），$\mathbf{W}^{(\ell)} \in \mathbb{R}^{d_{\text{in}} \times d_{\text{out}}}$ 为捕获全部输入-输出映射关系的权重矩阵，$\mathbf{b}^{(\ell)}$ 为偏置向量，$f(\cdot)$ 为激活函数。输入 $\mathbf{h}^{(0)} \in \mathbb{R}^{d_{\text{in}}}$ 携带所有原始特征，输出 $\mathbf{h}^{(\ell)} \in \mathbb{R}^{d_{\text{out}}}$ 向下游传递变换后的表征。</p>
+<div class="callout"><p><strong>示例：微型稠密层具体数值计算</strong></p>
+<p>考虑一幅简化的 4 像素输入经过一个 3 神经元隐藏层：</p>
+<ul>
+<li><strong>输入</strong>：$\mathbf{h}^{(0)} = [0.8,\, 0.2,\, 0.9,\, 0.1]$（4 个像素亮度值）</li>
+<li><strong>权重矩阵</strong>（$4 \times 3$）：</li>
+</ul>
+<p>\[
+\mathbf{W}^{(1)} = \begin{bmatrix} 0.5 & 0.1 & -0.2 \\ -0.3 & 0.8 & 0.4 \\ 0.2 & -0.4 & 0.6 \\ 0.7 & 0.3 & -0.1 \end{bmatrix}
+\]</p>
+<ul>
+<li><strong>预激活值</strong> $\mathbf{z}^{(1)}$（激活函数前的加权和）：</li>
+</ul>
+<p>\[
+(\mathbf{h}^{(0)}\mathbf{W}^{(1)})^T = \begin{bmatrix} 0.5 \times 0.8 + (-0.3)\times 0.2 + 0.2 \times 0.9 + 0.7 \times 0.1 \\ 0.1 \times 0.8 + 0.8 \times 0.2 + (-0.4)\times 0.9 + 0.3 \times 0.1 \\ (-0.2)\times 0.8 + 0.4 \times 0.2 + 0.6 \times 0.9 + (-0.1)\times 0.1 \end{bmatrix} = \begin{bmatrix} 0.59 \\ -0.09 \\ 0.45 \end{bmatrix}
+\]</p>
+<ul>
+<li><strong>经 ReLU 激活后</strong>：$\mathbf{h}^{(1)} = [0.59,\, 0,\, 0.45]$（负值归零）</li>
+</ul>
+<p><strong>系统洞察</strong>：每个隐藏神经元都以不同权重组合了全部输入像素，体现了无约束的特征交互。稠密层以支付最高连接成本的代价，换取了最大的结构通用性。</p>
+</div>
+<p>回到 MNIST 784-128-64-10 网络的第一层，784 维输入连接到 128 个隐藏神经元，对应一个 $784 \times 128$ 的权重矩阵，包含 <strong>100,352 个参数</strong>。该层将作为本章后续计算分析的基准参考层。矩阵形式明确了所有输入-输出交互，却把<strong>执行调度</strong>留给了底层系统：逐样本求值时权重几乎没有复用，而将多个样本打包成批（Batching）则能让多个输出共享每一次权重读取。</p>
+<h3 id="计算映射">计算映射</h3>
+<p>在深度学习框架层面，一个稠密层就是一次<strong>通用矩阵乘法（GEMM）</strong>调用——这是本章几乎所有架构家族最终都会抵达的基础计算原语：</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">mlp_layer_matrix</span>(<span class="hljs-params">X, W, b</span>):
+    <span class="hljs-string">&quot;&quot;&quot;框架级矩阵运算形式的 MLP 前向传播&quot;&quot;&quot;</span>
+    <span class="hljs-comment"># X: 输入矩阵 (batch_size × num_inputs)</span>
+    <span class="hljs-comment"># W: 权重矩阵 (num_inputs × num_outputs)</span>
+    <span class="hljs-comment"># b: 偏置向量 (num_outputs)</span>
+
+    <span class="hljs-comment"># 单次 GEMM 调用：框架分发至优化的 BLAS/cuBLAS 内核</span>
+    <span class="hljs-comment"># 对于 MNIST 参考层：784 * 128 = 100,352 MACs / 样本</span>
+    H = activation(matmul(X, W) + b)
+    <span class="hljs-keyword">return</span> H
+</code></pre>
+<p>在高层接口之下，稠密矩阵乘法降维为一个经典的三层循环嵌套，直接决定了内存访问局部性、并行化边界与寄存器分配。最外层遍历批内样本，中间层遍历输出神经元，最内层对每个输入特征及其权重执行重复的<strong>乘加（MAC）</strong>累积（在 Horowitz 的 45 nm 工艺基准中，一次 FP32 乘加仅耗能约 <strong>4.6 pJ</strong>，而一次 32 位片外 DRAM 访问高达约 <strong>640 pJ</strong>，凸显了数据搬运能耗远超算术计算）：</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">mlp_layer_compute</span>(<span class="hljs-params">X, W, b</span>):
+    <span class="hljs-string">&quot;&quot;&quot;显式循环结构，暴露 MLP 的底层计算与访存模式&quot;&quot;&quot;</span>
+    <span class="hljs-comment"># 循环 1：独立处理批内每个样本（天然可并行）</span>
+    <span class="hljs-keyword">for</span> batch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(batch_size):
+        <span class="hljs-comment"># 循环 2：计算每个输出神经元</span>
+        <span class="hljs-keyword">for</span> out <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_outputs):
+            Z[batch, out] = b[out]  <span class="hljs-comment"># 用偏置初始化累加器</span>
+
+            <span class="hljs-comment"># 循环 3：累加加权输入（最内层 MAC 循环）</span>
+            <span class="hljs-keyword">for</span> in_ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_inputs):
+                Z[batch, out] += X[batch, in_] * W[in_, out]
+            <span class="hljs-comment"># 每个输出需 num_inputs 次 MAC + num_inputs 组逻辑操作数读取</span>
+
+    H = activation(Z)  <span class="hljs-comment"># 逐元素非线性激活</span>
+    <span class="hljs-keyword">return</span> H
+</code></pre>
+<p>对于 MNIST 参考层，计算 128 个隐藏神经元总计需 100,352 次 MAC；每个输出神经元需 784 次 MAC 和 1,568 次逻辑操作数读取（784 个输入 + 784 个权重，寄存器与缓存可吸收其中大量重复读取，因此不等同于实际 DRAM 流量）。生产实现调用高度优化的 BLAS 库（如 cuBLAS）并运行于 GPU Tensor Core 或专用矩阵单元上；但需要留意，矩阵引擎偏爱维度对齐、规模充裕的稠密 GEMM，像 $784 \times 128$ 这类偏小或不规则的矩阵形状往往难以打满硬件利用率。</p>
+<h3 id="系统影响">系统影响</h3>
+<p>虽然 MNIST 参考层仅需 100,352 个参数，但一个连接 2,048 维输入与 2,048 维输出的稠密层就需要 4,194,304 个参数（FP32 下达 16.8 MB），且单样本求值时每个权重仅被使用一次。由于全连接具有 $\mathcal{O}(d_{\text{in}} \times d_{\text{out}})$ 的参数规模，当权重超出片上缓存并在每次请求时从 DRAM 流式加载时，内存带宽立刻成为瓶颈。因此稠密层同时在<strong>权重容量、矩阵计算吞吐与权重搬运带宽</strong>三个维度向硬件施压。</p>
+<p>在计算维度上，稠密层对应规则且易于并行的 GEMV（单样本矩阵-向量乘）或 GEMM（批处理矩阵-矩阵乘），因此 CPU 的 SIMD 向量单元、GPU 的 Tensor Core 以及 TPU 的<strong>脉动阵列（Systolic Array）</strong>都对其做了深度硬件加速。但规则结构不等于高复用。在 Batch Size = 1 的仅权重模型下（计入每个 FP32 权重读取 4 字节、完成 1 次 MAC 即 2 次 FLOP，忽略输入/输出/偏置与缓存效应），算术强度低至：</p>
+<p>\[
+I \approx \frac{2 \cdot d_{\text{in}} \cdot d_{\text{out}} \text{ FLOPs}}{4 \cdot d_{\text{in}} \cdot d_{\text{out}} \text{ bytes}} = 0.5 \text{ FLOP/byte}
+\]</p>
+<p>若权重必须从片外显存流式加载，对于片外拐点（Ridge Point，即算力上限与带宽上限交汇处的算术强度）高达数百 FLOP/byte 的现代加速器而言，带宽根本无法以足够快的速度喂饱算术单元。（对于极小的 MNIST 参考层，权重可能常驻片上缓存，此时应与缓存带宽比较，且内核调度开销可能反超带宽成为主导。）增大批大小 $B$ 能将仅权重算术强度按比例放大至 $B$ 倍，直到输入与激活值流量开始占据主导。这也解释了为何一个总 FLOPs 远低于卷积层的全连接层，在小批量推理中反而可能成为端到端延迟瓶颈。</p>
+<p>同样的算术强度决定了单次推理的能耗。按照前文基准能耗常数（从 DRAM 读取每字节约 160 pJ，一次 FP32 乘加约 4.6 pJ），流式读取权重的 Batch-1 稠密层在<strong>搬运权重上的能耗是对其执行计算的约 139×</strong>。批处理在激活流量占主导前会将该能耗比缩小 $B$ 倍——因此提升吞吐的旋钮同时也是降低单次推理能耗的旋钮。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-06-nn-architectures/nn_architectures_arithmetic_intensity.svg" alt="Batch-1 稠密层的算术强度远低于具备权重复用的卷积层" loading="lazy" /><figcaption>Batch-1 稠密层的算术强度远低于具备权重复用的卷积层</figcaption></figure>
+<p>综上，<strong>稠密层的成本签名</strong>为：每对输入-输出对应 1 个权重、每样本每权重执行 1 次 MAC、每批次读取全部权重 1 次。在单样本前向传播中缺乏权重复用，使 MLP 处理高维结构化信号时陷入“参数爆炸”与“低算术强度”的双重困境。当数据具备天然的物理组织（如图像的空间坐标或时间序列的先后顺序）时，专用架构便用结构先验替代全连接，同步提升精度与计算效率。其中最成熟的空间架构就是卷积神经网络。</p>
+<h2 id="卷积神经网络空间模式处理">卷积神经网络：空间模式处理</h2>
+<p>将高分辨率图像的每个像素都连向每个隐藏单元，不仅会撑爆加速器显存，还会把算术强度压低到彻底受带宽掣肘的境地。前文 MNIST 案例已展示了小尺度下的解法：共享滤波器使每个特征检测器所需权重锐减 87×。</p>
+<p><strong>卷积神经网络（CNN）</strong>（“卷积 Convolution”源自拉丁语 <em>convolvere</em>，意为“卷在一起”）将这一思路直接铸造进网络结构中：不再构建全连接权重矩阵，而是将每个输出激活限制在一个局部空间块（Patch）内，并将同一组紧凑的滤波器权重滑动扫过整个输入图像。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-06-nn-architectures/vol1_nn_architectures_margin_001.svg" alt="权重共享让卷积免于遭受全连接层的参数爆炸" loading="lazy" /><figcaption>权重共享让卷积免于遭受全连接层的参数爆炸</figcaption></figure>
+<p>这一空间归纳偏置在计算图上体现为两条结构约束：<strong>参数共享（Parameter Sharing）</strong> 在所有空间位置复用同一组小滤波器权重，将存储需求从数百万独立权重压缩为可驻留片上缓存的紧凑卷积核；<strong>局部连接（Local Connectivity）</strong> 将每个神经元的感受野限定在相邻空间邻域内，省去对遥远无关联像素的计算。由于同一滤波器作用于每个位置，平移输入图像会使输出特征图产生完全相同的平移，这一数学性质称为<strong>平移等变性（Translation Equivariance）</strong>。</p>
+<div class="callout"><p><strong>定义：卷积神经网络（Convolutional Neural Networks, CNNs）</strong></p>
+<p><strong>卷积神经网络</strong>是利用平移等变性与空间局部性、在所有空间位置共享学习到的滤波器的架构，从而将参数量与输入分辨率解耦。</p>
+<ol>
+<li><strong>系统意义</strong>：权重共享带来量级级的参数缩减。一个 64 输入通道、64 输出通道的 $3 \times 3$ 卷积层仅需 $3 \times 3 \times 64 \times 64 \approx 37{,}000$ 个参数，无论输入图像是 $224 \times 224$ 还是 $1024 \times 1024$ 均保持不变。相比之下，将 $224 \times 224 \times 64$ 输入映射到 64 个标量输出的全连接层需要 $224^2 \times 64 \times 64 \approx 2.05\text{ 亿}$ 个参数（相差约 5,575×）。尽管二者输出形态不同（卷积输出空间特征图，稠密层输出 64 个标量），权重共享确保滤波器预算不随分辨率增长——不过特征图本身的存储仍随图像面积线性增长。</li>
+<li><strong>概念区分</strong>：不同于全局连接的 MLP，CNN 将每个输出限定于局部空间邻域，在架构设计阶段就直接排除了与空间局部性相悖的假设空间。</li>
+<li><strong>常见误区</strong>：CNN 并非视觉专属模型。卷积适用于任何具备网格拓扑的数据：1D 卷积处理音频波形与时间序列，2D 卷积处理图像与语谱图，3D 卷积处理视频与医学体数据。</li>
+</ol>
+</div>
+<h3 id="模式处理需求-2">模式处理需求</h3>
+<p>在自然图像中，相邻像素的亮度与色彩高度相关，共同构成局部边缘、角点与纹理，而画面两端的像素孤立来看几乎毫无关联。逐层堆叠局部滤波器能让网络由简入繁地组合特征：浅层把相邻像素组合成边缘，中层把边缘组合成轮廓与表面纹理，深层把纹理与局部块组装成物体部件乃至完整对象。随着网络深入，空间网格分辨率逐步缩小而通道数不断增加，每个深层特征概括了更广阔的原始图像区域，最终展平（或全局池化）为向量交由稠密分类头与 Softmax 输出类别概率。</p>
+<p>这种层次化组合同样存在于语音语谱图的局部时频簇以及医学断层扫描的连续体素块中。识别物体既需要从有限感受野中提取局部几何基元，又要求无论物体出现在画面何处都能识别出来。自 Yann LeCun 的 LeNet-5（仅约 6 万参数便实现商用支票识别，相对全连接削减 95% 以上参数）到 2012 年引爆深度学习浪潮的 AlexNet（ImageNet Top-5 错误率 15.3% 对比亚军 26.2%），CNN 通过“共享卷积核保持中间层平移等变 + 池化层（如 $2 \times 2$ 最大池化在局部窗口内抑制微小位移并将空间元素减少 75%）逐步逼近预测平移不变”的范式，用空间模板（Spatial Stencil）取代了无约束稠密矩阵乘法。</p>
+<h3 id="算法结构-2">算法结构</h3>
+<p>卷积层的权重构成一个四维张量，这可以从“空间滤波 + 跨通道累加”两步清晰理解。对一幅 3 通道 RGB 图像（$C_{\text{in}} = 3$），提取单个输出特征（如边缘检测）需要为红、绿、蓝三个通道各配一个独立的 $K \times K$ 二维滤波器切片：</p>
+<ol>
+<li><strong>空间滤波</strong>：每个二维切片在对应颜色通道上滑动，计算局部窗口乘加点积；</li>
+<li><strong>通道累加</strong>：在每个空间坐标 $(i, j)$ 处，将所有输入通道的点积结果求和得到单个标量。</li>
+</ol>
+<p>上述两步生成一张二维输出特征图。若该层需要 $C_{\text{out}} = 64$ 个不同特征，则重复 64 组独立滤波体，因此权重张量的四个物理维度为 $\mathbf{W} \in \mathbb{R}^{K \times K \times C_{\text{in}} \times C_{\text{out}}}$（核高 $\times$ 核宽 $\times$ 输入通道 $\times$ 输出通道）。形式化的卷积前向公式为：</p>
+<p>\[
+H^{(\ell)}_{i,j,k} = \phi\left(\sum_{m}\sum_{n}\sum_{c} W^{(\ell)}_{m,n,c,k}H^{(\ell-1)}_{i+m,j+n,c} + b^{(\ell)}_k\right)
+\]</p>
+<p>其中 $H^{(\ell)}_{i,j,k}$ 为第 $\ell$ 层空间位置 $(i, j)$、输出通道 $k$ 的激活值，$(m, n)$ 遍历局部核窗口（决定单层<strong>感受野</strong>），$c$ 遍历全部输入通道，$b^{(\ell)}_k$ 为通道偏置，$\phi$ 为逐元素激活函数。由于权重张量 $\mathbf{W}^{(\ell)}$ 不含空间索引 $(i, j)$，同一套滤波器参数在全部空间坐标上完全复用。</p>
+<p>实践中常使用小尺寸卷积核（$3 \times 3$ 或 $5 \times 5$）以保持紧凑参数，再通过堆叠层数扩大有效感受野：使用步幅为 1 的 $K \times K$ 核时，每叠加一层，感受野边长扩大 $K - 1$ 像素（例如 $3 \times 3$ 核每层扩展 2 像素，3 层即可覆盖 $7 \times 7$），感受野面积呈二次方增长。无边界填充（Padding）的 Valid 卷积下，$7 \times 7$ 输入经 $3 \times 3$ 核卷积得到 $5 \times 5$ 输出；添加零填充并配合步幅（Stride）为 1 可维持空间尺寸不变（如 MNIST $28 \times 28$ 经 32 个 $3 \times 3$ 滤波器输出 $28 \times 28 \times 32$）。在卷积组之间插入 $2 \times 2$ 池化层（最大池化或平均池化）会将空间面积压缩为四分之一而保持通道数不变，使后续层以四分之一的激活内存看到更宽广的语义视野。</p>
+<p>保持空间拓扑从根本上改变了内存访问方式：不再像 MLP 那样逐样本一次性流式读取庞大权重，而是将紧凑的滤波器权重钉在高速片上 SRAM 中，让输入特征图流经计算寄存器。</p>
+<p>严格区分<strong>等变性（Equivariance）</strong>与<strong>不变性（Invariance）</strong>有助于决定网络各层的架构职责。若输入变换 $\mathcal{T}$ 使输出经历相同变换，则算子 $f$ 对 $\mathcal{T}$ 是等变的：</p>
+<p>\[
+f(\mathcal{T}(\mathbf{x})) = \mathcal{T}(f(\mathbf{x}))
+\]</p>
+<p>对于无边界效应的步幅 1 卷积，将输入平移向量 $\mathbf{v} = (v_1, v_2)$ 会使特征图精确平移 $\mathbf{v}$。相反，若输入变换不改变输出，则算子是<strong>不变的</strong>：</p>
+<p>\[
+f(\mathcal{T}(\mathbf{x})) = f(\mathbf{x})
+\]</p>
+<p>例如，对整张特征图做全局平均池化（Global Average Pooling）具有平移不变性——无论特征出现在哪里，全局均值标量都完全一致。因此，目标定位网络必须在最后一层前始终保留等变性；而分类网络则在特征提取阶段保持等变性（以维持“眼睛在鼻子上方”等相对空间关系），最后通过池化坍缩为不变的类别概率向量。</p>
+<div class="callout"><p><strong>示例：垂直边缘检测中的平移等变性验证</strong></p>
+<p>考虑一幅 $7 \times 7$ 图像 $\mathbf{x}$，在第 3 列有一条垂直亮边，使用 $3 \times 3$ 垂直边缘检测核 $\mathbf{W}$：</p>
+<p>\[
+\mathbf{x} = \begin{bmatrix}
+0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 & 0
+\end{bmatrix}, \qquad
+\mathbf{W} = \begin{bmatrix}
+-1 & 0 & 1 \\
+-1 & 0 & 1 \\
+-1 & 0 & 1
+\end{bmatrix}
+\]</p>
+<p>原始图像的 Valid 卷积输出 $f(\mathbf{x})$ 在边缘左侧产生 $+3$ 响应、右侧产生 $-3$ 响应：</p>
+<p>\[
+f(\mathbf{x}) = \begin{bmatrix}
+3 & 0 & -3 & 0 & 0 \\
+3 & 0 & -3 & 0 & 0 \\
+3 & 0 & -3 & 0 & 0 \\
+3 & 0 & -3 & 0 & 0 \\
+3 & 0 & -3 & 0 & 0
+\end{bmatrix}
+\]</p>
+<p>将垂直边向右平移 2 列至第 5 列得到 $\mathcal{T}_2\mathbf{x}$，再做相同卷积：</p>
+<p>\[
+f(\mathcal{T}_2\mathbf{x}) = \begin{bmatrix}
+0 & 0 & 3 & 0 & -3 \\
+0 & 0 & 3 & 0 & -3 \\
+0 & 0 & 3 & 0 & -3 \\
+0 & 0 & 3 & 0 & -3 \\
+0 & 0 & 3 & 0 & -3
+\end{bmatrix} = \mathcal{T}_2(f(\mathbf{x}))
+\]</p>
+<p><strong>系统洞察</strong>：特征响应随输入同步平移，网络不仅知道“图中存在边缘”，还精确保留了边缘位于第 5 列的位置信息。</p>
+</div>
+<p>参数效率是平移等变性最直接的系统红利：处理 $224 \times 224$ RGB 图像时，MLP 的单个隐藏神经元需连接全部 150,528 个输入像素，而 CNN 的 $3 \times 3$ 滤波器每组仅需 27 个参数却复用至全部 $224 \times 224$ 个位置，可稳稳常驻于片上 SRAM 或 L2 缓存。等变性还充当了结构化数据增强，在一个坐标学到的特征立即泛化到全图所有坐标，从而降低训练迭代次数、数据集存储及主机到设备的 I/O 带宽。进一步地，<strong>群等变 CNN（Group-Equivariant CNN）</strong>可以将旋转、反射等更强对称性嵌入架构，代价是往往需要尚未得到硬件与软件库充分加速的定制算子。</p>
+<h3 id="计算映射-2">计算映射</h3>
+<p>在框架层面，整个卷积层同样被封装为单次调用，底层通常分发至 NVIDIA cuDNN 或 Intel MKL 等高度调优库：</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">conv_layer_spatial</span>(<span class="hljs-params"><span class="hljs-built_in">input</span>, kernel, bias</span>):
+    <span class="hljs-string">&quot;&quot;&quot;框架级卷积抽象：单次调用分发至优化内核（常经 im2col + GEMM 或直接卷积）&quot;&quot;&quot;</span>
+    <span class="hljs-comment"># 对于填充后的 28x28 输入与 3x3 核：每个位置 9 次 MAC × 784 个位置</span>
+    output = convolution(<span class="hljs-built_in">input</span>, kernel) + bias
+    <span class="hljs-keyword">return</span> activation(output)
+</code></pre>
+<p>剥开框架抽象，直接二维卷积对应一个经典的<strong>七层循环嵌套</strong>，分为三层逻辑结构：批样本遍历、特征图空间坐标 $(y, x)$ 遍历，以及跨输出通道、核偏移 $(k_y, k_x)$ 与输入通道的乘积累加（下面代码采用 NHWC 布局、步幅为 1、无填充）：</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">conv_layer_compute</span>(<span class="hljs-params"><span class="hljs-built_in">input</span>, kernel, bias</span>):
+    <span class="hljs-comment"># NHWC 输入；卷积核轴顺序：高、宽、输入通道、输出通道；步幅 1、无填充</span>
+    batch_size, in_h, in_w, in_channels = <span class="hljs-built_in">input</span>.shape
+    kernel_h, kernel_w, _, out_channels = kernel.shape
+    out_h, out_w = in_h - kernel_h + <span class="hljs-number">1</span>, in_w - kernel_w + <span class="hljs-number">1</span>
+    output = zeros((batch_size, out_h, out_w, out_channels))
+    <span class="hljs-keyword">for</span> image <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(batch_size):
+        <span class="hljs-keyword">for</span> y <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(out_h):
+            <span class="hljs-keyword">for</span> x <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(out_w):
+                <span class="hljs-keyword">for</span> out <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(out_channels):
+                    result = bias[out]
+                    <span class="hljs-keyword">for</span> ky <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(kernel_h):
+                        <span class="hljs-keyword">for</span> kx <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(kernel_w):
+                            <span class="hljs-keyword">for</span> ch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(in_channels):
+                                result += (<span class="hljs-built_in">input</span>[image, y + ky, x + kx, ch]
+                                           * kernel[ky, kx, ch, out])
+                    output[image, y, x, out] = result
+    <span class="hljs-keyword">return</span> activation(output)
+</code></pre>
+<p>该七层嵌套暴露了 $\mathcal{O}(B \times H_{\text{out}} \times W_{\text{out}} \times C_{\text{out}} \times K^2 \times C_{\text{in}})$ 的计算复杂度。沿 <code>x</code> 推进 1 步时相邻输出读取高度重叠的输入块，沿 <code>out</code> 切换时不同滤波器复用同一输入块。但朴素标量循环既没有显式将分块留存在片上高速内存中，也未匹配宽矩阵硬件引擎。</p>
+<p>为了将滑动窗口模板降维到成熟的矩阵引擎，工业框架广泛采用 <strong>im2col（Image-to-Column）</strong> 变换：将每个感受野窗口展开为矩阵的一行（或一列，历史命名由此而来），将滤波器权重堆叠为另一矩阵的列，从而将整层卷积转化为一次稠密 GEMM。以单通道 $3 \times 3$ 输入与 $2 \times 2$ 滤波器的 Valid 卷积为例：</p>
+<p>\[
+\mathbf{X} = \begin{bmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \\ 7 & 8 & 9 \end{bmatrix}, \qquad \mathbf{W} = \begin{bmatrix} w_1 & w_2 \\ w_3 & w_4 \end{bmatrix}
+\]</p>
+<p>滑动窗口访问 4 个重叠的 $2 \times 2$ 局部块。<code>im2col</code> 将这 4 个局部块展平并堆叠成展开矩阵 $\mathbf{X}_{\text{col}}$，同时将滤波器展平为列向量 $\mathbf{w}_{\text{col}} = [w_1, w_2, w_3, w_4]^T$：</p>
+<p>\[
+\mathbf{X}_{\text{col}} = \begin{bmatrix} 1 & 2 & 4 & 5 \\ 2 & 3 & 5 & 6 \\ 4 & 5 & 7 & 8 \\ 5 & 6 & 8 & 9 \end{bmatrix}, \qquad \mathbf{Y}_{\text{col}} = \mathbf{X}_{\text{col}}\mathbf{w}_{\text{col}}
+\]</p>
+<p>推广至带批量的多通道情形，展开输入矩阵尺寸为 $[(B \cdot H_{\text{out}} \cdot W_{\text{out}}) \times (K^2 \cdot C_{\text{in}})]$，滤波器矩阵尺寸为 $[(K^2 \cdot C_{\text{in}}) \times C_{\text{out}}]$。注意上例中像素 <code>5</code> 重复出现在全部 4 行中，输入存储从 9 个元素膨胀为 16 个元素（膨胀比 $16/9$）；在大尺寸、步幅为 1 的完全物化 im2col 中，内存膨胀因子趋近于卷积核面积 $K^2$（$3 \times 3$ 核高达 9×）。因此，内存充裕的数据中心 GPU 曾乐于以内存换 GEMM 吞吐，而内存吃紧的移动端框架则倾向于直接卷积。现代高性能库（如 cuDNN）更进一步采用 <strong>隐式 GEMM（Implicit GEMM）</strong>，在处理器寄存器内即时计算每个窗口元素的偏移地址，既享受宽矩阵引擎吞吐，又完全避免了在显存中物化膨胀的中间缓冲区。</p>
+<h3 id="系统影响-2">系统影响</h3>
+<p>权重共享彻底翻转了神经网络的硬件瓶颈：在单通道 MNIST 图像上，$3 \times 3$ 滤波器的 9 个权重分别服务全部 784 个输出位置，每次权重读取驱动数百次 MAC（对比 Batch-1 MLP 的单次 MAC）。紧凑权重驻留片上缓存并高频复用，把算术强度推向计算受限区间；而中间输出的<strong>特征图激活值</strong>则反客为主，主导了片外内存容量与带宽消耗。</p>
+<h4>内存需求</h4>
+<p>在 $224 \times 224$ ImageNet 输入上，一个 64 输入通道、64 输出通道的 $3 \times 3$ 卷积层仅包含 $3 \times 3 \times 64 \times 64 = 36{,}864$ 个权重（FP32 仅 <strong>147.5 KB</strong>），轻松装入片上 L1/L2 缓存；但该层为单个样本输出的特征图包含 $224 \times 224 \times 64 \approx 320\text{ 万}$ 个激活值（FP32 高达 <strong>12.8 MB/样本</strong>）。训练期间，这些瞬态特征图必须一直保留在显存中直至反向传播计算梯度，因此深层 CNN 训练的显存瓶颈几乎总是<strong>激活内存</strong>而非权重容量。加速器利用这种极度不对称，将小型静态滤波器固定在片上高速内存中，让特征图张量以流式分块方式穿过计算阵列。</p>
+<h4>计算需求</h4>
+<p>延续同一 $224 \times 224$、64 进 64 出的 $3 \times 3$ 卷积层：每个空间位置需 $9 \times 64 \times 64$ 次 MAC，乘以 $50{,}176$ 个空间位置，单层即高达 <strong>18.5 亿次 MAC</strong>。通用计数公式为：</p>
+<p>\[
+\text{MACs}_{\text{conv}} = H_{\text{out}} \cdot W_{\text{out}} \cdot K^2 \cdot C_{\text{in}} \cdot C_{\text{out}}
+\]</p>
+<p>尽管单个局部模板的参数远少于稠密层，空间重复将总浮点运算量推至极高水平。幸运的是，每个空间坐标彼此独立，处理器可同时沿批维度、空间坐标 $(x, y)$ 与输出通道三个正交轴高度并行化——CPU 借助 SIMD 向量指令单周期求值多个空间输出，GPU 则可启动数千条并行执行通道。</p>
+<h4>数据搬运</h4>
+<p>由于相邻空间感受野高度重叠，朴素访存会把每个输入像素从内存重复读取多达 $K^2 = 9$ 次。运行时通过<strong>二维空间分块（Tiling）</strong>将特征图切分为恰好能装入片上 SRAM 的图块：一旦输入图块载入片上内存，该图块内全部重叠滤波点积均在片上就地完成，既消除了冗余 HBM/DRAM 往返，又充分兑现了每个滤波器权重 50,176 次的复用。</p>
+<p>高复用同时扭转了能耗结构：只要滤波器与输入图块驻留片上，卷积层的主要能耗便花费在算术运算与片上 SRAM 访问上，而非片外 DRAM 读取——与 Batch-1 稠密层正好相反。因此，<strong>卷积层的成本签名</strong>为：权重少、单权重 MAC 数极高、数据搬运字节主要由特征图激活而非滤波器主导。</p>
+<div class="callout"><p><strong>自检：空间归纳偏置</strong></p>
+<ul>
+<li><strong>参数共享</strong>：全图复用同一滤波器如何相对 MLP 将参数量削减数个数量级？</li>
+<li><strong>平移等变性</strong>：为何输入图像平移会导致输出特征图同步平移？</li>
+<li><strong>计算受限卷积</strong>：滤波器复用如何拉高算术强度？将其与目标硬件 Roofline 拐点比较如何判定该层是否计算受限？</li>
+</ul>
+</div>
+<p>上述内存、计算与数据搬运特征共同汇聚于视觉计算灯塔——<strong>ResNet-50</strong>。残差网络通过引入跳跃连接解决了深层纯卷积网络的退化难题，使得 50、100 乃至上千层网络成为可能，并成为计算机视觉的经典基准主干。</p>
+<div class="callout"><p><strong>灯塔模型：ResNet-50（视觉计算灯塔）</strong></p>
+<p>ResNet-50 是规则、卷积密集型视觉工作负载的标杆。其架构几乎全部由稠密卷积层构成，在 GPU 上映射极度规整。在具备充分数据复用的批处理执行下，其性能通常受限于浮点吞吐（FLOP/s），因此是剖析数据并行、量化与批处理策略的理想样本。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">系统属性</th>
+<th style="text-align:left">量化数值</th>
+<th style="text-align:left">系统工程含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>参数量</strong></td>
+<td style="text-align:left">25.6M</td>
+<td style="text-align:left">FP32 模型大小 102.2 MB，可轻松装入单张 GPU 显存</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单图运算量</strong></td>
+<td style="text-align:left">8.2 GFLOP ($224 \times 224$)</td>
+<td style="text-align:left">$3 \times 3$ 卷积是最大单一算子类别，约占总 MACs 的 48%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>主导约束</strong></td>
+<td style="text-align:left">批处理下计算密集</td>
+<td style="text-align:left">权重与激活高复用时受峰值 FLOP/s 制约；极小批量推理会向访存受限偏移</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>核心瓶颈</strong></td>
+<td style="text-align:left">浮点计算吞吐</td>
+<td style="text-align:left">最大化受益于专用矩阵单元（Tensor Core / 脉动阵列）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>工作负载画像</strong></td>
+<td style="text-align:left">复用下高有效算术强度</td>
+<td style="text-align:left">实际算术强度取决于批大小、卷积算法与物化内存流量</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h3 id="深度可分离卷积">深度可分离卷积</h3>
+<p>ResNet-50 的计算受限画像建立在充裕的云端硬件之上，但海量推理任务运行在功耗预算低三个数量级的端侧设备上。标准卷积 $\mathcal{O}(N_{\text{pix}} \times K^2 \times C_{\text{in}} \times C_{\text{out}})$ 的运算规模远超常开边缘设备的能耗上限。为跨越这一鸿沟，<strong>深度可分离卷积（Depthwise Separable CNN, DS-CNN）</strong>（由 Sifre 提出并经 MobileNet 发扬光大）将标准卷积因式分解为两步，把空间滤波与跨通道融合彻底解耦：</p>
+<ol>
+<li><strong>深度卷积（Depthwise Convolution）</strong>：对每个输入通道独立施加一个 $K \times K$ 空间滤波器（参数量 $K^2 C_{\text{in}}$，不跨通道求和）；</li>
+<li><strong>逐点卷积（Pointwise Convolution）</strong>：采用 $1 \times 1$ 卷积在每个空间位置跨通道线性投影至输出通道（参数量 $C_{\text{in}} C_{\text{out}}$）。由于 $1 \times 1$ 核仅看单一位置，逐点阶段本质上是在每个空间位置独立执行的标准矩阵乘法，直接走与稠密层相同的 GEMM 通路。</li>
+</ol>
+<p>在单个输出位置上，标准卷积执行 $K^2 C_{\text{in}} C_{\text{out}}$ 次 MAC，而分解对仅需 $K^2 C_{\text{in}} + C_{\text{in}} C_{\text{out}}$ 次 MAC。二者之比为：</p>
+<p>\[
+\frac{K^2 C_{\text{in}} + C_{\text{in}} C_{\text{out}}}{K^2 C_{\text{in}} C_{\text{out}}} = \frac{1}{C_{\text{out}}} + \frac{1}{K^2}
+\]</p>
+<p>当输出通道 $C_{\text{out}}$ 较大且采用 $3 \times 3$ 滤波器时，参数量与 FLOPs 缩减因子逼近 $K^2$（约 <strong>8–9×</strong>）。但需要注意两点：其一，每通道共享单一空间滤波器限制了函数表达集合，因此分解层并非任意已训练标准卷积的代数等价替代；其二，若未进行算子融合，深度阶段产出的中间特征图会被写回再读出内存，带来单靠 MAC 计数看不到的额外访存开销。</p>
+<p><strong>MobileNetV2</strong> 将这一分解推向极致并成为本章的<strong>效率灯塔</strong>。其核心构件为<strong>倒残差块（Inverted Residual Block）</strong>：先用 $1 \times 1$ 卷积将窄特征图扩张至多倍通道数，再在宽特征图上执行深度卷积，最后用不带非线性激活的 $1 \times 1$ 投影（线性瓶颈 Linear Bottleneck）压缩回窄通道，并在输入输出维度一致时于窄端之间连入跳跃连接。配合全局<strong>宽度乘子（Width Multiplier）</strong>，可统一按比例缩放全网通道数以精准对齐目标硬件预算。</p>
+<div class="callout"><p><strong>灯塔模型：MobileNetV2（端侧效率灯塔）</strong></p>
+<p>MobileNetV2 代表必须在严格功耗包络内达成单图延迟目标的边缘视觉负载，常作为移动应用、嵌入式视觉与神经架构搜索（NAS）的基准。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">系统属性</th>
+<th style="text-align:left">量化数值</th>
+<th style="text-align:left">系统工程含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>参数量</strong></td>
+<td style="text-align:left">3.5M</td>
+<td style="text-align:left">FP32 仅 14 MB，比 ResNet-50 小 7.3×</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单图运算量</strong></td>
+<td style="text-align:left">600 MFLOP</td>
+<td style="text-align:left">在相近精度下比 ResNet-50 少 13.7× 浮点运算</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>主导约束</strong></td>
+<td style="text-align:left">延迟目标（Latency Target）</td>
+<td style="text-align:left">单图实时推理速度优先于批量吞吐</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>核心瓶颈</strong></td>
+<td style="text-align:left">调度开销 / 内存访问</td>
+<td style="text-align:left">算子派发延迟与内存访问往往压倒实际算术时间</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>工作负载画像</strong></td>
+<td style="text-align:left">低算术强度</td>
+<td style="text-align:left">访存与控制逻辑比峰值 FLOP/s 更具决定性</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p>将 ResNet-50 与 MobileNetV2 并置，揭示了机器学习系统的一条反直觉铁律：<strong>FLOPs 减少 13.7× 绝不自动等于运行速度加快 13.7×</strong>。标准卷积在单次 GEMM 中把每个输入块跨全部输出滤波器复用；而拆分为深度与逐点两步后，深度卷积逐通道孤立运行，无法形成打满 GPU Tensor Core 所需的宽矩阵乘，同时额外读写中间特征图，却在这些字节上少做了 8–9 倍算术。因此，在追求高算术强度的数据中心 GPU 上，MobileNetV2 往往仅获得有限加速甚至反被拖慢。</p>
+<div class="callout"><p><strong>工程视角：常见误区——FLOPs 等于速度</strong></p>
+<ul>
+<li><strong>谬误</strong>：“MobileNetV2 的 FLOPs 比 ResNet-50 少 13.7×，所以它一定快 13.7×。”</li>
+<li><strong>真相</strong>：在高端 GPU 的小批量场景下，MobileNetV2 的实际加速比远小于其 FLOPs 优势，在某些框架配置下甚至并不比 ResNet-50 更快。深度可分离卷积单位算术对应的数据搬运更多，其低算术强度导致为稠密矩阵优化的 GPU 算力单元大量闲置。<strong>FLOPs 衡量的是工作量，而吞吐量取决于工作量与硬件微架构的映射契合度。</strong></li>
+</ul>
+</div>
+<p><strong>关键词唤醒（KWS）</strong> 则将深度可分离卷积推至微控制器（MCU）一端，成为本章的<strong>常开 TinyML 灯塔</strong>。系统先将音频流转换为记录各频段短时能量的二维语谱图，再用 2D DS-CNN 滑动检测唤醒词（如“Hey Siri”或“Ok Google”）的声学特征，在仅有数百 KB 内存和毫瓦级功耗预算的 MCU 上全天候监听。</p>
+<div class="callout"><p><strong>灯塔模型：KWS（TinyML 功耗灯塔）</strong></p>
+<p>KWS（如 DS-CNN）代表功耗极端受限端，典型用于智能门铃等仅在音频触发后才唤醒高功耗视觉流水线的常开前端。拥有 200K 参数的 DS-CNN 在 FP32 下需 800 KB 权重存储，已超出典型微控制器可分配给模型的数百 KB 内存，唯有经 INT8 量化将权重缩至 200 KB（压缩 4×）方可装入。因此，KWS 是极致量化（INT8/INT4）与专用高效算子以表达能力换取极致每瓦能效的典型灯塔。</p>
+</div>
+<h2 id="跳跃连接与归一化">跳跃连接与归一化</h2>
+<p>当纯卷积网络堆叠超过约 20 层时，继续加深网络反而会让<strong>训练误差</strong>恶化而非降低：反向传播中梯度发生消失或爆炸，前向传播中中间激活值的尺度不断漂移。卷积让深层视觉网络在参数量上变得买得起，而真正让深层网络变得<strong>可训练</strong>的两大基础构件是<strong>跳跃连接（Skip Connections）</strong>与<strong>归一化（Normalization）</strong>。二者随深层 CNN 诞生，各自带有明确的内存与带宽开销，并成为后续所有深度家族（尤其是 Transformer）不可或缺的标配。</p>
+<h3 id="跳跃连接与梯度流">跳跃连接与梯度流</h3>
+<p>根据反向传播链式法则，对一个 $N_L$ 层深度网络，损失 $\mathcal{L}$ 对第 1 层权重的梯度展开为逐层雅可比连乘：</p>
+<p>\[
+\frac{\partial \mathcal{L}}{\partial \mathbf{W}^{(1)}} = \frac{\partial \mathcal{L}}{\partial \mathbf{a}^{(N_L)}} \cdot \frac{\partial \mathbf{a}^{(N_L)}}{\partial \mathbf{z}^{(N_L)}} \cdot \frac{\partial \mathbf{z}^{(N_L)}}{\partial \mathbf{a}^{(N_L-1)}} \cdot \ldots \cdot \frac{\partial \mathbf{z}^{(2)}}{\partial \mathbf{a}^{(1)}} \cdot \frac{\partial \mathbf{a}^{(1)}}{\partial \mathbf{z}^{(1)}} \cdot \frac{\partial \mathbf{z}^{(1)}}{\partial \mathbf{W}^{(1)}}
+\]</p>
+<p>若使用导数峰值仅为 $0.25$ 的 Sigmoid 激活函数，仅激活导数连乘就会引入至多 $(0.25)^{N_L}$ 的指数衰减，使浅层几乎无法更新；反之，若每层增益略大于 1，指数复合则引发梯度爆炸。ReLU 在激活区间导数恒为 1，消除了激活侧的衰减，使 10–20 层网络变得可训，但既无法杜绝死亡神经元（Dying ReLU），也无法阻止权重矩阵本身对梯度向量的逐层压缩或拉伸。在 CIFAR-10 上，原始 ResNet 研究发现 56 层纯网络的训练误差与测试误差全程高于 20 层纯网络——由于连<strong>训练集</strong>都更差，这显然是优化障碍而非过拟合。</p>
+<p><strong>残差块（Residual Block）</strong>通过恒等快捷路径（Identity Shortcut）将输入 $\mathbf{x}$ 直接加到残差变换 $\mathcal{F}(\mathbf{x})$ 的输出上，为梯度开辟直达高速通道：</p>
+<p>\[
+\mathbf{y} = \mathcal{F}(\mathbf{x}) + \mathbf{x}
+\]</p>
+<p>原始后激活 ResNet 块实现 $\mathbf{y} = \text{ReLU}(\mathcal{F}(\mathbf{x}) + \mathbf{x})$，而在随后的预激活变体与现代 Transformer 块中，非线性被移入 $\mathcal{F}(\mathbf{x})$ 内部，使加法成为彻底畅通的恒等路径。对上式应用链式法则求反向梯度：</p>
+<p>\[
+\frac{\partial \mathcal{L}}{\partial \mathbf{x}} = \frac{\partial \mathcal{L}}{\partial \mathbf{y}} \cdot \left(\frac{\partial \mathcal{F}(\mathbf{x})}{\partial \mathbf{x}} + \mathbf{I}\right) = \frac{\partial \mathcal{L}}{\partial \mathbf{y}} \cdot \mathcal{F}'(\mathbf{x}) + \frac{\partial \mathcal{L}}{\partial \mathbf{y}}
+\]</p>
+<p>跨越 $N_L$ 个残差块后，梯度化为近恒等因子的连乘：</p>
+<p>\[
+\frac{\partial \mathcal{L}}{\partial \mathbf{x}^{(0)}} = \frac{\partial \mathcal{L}}{\partial \mathbf{x}^{(N_L)}} \cdot \prod_{\ell=1}^{N_L} \left(\mathcal{F}'_{\ell}(\mathbf{x}^{(\ell-1)}) + \mathbf{I}\right)
+\]</p>
+<p>即便残差分支 $\mathcal{F}'_{\ell}$ 剧烈衰减，恒等矩阵 $\mathbf{I}$ 仍能将上游梯度直接传递至早期层。对比之下，纯网络连乘任意雅可比矩阵，哪怕平均增益仅略低于 1（如 $0.9^{50} \approx 0.005$），梯度也会在 50 层内几乎归零。借助残差连接，CIFAR-10 上 56 层 ResNet 的测试误差降至约 7.0%，全面超越 20 层残差网络的 8.8%，使百层乃至千层网络具备可训练性。</p>
+<p>但快捷路径在物理硬件上并非零成本：</p>
+<ol>
+<li><strong>激活活跃期延长（Extended Liveness）</strong>：计算 $\mathbf{y} = \mathcal{F}(\mathbf{x}) + \mathbf{x}$ 要求输入张量 $\mathbf{x}$ 在分支 $\mathcal{F}(\mathbf{x})$ 执行全部算子期间始终常驻显存，抬高了前向峰值激活显存占用，并在反向传播时也需保留（除非采用激活检查点重计算以算力换显存）；</li>
+<li><strong>极低算术强度的访存停顿</strong>：逐元素加法读取两个输入张量并写出一个输出张量，在 FP32 下对应 12 字节访存仅做 1 次浮点加，算术强度低至约 <strong>0.08 FLOP/byte</strong>。若未与相邻算子融合，残差汇合就会退化为纯粹的显存带宽停顿。</li>
+</ol>
+<h3 id="归一化与激活稳定性">归一化与激活稳定性</h3>
+<p>残差连接稳住了反向梯度，却未约束前向激活值的尺度。若无归一化，浅层微小权重更新在深层复合后会使激活方差失控、非线性饱和或溢出，迫使训练采用极小学习率。归一化层在每个块中重新中心化与缩放激活值。</p>
+<p><strong>批归一化（Batch Normalization, BatchNorm）</strong> 在训练期沿 mini-batch 维度（对 CNN 则是沿批与空间维度 $B \times H_{\text{img}} \times W_{\text{img}}$ 分通道）统计均值 $\mu_{\mathcal{B}}$ 与方差 $\sigma_{\mathcal{B}}^2$，标准化后再经可学习缩放参数 $\gamma$ 与平移参数 $\beta$ 还原表达弹性（$\epsilon \approx 10^{-5}$ 防除零）：</p>
+<p>\[
+\mu_{\mathcal{B}} = \frac{1}{B}\sum_{i=1}^{B} a_i, \qquad \sigma_{\mathcal{B}}^2 = \frac{1}{B}\sum_{i=1}^{B} (a_i - \mu_{\mathcal{B}})^2
+\]</p>
+<p>\[
+\hat{a}_i = \frac{a_i - \mu_{\mathcal{B}}}{\sqrt{\sigma_{\mathcal{B}}^2 + \epsilon}}, \qquad y_i = \gamma\hat{a}_i + \beta
+\]</p>
+<p>BatchNorm 曾在一项 ImageNet 实验中以 14× 更少的训练步数达到同等精度，但它对批统计的依赖在分布式训练与序列建模中暴露出严重缺陷：</p>
+<ul>
+<li><strong>多卡同步开销</strong>：将 mini-batch 切分到多张加速器时，获取真实批统计需要在每个归一化层执行跨卡 <strong>AllReduce</strong> 通信；若仅在本地小批量上计算，统计噪声又会破坏收敛；</li>
+<li><strong>序列与推理偏移</strong>：变长序列需对填充位置做掩码，逐词元生成时根本没有可平均的批，且推理时从批统计切换为非学习的滑动平均缓冲（Running Mean/Variance），极易引发<strong>训练-推理偏移（Training-Serving Skew）</strong>。</li>
+</ul>
+<p><strong>层归一化（Layer Normalization, LayerNorm）</strong> 将归约轴从批维度改为单个样本/词元的<strong>特征维度</strong> $d$：</p>
+<p>\[
+\mu_{\text{LN}} = \frac{1}{d}\sum_{i=1}^{d} x_i, \qquad \sigma_{\text{LN}}^2 = \frac{1}{d}\sum_{i=1}^{d} (x_i - \mu_{\text{LN}})^2
+\]</p>
+<p>\[
+\text{LayerNorm}(\mathbf{x}) = \frac{\mathbf{x} - \mu_{\text{LN}}}{\sqrt{\sigma_{\text{LN}}^2 + \epsilon}} \odot \boldsymbol{\gamma} + \boldsymbol{\beta}
+\]</p>
+<p>每个词元完全独立归一化，计算全部留在单卡片上 SRAM 与寄存器内，无需跨样本或跨设备通信，且训练与推理行为完全一致。进一步地，LLaMA 与 Mixtral 等现代大语言模型广泛采用 <strong>RMSNorm（均方根归一化）</strong>，直接省去均值中心化步骤，仅按均方根缩放：</p>
+<p>\[
+\text{RMSNorm}(\mathbf{x}) = \frac{\mathbf{x}}{\sqrt{\frac{1}{d}\sum_{i=1}^{d} x_i^2 + \epsilon}} \odot \boldsymbol{\gamma}
+\]</p>
+<p>RMSNorm 将两次归约简化为单次平方和归约，显著降低了内核复杂度并更易于与相邻算子融合，在原论文实测中带来 7%–64% 的整体运行时间缩减。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">特性维度</th>
+<th style="text-align:left">BatchNorm</th>
+<th style="text-align:left">LayerNorm</th>
+<th style="text-align:left">RMSNorm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>归一化轴</strong></td>
+<td style="text-align:left">批维度（CNN 含空间维度）</td>
+<td style="text-align:left">特征维度</td>
+<td style="text-align:left">特征维度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>批大小敏感度</strong></td>
+<td style="text-align:left">高（小批量统计噪声大）</td>
+<td style="text-align:left">无</td>
+<td style="text-align:left">无</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>典型适用架构</strong></td>
+<td style="text-align:left">CNN、视觉模型</td>
+<td style="text-align:left">Transformer、RNN</td>
+<td style="text-align:left">LLaMA 等高效大模型</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>计算与归约开销</strong></td>
+<td style="text-align:left">较高（均值 + 方差）</td>
+<td style="text-align:left">较高（均值 + 方差）</td>
+<td style="text-align:left">较低（仅均方根）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>训练 / 推理一致性</strong></td>
+<td style="text-align:left">不同（推理改用滑动统计）</td>
+<td style="text-align:left">完全一致</td>
+<td style="text-align:left">完全一致</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：主流归一化变体系统对比。所有归一化层本质上均是对大激活张量执行的低算术强度逐元素与归约操作，因此属于内存带宽受限算子，依赖算子融合将中间结果保留在片上。</em></p>
+<div class="callout"><p><strong>自检：让深度网络可训练</strong></p>
+<ul>
+<li><strong>梯度通道</strong>：残差块中的恒等项 $\mathbf{I}$ 为何能防止梯度在深层网络中指数消失？</li>
+<li><strong>活跃期代价</strong>：为何跳跃连接会抬高峰值激活显存？为何未融合的残差加法严重受带宽制约？</li>
+<li><strong>归一化选型</strong>：为何 LayerNorm / RMSNorm 比 BatchNorm 更适合变长序列与逐词元自回归生成？</li>
+</ul>
+</div>
+<h2 id="循环神经网络序列模式处理">循环神经网络：序列模式处理</h2>
+<p>连续音频流、传感器遥测数据与任意长度的句子，无法在不截断或大量填充的情况下塞进 MLP 的固定输入向量，也无法在不让激活显存随长度膨胀的情况下直接喂入前馈堆叠。正如 CNN 利用<strong>空间结构</strong>，这类信号具有<strong>时序结构</strong>——顺序与历史语境决定当前语义。<strong>循环神经网络（RNN）</strong> 通过在时间步之间维护并持续更新一个固定尺寸的持久状态向量来处理任意长度序列。</p>
+<div class="callout"><p><strong>定义：循环神经网络（Recurrent Neural Networks, RNNs）</strong></p>
+<p><strong>循环神经网络</strong>是一类维护隐藏状态 $\mathbf{h}_t = f(\mathbf{h}_{t-1}, \mathbf{x}_t)$ 并逐时间步迭代更新的序列架构，编码了“当前输出经由该定长状态向量依赖全部历史输入”的时序假设。</p>
+<ol>
+<li><strong>系统意义</strong>：定长状态带来了与序列长度无关的 <strong>$\mathcal{O}(1)$ 推理状态内存</strong>（处理 10,000 个词元与 10 个词元占用相同的状态内存），但顺序更新规则迫使全部 $S$ 步循环转移串行执行。每步作为独立小内核启动会叠加固定启动开销（铁律中的 $L_{\text{lat}}$ 项）；即便算子融合能削减启动次数，仍无法打破跨时间步的串行依赖链。</li>
+<li><strong>概念区分</strong>：不同于需要固定输入宽度的 MLP 或固定局部窗口的 CNN，RNN 将无界历史压缩进定长瓶颈状态，从而接受任意长度序列；但反向梯度需穿过连乘的循环雅可比矩阵，容易衰减或爆炸。</li>
+<li><strong>常见误区</strong>：RNN 并未彻底过时。在微控制器等内存极度受限的端侧流式推理场景（如关键词监听）中，需要保留所有历史输入的架构会因内存随流长度增长而不可行，RNN 的 $\mathcal{O}(1)$ 恒定状态内存仍具不可替代的系统优势。</li>
+</ol>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol1-06-nn-architectures/vol1_nn_architectures_margin_002.svg" alt="RNN 将推理状态内存维持恒定，但执行延迟随序列长度线性增长" loading="lazy" /><figcaption>RNN 将推理状态内存维持恒定，但执行延迟随序列长度线性增长</figcaption></figure>
+<p>从简单循环网络（Elman RNN）到门控变体（LSTM、GRU），循环架构编码了因果时序偏置：在每个时间步复用同一个转移算子，以<strong>牺牲并行性换取有界内存状态</strong>。</p>
+<h3 id="模式处理需求-3">模式处理需求</h3>
+<p>像“bank”这样的多义词孤立来看含义模糊——“river bank”指河岸，而“investment bank”指银行，唯有前文语境能完成消歧；声学波形与温度传感器读数同理。这类序列数据对模型提出三项核心需求：</p>
+<ol>
+<li><strong>变长输入</strong>：序列长度 $S$ 动态变化，排除固定输入层宽；</li>
+<li><strong>长程记忆</strong>：跨越可变时间跨度携带关键历史信号；</li>
+<li><strong>连续状态更新</strong>：随每个新词元抵达，实时融合新证据并淘汰过期信息。</li>
+</ol>
+<p>在不让模型尺寸随输入长度膨胀的前提下同时满足三者，必然引出“第 $t-1$ 步输出反馈至第 $t$ 步输入”的状态机结构。</p>
+<h3 id="算法结构-3">算法结构</h3>
+<p>RNN 在计算图中引入有向环，维护持久的<strong>隐藏状态（Hidden State）</strong> $\mathbf{h}_t$ 作为历史摘要。基本状态转移方程如下（采用列向量表示；后续代码实现采用行优先批张量，因此权重右乘）：</p>
+<p>\[
+\mathbf{h}_t = \phi(\mathbf{W}_{\text{hh}}\mathbf{h}_{t-1} + \mathbf{W}_{\text{hx}}\mathbf{x}_t + \mathbf{b}_{\text{h}})
+\]</p>
+<p>其中 $\mathbf{W}_{\text{hh}}$ 为循环权重矩阵，$\mathbf{W}_{\text{hx}}$ 为输入权重矩阵，$\mathbf{b}_{\text{h}}$ 为偏置，$\phi$ 为非线性激活（常为 $\tanh$）。将紧凑循环环沿时间轴展开 $S$ 步，便得到一条 $\mathbf{h}_{t-1} \to \mathbf{h}_t \to \mathbf{h}_{t+1}$ 的转移链。所有时间步共享 $\mathbf{W}_{\text{hx}}$、$\mathbf{W}_{\text{hh}}$ 与输出权重 $\mathbf{W}_{\text{yh}}$，因此参数量与序列长度 $S$ 完全无关。以 128 维隐藏状态和 100 维输入为例，每个时间步需执行 $128 \times 128 = 16{,}384$ 次循环 MAC 与 $100 \times 128 = 12{,}800$ 次输入投影 MAC，合计 <strong>29,184 次 MAC/步</strong>。</p>
+<p>然而，每一步的状态都依赖前一步输出，形成长度达 $\mathcal{O}(S)$ 的<strong>环路携带依赖（Loop-Carried Dependency）</strong>关键路径，阻止加速器沿时间维度并行化。此外，推理与训练的内存行为呈现剧烈分化：</p>
+<ul>
+<li><strong>流式推理</strong>：逐帧丢弃旧输入，仅保留当前隐藏状态，状态内存严格为 $\mathcal{O}(d)$；</li>
+<li><strong>随时间反向传播（BPTT）训练</strong>：必须沿整个长度 $S$ 展开计算图以计算雅可比连乘：</li>
+</ul>
+<p>\[
+\frac{\partial \mathcal{L}}{\partial \mathbf{h}_0} = \frac{\partial \mathcal{L}}{\partial \mathbf{h}_{S}} \prod_{t=1}^{S} \frac{\partial \mathbf{h}_t}{\partial \mathbf{h}_{t-1}}
+\]</p>
+<p>普通 BPTT 需要保存全部中间隐藏状态 $\mathbf{h}_1, \dots, \mathbf{h}_S$，将推理期的 $\mathcal{O}(d)$ 瞬间膨胀为训练期的 $\mathcal{O}(S \cdot d)$（除非用重计算以算力换显存）。同时，连乘中每项都包含激活导数与 $\mathbf{W}_{\text{hh}}$，使反向梯度在长跨度下呈指数衰减或爆炸，令朴素 RNN 难以学到超过数十步的远距离依赖。</p>
+<h3 id="门控循环">门控循环</h3>
+<p>为缓解长程梯度衰减，门控循环架构用可学习的<strong>门（Gates）</strong>——经 Sigmoid 映射到 $(0, 1)$ 的逐元素阀门——取代无条件的状态覆写。<strong>长短期记忆网络（LSTM）</strong> 在隐藏状态之外增设一条独立的<strong>细胞状态（Cell State）</strong>（即 Hochreiter 与 Schmidhuber 提出的“常数误差旋转木马”），通过输入门、遗忘门、输出门与候选状态更新四个分支进行精细调控：只要遗忘门保持接近 1，细胞状态与反向梯度就能几乎无损地跨越长程时间步，避开每步与 $\mathbf{W}_{\text{hh}}$ 的连乘。<strong>门控循环单元（GRU）</strong> 则将其精简为重置门与更新门两个门以削减状态和计算开销。</p>
+<p>从机器视角看，LSTM 的收益伴随明确代价：每时间步需计算 4 组仿射变换而非 1 组，因此<strong>循环权重变为 4×、每步 MAC 变为 4×、运行状态变为 2×</strong>（隐藏状态 + 细胞状态）。高性能运行时通常将四组投影融合为单次宽度为 4 倍的大矩阵乘，从而显著提高单步算术强度，但依旧无法缩短跨时间步的串行依赖链。Transformer 之所以在大规模语言任务中取代 LSTM，并非因为注意力算术量更小（实际上往往更大），而是因为注意力能在序列维度上全面并行。</p>
+<h3 id="计算映射-3">计算映射</h3>
+<p>在硬件上，每个循环步对应两次矩阵乘法接一次逐元素激活。与卷积能一次性跨空间网格复用权重不同，循环层只能跨时间步复用权重，且每步必须等待上一步写回结果：</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">rnn_layer_step</span>(<span class="hljs-params">x_t, h_prev, W_hh, W_hx, b</span>):
+    <span class="hljs-comment"># x_t: 时间步 t 的输入 (batch_size × input_dim)</span>
+    <span class="hljs-comment"># h_prev: 上一时间步隐藏状态 (batch_size × hidden_dim)</span>
+    <span class="hljs-comment"># W_hh: 循环权重 (hidden_dim × hidden_dim)</span>
+    <span class="hljs-comment"># W_hx: 输入权重 (input_dim × hidden_dim)</span>
+    h_t = activation(matmul(h_prev, W_hh) + matmul(x_t, W_hx) + b)
+    <span class="hljs-keyword">return</span> h_t
+</code></pre>
+<p>将其展开为显式循环嵌套可清晰标定并行与串行边界：</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">rnn_layer_compute</span>(<span class="hljs-params">x_t, h_prev, W_hh, W_hx, b</span>):
+    h_t = np.zeros_like(h_prev)
+
+    <span class="hljs-comment"># 循环 1：批内各序列彼此独立（可并行）</span>
+    <span class="hljs-keyword">for</span> batch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(batch_size):
+        <span class="hljs-comment"># 循环 2：循环状态变换 (h_prev × W_hh)</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(hidden_dim):
+            <span class="hljs-keyword">for</span> j <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(hidden_dim):
+                h_t[batch, i] += h_prev[batch, j] * W_hh[j, i]
+
+        <span class="hljs-comment"># 循环 3：当前输入投影 (x_t × W_hx)</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(hidden_dim):
+            <span class="hljs-keyword">for</span> j <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(input_dim):
+                h_t[batch, i] += x_t[batch, j] * W_hx[j, i]
+
+        <span class="hljs-comment"># 循环 4：等待两项归约完成后，加偏置并激活</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(hidden_dim):
+            h_t[batch, i] = activation(h_t[batch, i] + b[i])
+
+    <span class="hljs-keyword">return</span> h_t
+</code></pre>
+<p>当批大小较大（$B \gg 1$）时，两次矩阵乘表现为 GEMM，加载的权重在 $B$ 条序列间复用；而实时流式推理（$B = 1$）则退化为与 Batch-1 稠密层相同的流式 GEMV，令加速器算术单元大量空闲。</p>
+<h3 id="系统影响-3">系统影响</h3>
+<p>循环架构强加的物理硬约束是<strong>串行依赖</strong>：长度 $S = 1{,}000$ 的序列必须顺序执行 1,000 次状态更新。硬件固然可以在批维度和单步矩阵内部并行，也可以预先并行计算全部时间步的输入投影 $\mathbf{W}_{\text{hx}}\mathbf{x}_t$，但隐藏状态的串行链条不可消除。</p>
+<p>作为回报，RNN 推理态的状态内存极度紧凑：512 维 FP32 隐藏状态仅占 <strong>2 KB</strong>，无论序列是 10 个还是 10,000 个词元均纹丝不动。在内存层级上，权重 $\mathbf{W}_{\text{hh}}, \mathbf{W}_{\text{hx}}$ 在每步高频复用，极易驻留片上 SRAM 或 L2；但若按朴素方式每步分别启动投影、偏置、激活内核，内核启动开销（$L_{\text{lat}}$）与中间张量往返 HBM 将彻底淹没计算。因此生产级 RNN 运行时会将所有步内操作融合成单一持久化内核（Persistent/Fused Kernel），全程将 $\mathbf{h}_t$ 与权重留在片上内存中。综上，<strong>循环层的成本签名</strong>为：每步等同稠密层计数、极小的固定推理状态，以及每词元一次顺序更新的串行下界。</p>
+<div class="callout"><p><strong>自检：循环状态与串行依赖链</strong></p>
+<ul>
+<li><strong>串行链</strong>：为何更快的加速器也无法消除 1,000 步序列中的 1,000 次有序更新？其中哪些部分仍可并行？</li>
+<li><strong>定长状态</strong>：为何 RNN 推理内存随流长度保持平坦，而 BPTT 训练内存却随步数线性增长？</li>
+<li><strong>门控开销</strong>：相比朴素 RNN，LSTM 单步付出何种机器代价？融合四组投影改变了什么、没改变什么？</li>
+</ul>
+</div>
+<p>尽管近年诸如 <strong>Mamba</strong> 等状态空间模型（SSM）正是为了重拾 $\mathcal{O}(1)$ 恒定推理状态的系统优势而回归循环范式，但在通用序列建模中，打破串行链与定长信息瓶颈的关键突破，是能够在任意两个位置间直接建立内容寻址连接的<strong>注意力机制</strong>。</p>
+<h2 id="注意力机制动态模式处理">注意力机制：动态模式处理</h2>
+<p>在句子“The cat, which was sitting by the window overlooking the garden, was sleeping”中，主语“cat”与谓语“sleeping”相隔十个词，却构成核心语义主干。RNN 必须顺序走完中间全部十个词元并将其挤进单一固定容量的隐藏向量；要想既不经历串行状态传递、又不丢失长程信息，就需要一种无论距离远近都能直接计算任意两位置相关性的算子。</p>
+<p><strong>注意力机制（Attention Mechanism）</strong> 最早由 Bahdanau 等人引入编码器-解码器（Encoder-Decoder）神经机器翻译中，以打破旧架构仅靠编码器末态单一向量传递整句信息的瓶颈：解码器在每个输出步都会计算当前状态与<strong>全部编码器位置</strong>的相似度得分，接受 $\mathcal{O}(S)$ 线性内存保留所有输入表征，换取动态、内容依赖的信息路由。</p>
+<p>所有形式的注意力都执行同一种核心比对：<strong>查询向量（Query）</strong> 描述当前位置在寻找什么，<strong>键向量（Key）</strong> 描述每个候选位置提供什么，Query 与 Key 的匹配得分决定了该位置的<strong>值向量（Value）</strong> 有多大权重汇入最终输出。单步解码器仅用 1 个 Query 对比全部位置；而在全序列自注意力（Self-Attention）中，序列里每个位置都向所有位置发出查询，两两得分交互数随序列长度呈二次方 $\mathcal{O}(S^2)$ 增长。</p>
+<div class="callout"><p><strong>定义：注意力机制（Attention Mechanisms）</strong></p>
+<p><strong>注意力机制</strong>是一类计算值向量加权和的神经网络操作，其中权重由查询向量与一组键向量之间的学习相似度得分导出，从而实现序列任意两位置之间动态、内容依赖的信息路由。</p>
+<ol>
+<li><strong>系统意义</strong>：注意力以 $\mathcal{O}(1)$ 路径深度连通任意两词元，但代价是计算 $S^2$ 个得分交互。若将这些得分物化到显存中，长度 4,096 的序列在 FP16 下仅单层单头就需占用约 <strong>33.6 MB</strong>（1,680 万个得分 $\times$ 2 字节），直接拉高系统铁律中的 $D_{\text{vol}}$ 项。</li>
+<li><strong>概念区分</strong>：不同于将全部历史压缩进单一固定状态向量的 RNN，注意力保留每个词元的表征并直接比对。在逐词元自回归生成时，模型缓存历史词元的键与值向量以避免重复计算——这一 <strong>KV Cache（键值缓存）</strong> 对固定模型而言随序列长度按 $\mathcal{O}(S \cdot d)$ 线性增长。</li>
+<li><strong>常见误区</strong>：切勿把注意力当作可随意叠加的廉价加权工具。二次方得分计算是硬性扩展边界：上下文翻倍，得分交互增至 4 倍。朴素实现还会使存储同步增至 4 倍；FlashAttention 等分块精确算法能消除完整矩阵的显存物化，但唯有稀疏注意力等近似变体才能减少实际计算的得分数量。</li>
+</ol>
+</div>
+<p>注意力能够直接连接任意位置，使循环结构在众多序列任务中不再必要。2017 年的 Transformer（《Attention Is All You Need》）彻底移除循环，以 $\mathcal{O}(S^2)$ 稠密得分计算换取 $\mathcal{O}(1)$ 交互路径深度，从而释放了高吞吐加速器的序列级并行能力。需要明确的是，注意力本身是一种计算原语而非独立架构家族，Transformer 才是以它为核心构件搭建出的完整家族。</p>
+<h3 id="模式处理需求-4">模式处理需求</h3>
+<p>对比两句话：“the trophy did not fit in the suitcase because it was too <strong>big</strong>”（“it”指代“trophy”）与“...because it was too <strong>small</strong>”（“it”指代“suitcase”）。词元位置和间距完全相同，但仅因一个形容词的语义改变，代词的正确指向就彻底切换。再如“The student did not finish all the homework because they were tired”中，“they”跨越多个词元直接强关联到“student”、“finish”与“homework”。无论是 CNN 的固定空间窗口，还是 RNN 的逐步状态压缩，都难以仅依据内容直接建立跨任意距离的动态连接。</p>
+<p>内容依赖路由同样广泛存在于蛋白质结构预测（氨基酸相互作用取决于化学性质与三维构象而非链上邻近）和长文档分析中。不过，输入依赖并不必然意味着全连接——例如图卷积网络（GCN）仅沿输入图的边路由信息。相比之下，稠密自注意力对所有位置对评分，其系统挑战在于：即便张量形状保持静态，决定信息流向的权重矩阵也随每个输入样本动态生成。</p>
+<h3 id="算法结构-4">算法结构</h3>
+<p>注意力作用于连续向量，因此原始文本需先经分词器（Tokenizer）切分为词元（Token，词或子词，例如“empowers”可能切分为“em”与“powers”），每个词元 ID 从嵌入表中取出对应行向量并堆叠为输入矩阵 $\mathbf{X}$。Transformer 采用<strong>缩放点积注意力（Scaled Dot-Product Attention）</strong>：</p>
+<p>\[
+\text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\left(\frac{\mathbf{Q}\mathbf{K}^T}{\sqrt{d_{\text{head}}}}\right)\mathbf{V}
+\]</p>
+<p>在自注意力中，查询 $\mathbf{Q} = \mathbf{X}\mathbf{W}_Q$、键 $\mathbf{K} = \mathbf{X}\mathbf{W}_K$ 与值 $\mathbf{V} = \mathbf{X}\mathbf{W}_V$ 均来自输入 $\mathbf{X}$ 经三组独立可学习线性投影矩阵（单层共 $3d^2$ 参数）变换的结果。之所以不直接计算原始嵌入内积 $\mathbf{X}\mathbf{X}^T$，出于两大架构考量：</p>
+<ol>
+<li><strong>刻画非对称关系</strong>：原始内积 $\mathbf{x}_i \cdot \mathbf{x}_j = \mathbf{x}_j \cdot \mathbf{x}_i$ 必然对称，而自然语言关系是非对称的。在“the chef cooked the meal”中，动词“cooked”寻找直接宾语“meal”，但“meal”扮演不同句法角色；拆分出 Query（寻找什么）与 Key（提供什么）后，就能让 $\mathbf{q}_{\text{cooked}} \cdot \mathbf{k}_{\text{meal}}$ 很高而 $\mathbf{q}_{\text{meal}} \cdot \mathbf{k}_{\text{cooked}}$ 保持很低。</li>
+<li><strong>分离“看哪里”与“传什么”</strong>：点积 $\mathbf{Q}\mathbf{K}^T$ 决定路由权重（看哪里），值投影 $\mathbf{V}$ 决定传递的信息内容（传什么）。若缺少独立的 $\mathbf{W}_V$，仅充当结构标记的介词或标点就会把原始表面嵌入原封不动塞进深层；通过 $\mathbf{W}_V$ 投影，网络可以剥离表面词形，仅向后传递下游需要的语义特征。</li>
+</ol>
+<p>对长度为 $S$、头维度为 $d_{\text{head}}$ 的序列，$\mathbf{Q}\mathbf{K}^T$ 计算全部 $S^2$ 对词元相似度；除以 $\sqrt{d_{\text{head}}}$ 防止高维点积方差过大把 Softmax 推入梯度消失区；随后逐行 Softmax 将每行得分归一化为概率分布（需沿整行做归约，在线 Softmax 允许分块统计从而避免强制物化全矩阵）；最后乘以 $\mathbf{V}$ 得到上下文加权聚合输出。</p>
+<p>在加速器实现中，生成 $\mathbf{Q}, \mathbf{K}, \mathbf{V}$ 的三次静态投影通常会横向拼接权重矩阵、融合成<strong>单次批矩阵乘法</strong>以打满 Tensor Core 并减少内核启动次数。例如在 GPT-2 Small 中，对 6 词元序列，$(6 \times 768)$ 的嵌入矩阵与拼接后的 $(768 \times 2304)$ QKV 权重矩阵相乘加偏置，单次内核执行 $6 \times 768 \times 2304 = 10.6\text{M MACs}$，直接输出 $(6 \times 2304)$ 合并张量（三段 768 列依次对应 Q、K、V）。</p>
+<h3 id="计算映射-4">计算映射</h3>
+<p>将注意力公式映射至物理执行，每个头包含两次核心 GEMM——<strong>得分 GEMM（$\mathbf{Q}\mathbf{K}^T$）</strong> 与 <strong>上下文 GEMM（$\mathbf{A}\mathbf{V}$）</strong>，中间夹着一次逐行 Softmax 归约。两个 GEMM 各自执行 $S^2 d_{\text{head}}$ 次 MAC，总复杂度为 $\mathcal{O}(S^2 d_{\text{head}})$：</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">attention_layer_matrix</span>(<span class="hljs-params">Q, K, V</span>):
+    <span class="hljs-comment"># Q, K, V: (batch_size × seq_len × d_head)</span>
+    scores = matmul(Q, K.transpose(-<span class="hljs-number">2</span>, -<span class="hljs-number">1</span>)) / sqrt(d_head)
+    weights = softmax(scores)     <span class="hljs-comment"># 逐行归一化得分</span>
+    output = matmul(weights, V)   <span class="hljs-comment"># 加权聚合值向量</span>
+    <span class="hljs-keyword">return</span> output
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">attention_layer_compute</span>(<span class="hljs-params">Q, K, V</span>):
+    scores = np.zeros((batch_size, seq_len, seq_len))
+    outputs = np.zeros_like(V)
+
+    <span class="hljs-keyword">for</span> b <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(batch_size):
+        <span class="hljs-comment"># 计算全部 S × S 对查询-键内积得分</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(seq_len):
+            <span class="hljs-keyword">for</span> j <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(seq_len):
+                <span class="hljs-keyword">for</span> d <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(d_head):
+                    scores[b, i, j] += Q[b, i, d] * K[b, j, d]
+                scores[b, i, j] /= sqrt(d_head)
+
+        <span class="hljs-comment"># 对每一查询行执行 Softmax 归一化</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(seq_len):
+            scores[b, i] = softmax(scores[b, i])
+
+        <span class="hljs-comment"># 按注意力权重聚合值向量</span>
+        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(seq_len):
+            <span class="hljs-keyword">for</span> j <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(seq_len):
+                <span class="hljs-keyword">for</span> d <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(d_head):
+                    outputs[b, i, d] += scores[b, i, j] * V[b, j, d]
+
+    <span class="hljs-keyword">return</span> outputs
+</code></pre>
+<p>对于序列长度 $S = 512$、头维度 $d_{\text{head}} = 64$ 的单头注意力，计算得分需 $512 \times 512 \times 64 = 16.8\text{M MACs}$，值聚合再需 $16.8\text{M MACs}$。</p>
+<h3 id="系统影响-4">系统影响</h3>
+<p>注意力消除了 RNN 的串行延迟路径，但朴素实现用随 $S$ 二次方膨胀的 $S \times S$ 得分矩阵取而代之。必须严格区分两类成本：<strong>全对全得分计算的二次方算术开销是稠密注意力固有的</strong>，而<strong>将完整 $S \times S$ 得分矩阵写入 HBM 的二次方存储开销则是可以通过分块算法避免的</strong>。因此，<strong>注意力的成本签名</strong>为：线性投影的稠密层计数 + 二次方得分算术（得分矩阵驻留内存与否可选，但算术量不可免）。</p>
+<h4>内存需求</h4>
+<p>在长输入下，为每条序列和每个头物化 $S \times S$ 注意力矩阵会迅速淹没 $S \times d$ 激活和固定尺寸的投影权重。<strong>FlashAttention</strong> 等 I/O 感知的分块精确注意力内核，利用在线 Softmax 将得分块流式经过片上 SRAM 并在片上完成归约，始终不向 HBM 写出完整 $S \times S$ 矩阵——它依然执行全部 $S^2$ 稠密交互，却将注意力显存复杂度从二次方降至线性。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-06-nn-architectures/nn_architectures_attention_memory_wall.svg" alt="上下文长度翻倍会使稠密得分交互量与朴素得分存储量增至四倍" loading="lazy" /><figcaption>上下文长度翻倍会使稠密得分交互量与朴素得分存储量增至四倍</figcaption></figure>
+<div class="callout"><p><strong>计算笔记本：二次方内存瓶颈</strong></p>
+<p><strong>问题</strong>：在上下文窗口 $S = 100{,}000$ 下，物化的注意力得分矩阵需要多少显存？</p>
+<p><strong>推导</strong>：</p>
+<ol>
+<li><strong>矩阵尺寸</strong>：每个头的 $\mathbf{Q}\mathbf{K}^T$ 尺寸为 $S \times S$，假设 $N_{\text{heads}} = 12$ 个头；</li>
+<li><strong>元素总数</strong>：$100{,}000 \times 100{,}000 \times 12 = 1.2 \times 10^{11}$ 个元素；</li>
+<li><strong>单层显存（FP16，2 字节/元素）</strong>：$1.2 \times 10^{11} \times 2\text{ B} = \mathbf{240\text{ GB}}$；</li>
+<li><strong>32 层训练全量保留</strong>：$240\text{ GB} \times 32 = \mathbf{7{,}680\text{ GB}}$。</li>
+</ol>
+<p><strong>系统洞察</strong>：单层物化得分就高达 240 GB，32 层反向传播保留需 7.68 TB，远超任何单张加速器的显存容量。这堵内存墙催生了两条截然不同的工程路线：要么通过片上分块避免物化完整矩阵（FlashAttention），要么从算法上减少参与计算的得分对数量（稀疏注意力）。</p>
+</div>
+<h4>计算与数据搬运</h4>
+<p>计算上，注意力包含 $B \times N_{\text{heads}} \times S^2 \times d_{\text{head}}$ 次得分 MAC 与对称规模的值聚合 MAC，中间穿插找最大值、求指数与求和的逐行 Softmax。与静态卷积滤波器反复复用于固定网格不同，注意力每次面对新序列都要重新生成瞬态的、输入依赖的亲和矩阵。在朴素实现中，将短暂存活的 $S \times S$ 得分张量在 HBM 中来回暂存，直接让得分物化演变为绝对的显存带宽瓶颈。</p>
+<div class="callout"><p><strong>自检：二次方缩放直觉</strong></p>
+<ul>
+<li><strong>二次方增长</strong>：为什么序列长度翻倍会让稠密得分交互次数与物化得分矩阵体积同时变成 4 倍？</li>
+<li><strong>分块边界</strong>：既然 FlashAttention 等分块算法移除了完整得分矩阵的显存存储，为何长上下文稠密注意力依然极其昂贵？</li>
+</ul>
+</div>
+<h2 id="transformer并行序列处理">Transformer：并行序列处理</h2>
+<p>早期注意力被叠加在循环网络之上，仍然继承了 RNN 的串行瓶颈。<strong>Transformer 架构</strong>彻底移除了循环，使自注意力成为每层唯一负责跨位置信息混合的算子，从而在训练与提示词预填充（Prompt Prefill）等全序列处理阶段实现跨位置的全面并行。但移除循环也引入了全新的物理代价：长输入下的二次方得分开销、随生成长度不断膨胀的逐词元 KV Cache，以及逐词元解码阶段严峻的显存带宽压力。</p>
+<div class="callout"><p><strong>定义：Transformer</strong></p>
+<p><strong>Transformer</strong> 是一类将自注意力、逐位置前馈网络、残差连接、归一化与位置信息组合在一起的无循环神经网络架构，能够在训练和提示词处理阶段实现跨序列位置的并行计算。</p>
+<ol>
+<li><strong>系统意义</strong>：并行性是其最大的系统红利。RNN 处理 $S$ 个词元需 $S$ 个串行依赖步，而 Transformer 同时处理全部位置，将词元交互映射为打满加速器算力的高效大 GEMM，同时保留了稠密自注意力的两两得分开销。</li>
+<li><strong>概念区分</strong>：不同于依附于 RNN 主干、受制于 $\mathcal{O}(S)$ 串行路径的早期注意力，Transformer 将注意力与逐位置前馈网络交替堆叠，作为跨位置信息路由的主力。</li>
+<li><strong>常见误区</strong>：切勿误以为 Transformer 拥有“无限上下文”。两类截然不同的显存占用共同构成硬约束：长输入物化时的 $\mathcal{O}(S^2)$ 得分矩阵，以及生成阶段持续累积的 $\mathcal{O}(S)$ 键值缓存（KV Cache）。在长上下文下，KV Cache 体积足以追平甚至反超静态模型权重，使缓存管理与带宽效率成为服务系统的首要挑战。</li>
+</ol>
+</div>
+<h3 id="模式处理需求-5">模式处理需求</h3>
+<p>抛弃循环环路以一次性并行处理 1,000 个词元，对替代模块提出了三项刚性要求：</p>
+<ol>
+<li>在单次并行前向中直接连通序列内任意两个位置；</li>
+<li>显式注入序列先后顺序（没有逐步循环状态后，全连接比较天生分不清前后）；</li>
+<li>在跨位置路由信息之后，于每个位置内部施加非线性特征变换。</li>
+</ol>
+<p>Transformer 通过“自注意力 + 位置编码 + 逐位置前馈网络（FFN）”精准满足这三项需求，用 CNN 的空间参数效率与 RNN 的 $\mathcal{O}(1)$ 恒定状态，换取了训练与预填充阶段不受束缚的序列级并行性。</p>
+<h3 id="算法结构-5">算法结构</h3>
+<p>自注意力将三组投影矩阵作用于同一输入序列 $\mathbf{X}$：</p>
+<p>\[
+\text{SelfAttention}(\mathbf{X}) = \text{softmax}\left(\frac{\mathbf{X}\mathbf{W}_{Q}(\mathbf{X}\mathbf{W}_{K})^T}{\sqrt{d_{\text{head}}}}\right)\mathbf{X}\mathbf{W}_{V}
+\]</p>
+<p>若不加位置信息或掩码，矩阵乘法与逐行 Softmax 对词元顺序完全对称，具有<strong>置换等变性（Permutation Equivariance）</strong>——打乱输入行仅仅等比例打乱输出行，视序列为无序集合。因此必须注入位置信息：原始 Transformer 在首层前将不同频率的正弦/余弦<strong>位置编码（Positional Encoding）</strong>加到词元嵌入上；现代模型则普遍采用<strong>旋转位置编码（RoPE）</strong>，直接把位置信息旋转进 Query 与 Key 向量，使点积得分自然反映两词元间的相对距离。</p>
+<p>概念上，自注意力是一种<strong>可微的内容寻址存储器（Differentiable Content-Addressable Memory）</strong>。至于分母中的 $\sqrt{d_{\text{head}}}$，源自严格的方差分析：若 $\mathbf{q}_i$ 与 $\mathbf{k}_j$ 各分量独立且零均值单位方差，则内积 $\sum_{m=1}^{d_{\text{head}}} q_{im}k_{jm}$ 的方差为 $d_{\text{head}}$；除以 $\sqrt{d_{\text{head}}}$ 将方差拉回 1，避免点积在 16 位混合精度训练中数值溢出或将 Softmax 推向梯度消失区。</p>
+<p>Transformer 进一步通过<strong>多头注意力（Multi-Head Attention, MHA）</strong> 将宽度 $d$ 切分为 $N_{\text{heads}}$ 个维度为 $d_{\text{head}} = d / N_{\text{heads}}$ 的并行子空间，让不同头各自专攻不同句法或语义依赖，再拼接并经 $\mathbf{W}_O$ 线性输出：</p>
+<p>\[
+\text{MultiHead}(\mathbf{X}_Q, \mathbf{X}_K, \mathbf{X}_V) = \text{Concat}(\text{head}_1, \ldots, \text{head}_{N_{\text{heads}}})\mathbf{W}_O
+\]</p>
+<p>\[
+\text{head}_i = \text{Attention}(\mathbf{X}_Q\mathbf{W}_{Q,i},\; \mathbf{X}_K\mathbf{W}_{K,i},\; \mathbf{X}_V\mathbf{W}_{V,i})
+\]</p>
+<p>（实证研究表明各头之间存在可观冗余，后续模型压缩章节将探讨注意力头剪枝。）</p>
+<p>将多头注意力与逐位置前馈网络分别套上残差连接与 LayerNorm/RMSNorm，便构成了可堆叠 $N_L$ 层的标准 Transformer 块。原始编码器-解码器架构包含读取输入的编码塔与生成输出的解码塔（解码器末端经线性层与 Softmax 输出词表概率分布）；而以 GPT-2 及现代 LLM 为代表的<strong>仅解码器（Decoder-Only）</strong> 架构只保留右侧解码塔（去掉跨编码器交叉注意力）。</p>
+<p>语言模型通常以<strong>自回归（Autoregressive）</strong> 方式逐词元生成：给定提示词“The cat sat on”，先预测“the”，拼回上下文再预测“mat”，如此循环直至终止符。为确保训练与推理一致，解码器采用<strong>因果掩码（Causal Mask）</strong>——在 Softmax 前将所有未来位置的注意力得分置为 $-\infty$，保证位置 $t$ 仅关注自身及历史词元。正是因果掩码让下一个词元预测的训练能够完全并行：目标序列整体右移一位即可一次性配对所有输入与预测目标，在加速器上用大 GEMM 同步评估全部位置。</p>
+<p>而在实际推理生成时，执行过程裂变为硬件画像迥异的两个阶段：</p>
+<ol>
+<li><strong>预填充（Prefill）</strong>：整段输入提示词已完全已知，模型像训练一样单次并行跑完所有提示词词元（大 GEMM 高度复用权重，通常<strong>计算受限</strong>），并将每个提示词词元的 Key 与 Value 写入 <strong>KV Cache</strong>；</li>
+<li><strong>解码（Decode）</strong>：随后每次生成 1 个新词元，将其作为下一步输入送回模型。投影运算从矩阵-矩阵乘（GEMM）坍缩为矩阵-向量乘（GEMV），每步都必须重新流式读取全部模型权重并读出整个 KV Cache、追加 1 个新条目，因此在小批量下通常严重<strong>内存带宽受限</strong>。</li>
+</ol>
+<h3 id="计算映射-5">计算映射</h3>
+<p>代码视角下，自注意力与多头注意力直接展现了对隐藏维度 $d$ 的子空间划分：</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">self_attention_layer</span>(<span class="hljs-params">X, W_Q, W_K, W_V, d_head</span>):
+    <span class="hljs-comment"># X: 输入张量 (batch_size × seq_len × d_model)</span>
+    <span class="hljs-comment"># W_Q, W_K, W_V: 投影权重矩阵 (d_model × d_head)</span>
+    Q = matmul(X, W_Q)
+    K = matmul(X, W_K)
+    V = matmul(X, W_V)
+
+    scores = matmul(Q, K.transpose(-<span class="hljs-number">2</span>, -<span class="hljs-number">1</span>)) / sqrt(d_head)
+    attention_weights = softmax(scores, dim=-<span class="hljs-number">1</span>)
+    output = matmul(attention_weights, V)
+    <span class="hljs-keyword">return</span> output
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">multi_head_attention</span>(<span class="hljs-params">X, W_Q, W_K, W_V, W_O, num_heads, d_head</span>):
+    outputs = []
+    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_heads):
+        head_output = self_attention_layer(
+            X, W_Q[i], W_K[i], W_V[i], d_head
+        )
+        outputs.append(head_output)
+
+    concat_output = concat(outputs, axis=-<span class="hljs-number">1</span>)
+    final_output = matmul(concat_output, W_O)
+    <span class="hljs-keyword">return</span> final_output
+</code></pre>
+<p>以 GPT-2 Small（$d = 768$，$N_{\text{heads}} = 12$）为例，每个头处理 $d_{\text{head}} = 64$ 维子空间。除了多头注意力，完整的 Transformer 块还包含逐位置前馈网络（FFN），将每个位置独立从 $d$ 投影至中间宽度 $d_{\text{ff}}$、过非线性激活再投影回 $d$（张量形态 $S \times d \to S \times d_{\text{ff}} \to S \times d$），产生 $2Sdd_{\text{ff}}$ 次 MAC 及 $Sd_{\text{ff}}$ 个中间激活元素。</p>
+<p>由此可以精确列出 <strong>Batch = 1 下单个完整 Transformer 块全序列前向的矩阵乘 MAC 账本</strong>（忽略偏置、Softmax、归一化、激活与残差加）：</p>
+<ul>
+<li><strong>Q、K、V、O 四大投影</strong>：$4Sd^2$ MACs；</li>
+<li><strong>多头注意力双乘积（$\mathbf{Q}\mathbf{K}^T$ 与 $\mathbf{A}\mathbf{V}$）</strong>：跨所有头合计 $2S^2d$ MACs；</li>
+<li><strong>逐位置前馈网络（FFN）</strong>：$2Sdd_{\text{ff}}$ MACs。</li>
+</ul>
+<p>合并得到单块总 MAC 计数：</p>
+<p>\[
+\text{MACs}_{\text{block}} = 4Sd^2 + 2S^2d + 2Sdd_{\text{ff}}
+\]</p>
+<p>在固定宽度下，投影与 FFN 随序列长度 $S$ <strong>线性增长</strong>，而注意力两两交互随 $S$ <strong>二次方增长</strong>。</p>
+<h3 id="系统影响-5">系统影响</h3>
+<p>上述结构将 Transformer 清晰切分为“并行计算密集”与“串行带宽受限”两大运行态。</p>
+<h4>训练与预填充</h4>
+<p>训练与提示词预填充并行处理全部词元，Tensor Core 利用率极高。由于 FlashAttention 等 I/O 感知分块已将 $S \times S$ 得分矩阵挡在 HBM 之外，真正留下的墙是<strong>二次方算术墙</strong>。</p>
+<p>但这堵墙到来的时刻比直觉晚得多。当 FFN 采用标准 $d_{\text{ff}} = 4d$ 时，投影与 FFN 合计耗费 $4Sd^2 + 8Sd^2 = 12Sd^2$ 次 MAC，而注意力双乘积耗费 $2S^2d$ 次 MAC。令二者相等：</p>
+<p>\[
+2S^2d = 12Sd^2 \implies S = 6d
+\]</p>
+<p>也就是说，只有当序列长度 $S$ 超过隐藏宽度的 <strong>6 倍</strong>（对 GPT-2 XL 的 $d = 1600$ 而言，约为 <strong>9,600 tokens</strong>）时，二次方注意力算术才反超线性矩阵乘占据主导；在较短序列上，瓶颈仍是普通的稠密 GEMM。然而，现代商用大模型的上下文窗口已从 2K 迅猛跃升至 128K 乃至 1M tokens，深度踏入了长上下文二次方区间。</p>
+<div class="callout"><p><strong>案例：二次方墙固化进模型——BERT 的 512 硬上限</strong></p>
+<ul>
+<li><strong>场景</strong>：仅保留编码塔的 BERT 预训练时为 512 个位置各学习了一个独立位置嵌入向量，导致其部署强制施加了 512 词元的硬性输入上限。</li>
+<li><strong>诊断</strong>：设定该上限部分源于二次方注意力开销——从 512 扩至 4,096 词元会让物化得分内存暴增 <strong>64×</strong>。而一旦预训练把位置表锁死在 512，该限制便成为绝对边界：超出 512 的位置对模型未定义，哪怕机器显存再大也无济于事。</li>
+<li><strong>系统启示</strong>：超线性复杂度会把硬件约束固化在预训练模型权重之中。没有任何推理期显存补丁能让 BERT 原生处理超过 512 词元，必须依赖截断或滑动窗口；面向长上下文的模型必须在预训练阶段就引入长位置编码，并借助分块或稀疏注意力将训练与服务的 HBM 激活压在预算内。</li>
+</ul>
+</div>
+<h4>自回归解码</h4>
+<p>自回归解码每次生成 1 个词元。在 Batch Size = 1 且权重超出片上缓存时，每层投影退化为 GEMV：每读取 1 个权重仅与单个新词元向量做 1 次 MAC（2 FLOPs）。在 FP16（2 字节/权重）下，仅权重算术强度上限仅为：</p>
+<p>\[
+I_{\text{GEMV, FP16}} = \frac{2\text{ FLOPs}}{2\text{ bytes}} = 1.0\text{ FLOP/byte}
+\]</p>
+<p>（FP32 下则为 $0.5\text{ FLOP/byte}$。）现代加速器达到峰值算力通常需要数十至数百 FLOP/byte，因此在 $1.0\text{ FLOP/byte}$ 下，计算核心绝大部分时间都在空等显存总线把权重送进寄存器。每生成一个词元，系统都必须从片外显存完整流式读取一遍全模型参数（例如 70B FP16 模型每生成一个 token 就需搬运 <strong>140 GB</strong> 权重），同时读取全部历史 <strong>KV Cache</strong> 并追加新词元的 K、V 向量。预填充只需为整段提示词支付一次权重搬运，而解码每吐出一个词元就要重付一次——这正是解码往往决定 LLM 推理服务成本的根本原因。</p>
+<p>单条请求的 KV Cache 规模随层数 $N_L$、头数 $N_{\text{heads}}$、序列长度 $S$ 与头维度 $d_{\text{head}}$ 呈<strong>线性增长</strong>：</p>
+<p>\[
+\text{Bytes}_{\text{KV}} = N_L \times 2 \times N_{\text{heads}} \times S \times d_{\text{head}} \times b_{\text{elem}}
+\]</p>
+<p>（之所以可以安全丢弃历史 Query，是因为因果解码中过去词元绝不会回头关注未来词元；而保留历史 Key 与 Value 则免去了每步对全序列重跑前向的巨额代价。）例如，一个 7B 参数 FP16 Transformer（权重约 14 GB、32 层、32 头、$d_{\text{head}} = 128$）在 $S = 2{,}048$ 下的单请求 KV Cache 为 $32 \times 2 \times 32 \times 2{,}048 \times 128 \times 2\text{ B} \approx \mathbf{1.07\text{ GB}}$；8 并发即增至约 <strong>8.6 GB</strong>。</p>
+<p>在以 GPT-2 XL 形态（48 层、$d = 1{,}600$、25 头、FP16）向外推演的长上下文内存缩放对比中，三条曲线剧烈分化：</p>
+<ol>
+<li><strong>模型权重</strong>：恒定不变（约 3 GB FP16）；</li>
+<li><strong>单请求 KV Cache</strong>（每词元 <strong>307.2 KB</strong> FP16）：线性攀升，在约 <strong>10,000 tokens</strong> 处反超模型权重；</li>
+<li><strong>单层物化注意力得分</strong>：二次方飙升，仅单层在约 <strong>41,000 tokens</strong> 处就会彻底塞满整张加速器的显存。</li>
+</ol>
+<p>此外，批处理虽然能在多请求间摊薄<strong>模型权重</strong>的读取流量，却<strong>无法压缩 KV Cache</strong>——因为每条并发对话都维护各自独立的历史键值。因此现代解码器广泛采用分组查询注意力（GQA，多头共享 K/V）与分页缓存（PagedAttention）来遏制缓存膨胀。</p>
+<p><strong>GPT-2 XL</strong> 作为仅解码器架构的经典缩影，是本章的<strong>内存带宽灯塔</strong>。需要注意的是，以下分析假设解码步内的众多小算子已经过算子融合：在数据中心 GPU 上读取 GPT-2 XL 权重大约仅需 <strong>0.9 ms</strong>，若不融合，逐个启动小内核的调度开销反而会超过 0.9 ms 的带宽耗时。在消除启动开销的融合前提下，GPT-2 XL 以可手算的尺度清晰暴露了所有大语言模型解码的带宽受限机制。</p>
+<div class="callout"><p><strong>灯塔模型：GPT-2 XL（内存带宽灯塔）</strong></p>
+<p>GPT-2 XL 典型展示了小批量自回归解码的<strong>内存带宽受限</strong>特征。在融合消除启动开销的仅权重模型下，每生成一个词元都必须读取全部 6 GB FP32 权重执行矩阵-向量乘，算术强度仅 0.5 FLOP/byte（FP32）或 1.0 FLOP/byte（FP16）；批处理可摊薄权重流量，而 KV Cache（FP16 下每词元 307.2 KB）与激活流量会进一步叠加带宽负担。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">系统属性</th>
+<th style="text-align:left">量化数值</th>
+<th style="text-align:left">系统工程含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>参数量</strong></td>
+<td style="text-align:left">1.5B</td>
+<td style="text-align:left">权重加载主导推理延迟</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型体积</strong></td>
+<td style="text-align:left">6 GB (FP32) / 3 GB (FP16)</td>
+<td style="text-align:left">装得进单卡，但每步流式读取直接打满 HBM 带宽</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单词元算术量</strong></td>
+<td style="text-align:left">3 GFLOP/token</td>
+<td style="text-align:left">单词元计算量极低，瓶颈在数据搬运而非算术</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>主导约束</strong></td>
+<td style="text-align:left">内存带宽（HBM Bandwidth）</td>
+<td style="text-align:left">Batch-1 生成速度（tokens/s）强受限于 HBM 带宽</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>工作负载画像</strong></td>
+<td style="text-align:left">小批量解码带宽受限</td>
+<td style="text-align:left">增大批大小可摊薄权重搬运，推动瓶颈向计算转移</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<div class="callout"><p><strong>自检：预填充与解码</strong></p>
+<ul>
+<li><strong>两种运行态</strong>：为什么同一个 Transformer 在预填充阶段计算受限，而在 Batch-1 解码阶段却受限于显存带宽？</li>
+<li><strong>KV Cache</strong>：推理服务为每个历史词元保留了什么？为何能安全丢弃历史 Query？缓存如何随上下文长度与并发数增长？</li>
+<li><strong>长上下文曲线</strong>：权重、KV Cache 与物化得分三条曲线谁先触顶？分块精确注意力改变了哪一条？</li>
+</ul>
+</div>
+<p>然而，稠密、空间与序列模型尚未涵盖生产界最庞大的工作负载之一。大规模推荐系统将超大规模稀疏嵌入查表与下游稠密交互层结合，Meta 的工程披露显示推荐模型占据了其绝大部分 AI 推理周期。</p>
+<h2 id="稀疏架构推荐系统">稀疏架构：推荐系统</h2>
+<p>当用户打开流媒体或电商应用时，推荐系统必须在数十毫秒的端到端延迟预算内，从数百万商品目录中筛选出最契合的候选内容。这要求把数十亿用户和数百万商品映射到共享的稠密向量空间并评分。然而，一颗拥有数百 TFLOP/s 算力、配备 80 GB HBM 的数据中心加速器，根本装不下 TB 级的用户与商品嵌入表。稀疏查表阶段暴露出与 CNN 批处理卷积和 LLM 流式解码截然不同的首要物理约束：<strong>内存容量（Memory Capacity）</strong>。</p>
+<h3 id="模式处理需求-6">模式处理需求</h3>
+<p>推荐系统面对的是海量离散类别 ID（用户 ID、商品 ID、近期浏览历史等），而原始整数 ID 毫无几何距离意义（用户 1042 与用户 1043 并不比与用户 9,000,000 更相似），且单条请求往往携带数十个多热（Multi-Hot）类别特征。</p>
+<p>解决方案是将每个离散 ID 映射为一个可学习的稠密向量——<strong>嵌入（Embedding）</strong>。嵌入表的每一行都是普通模型参数，每当对应 ID 出现在训练样本中时即由梯度下降更新，使得行为相似的用户与商品在向量空间中自然聚拢，二者的内积即可衡量匹配度。其系统代价则是：<strong>每次查表都变成对数十至数百 GB 巨表的随机不规则内存读取</strong>，使推荐模型在尚未进入第一层稠密前馈网络前，就先撞上了容量墙与带宽瓶颈。</p>
+<h3 id="算法结构-6">算法结构</h3>
+<p>Meta 开源的 <strong>DLRM（Deep Learning Recommendation Model）</strong> 将推荐计算组织为稠密与稀疏并行的四阶段流水线：</p>
+<ol>
+<li><strong>底层 MLP（Bottom MLP）</strong>：处理年龄、时间等连续数值特征，通过小型稠密 GEMM 将其投影至与嵌入行相同的向量维度（如 128 维），使连续与类别特征对齐到同一向量空间；</li>
+<li><strong>并行嵌入表查询与池化（Embedding Lookup &amp; Pooling）</strong>：离散 ID 分别索引各自专属的嵌入表；对包含多个 ID 的多热特征（如近期浏览记录），将收集（Gather）到的多行向量求和或求平均（此处的 Pooling 是跨 ID 向量聚合，不同于 CNN 空间池化），输出一条定长向量。这一阶段暴露出惊人的容量需求——例如 10 亿用户 $\times$ 128 维 FP32 向量单表即需 $10^9 \times 128 \times 4\text{ B} \approx \mathbf{512\text{ GB}}$，且几乎零算术复用；</li>
+<li><strong>特征交互层（Interaction Layer）</strong>：将底层 MLP 输出向量与所有收集池化后的嵌入向量两两计算内积，捕获用户与商品的高阶交叉关联；</li>
+<li><strong>顶层 MLP（Top MLP）</strong>：将拼接后的交互特征经前馈全连接层映射为点击率（CTR）等目标概率预测。</li>
+</ol>
+<h3 id="计算映射与系统影响">计算映射与系统影响</h3>
+<p>DLRM 的计算映射分裂为压迫不同硬件子系统的两个世界：底层与顶层 MLP 是标准 GEMM，可在 Tensor Core 上高效执行；而稀疏嵌入查表则是基于索引的内存收集（Gather），本质上是<strong>几乎零算术复用的内存拷贝</strong>。孤立的单次查表受内存访问延迟制约；而批处理同时发起跨样本、跨特征的数百次查表时，并发访存打满内存总线，转化为内存带宽受限——且该带宽上限独立于容量约束：表的总容量先决定了表能装进 HBM 还是必须溢出到经 PCIe 连接的主机 DRAM，而所在存储层级的带宽再决定收集吞吐。</p>
+<p>在单条被选中的嵌入行内部（如 128 个 FP32 共 512 字节），数据是内存连续的，下游池化循环会消费全部读取字节；但在行与行之间，数据依赖的随机 ID 完全没有可预测的空间局部性，直接<strong>击穿硬件预取器（Hardware Prefetcher）</strong>。唯一可资利用的统计规律是<strong>访问热度偏斜（Access Popularity Skew）</strong>：极少数热门商品与活跃用户对应的“热行”具有强烈的时间局部性，可被片上缓存高效命中；而漫长的“长尾行”则会频频穿透缓存直达主存。</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">embedding_bag_compute</span>(<span class="hljs-params">sparse_ids, tables</span>):
+    <span class="hljs-comment"># 循环 1：遍历批内样本（可并行）</span>
+    <span class="hljs-keyword">for</span> b <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(batch_size):
+        <span class="hljs-comment"># 循环 2：每个类别特征查询各自独立的嵌入表（可并行）</span>
+        <span class="hljs-keyword">for</span> f <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_features):
+            pooled[b, f, :] = <span class="hljs-number">0</span>
+            <span class="hljs-comment"># 循环 3：多热特征，每个活跃 ID 触发一次数据依赖的随机地址读取</span>
+            <span class="hljs-keyword">for</span> idx <span class="hljs-keyword">in</span> sparse_ids[b][f]:
+                row = tables[f][idx]  <span class="hljs-comment"># 不规则随机读，几乎无复用</span>
+                <span class="hljs-comment"># 循环 4：对收集到的行向量逐维累加（每读取 4 字节仅做 1 次浮点加）</span>
+                <span class="hljs-keyword">for</span> d <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(embed_dim):
+                    pooled[b, f, d] += row[d]
+    <span class="hljs-keyword">return</span> pooled  <span class="hljs-comment"># 送入下游特征交互层</span>
+</code></pre>
+<p>上述四层循环显示，循环 4 每搬运 4 字节 FP32 数据仅执行 1 次加法；而且与 MLP/LLM 不同，<strong>增大批大小只有在批内多个样本恰好命中同一热门行时才能略微抬高复用</strong>，对长尾随机查表毫无帮助。</p>
+<div class="callout"><p><strong>灯塔模型：DLRM（推荐容量灯塔）</strong></p>
+<p>DLRM 典型刻画了<strong>内存容量受限（Memory-Capacity-Bound）</strong> 工作负载：巨型嵌入表往往超过单张加速器乃至单台服务器的显存上限，系统必须先决定状态存放在哪里，才能谈及算术吞吐优化。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">系统属性</th>
+<th style="text-align:left">量化数值</th>
+<th style="text-align:left">系统工程含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>嵌入参数量</strong></td>
+<td style="text-align:left">25B</td>
+<td style="text-align:left">参数量 $\times$ 4 字节，绝对主导模型总大小</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型体积</strong></td>
+<td style="text-align:left">100 GB (FP32)</td>
+<td style="text-align:left">超过单张 80 GB 加速器的高速显存</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>主导约束</strong></td>
+<td style="text-align:left">内存容量</td>
+<td style="text-align:left">模型体积 $>$ 单 GPU 显存</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>核心瓶颈</strong></td>
+<td style="text-align:left">不规则数据搬运</td>
+<td style="text-align:left">稀疏 Gather 操作主导特征处理阶段</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>工作负载画像</strong></td>
+<td style="text-align:left">稀疏/稠密混合</td>
+<td style="text-align:left">结合了访存极重的查表与计算密集的小型 MLP</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p><strong>DLRM 的成本签名</strong>为：必须常驻内存的巨型参数表 + 每次查表几乎零 MAC。在系统铁律中，内存容量充当位于 $O/(R_{\text{peak}}\eta_{\text{hw}})$ 与 $D_{\text{vol}}/\text{BW}$ 之前的<strong>前置可行性约束</strong>：它决定了嵌入表的物理驻留位置，进而锁死了数据项 $D_{\text{vol}}/\text{BW}$ 究竟支付片上 HBM 带宽、经 PCIe 访问主机 DRAM 的带宽，还是经 NVLink 访问对端 GPU 的带宽（后二者比本地 HBM 慢得多）。</p>
+<p>面对这堵突破单卡假设的容量墙，系统架构师拥有三条应对路线：</p>
+<ol>
+<li><strong>缩小表（Shrink）</strong>：通过量化、哈希映射或剪枝压缩表体积，代价是可能损失长尾用户与商品的表征精度；</li>
+<li><strong>移出表（Move）</strong>：将嵌入表卸载至主机 DRAM 或外部键值存储，代价是承担经 PCIe 或以太网的远程高延迟低带宽读取；</li>
+<li><strong>切分表（Partition / Shard）</strong>：将嵌入表按模型并行切分至多张加速器，以跨卡通信开销换取单卡容量解脱。</li>
+</ol>
+<figure class="book-figure"><img src="../assets/images/vol1-06-nn-architectures/nn_architectures_capacity_wall.svg" alt="单张商品嵌入表可装入 80 GB A100，叠加第二张表即击穿容量墙" loading="lazy" /><figcaption>单张商品嵌入表可装入 80 GB A100，叠加第二张表即击穿容量墙</figcaption></figure>
+<div class="callout"><p><strong>计算笔记本：内存容量墙</strong></p>
+<p><strong>问题</strong>：一个拥有 1 亿商品、嵌入维度为 128 的电商推荐系统，仅商品嵌入表就需要多少内存？</p>
+<p><strong>推导</strong>：</p>
+<ol>
+<li><strong>表项数</strong>：1 亿（$10^8$）商品；</li>
+<li><strong>向量宽度</strong>：128 维；</li>
+<li><strong>精度</strong>：FP32（4 字节/元素）；</li>
+<li><strong>单表容量</strong>：$10^8 \times 128 \times 4\text{ B} \approx \mathbf{51.2\text{ GB}}$；</li>
+<li><strong>占单卡 80 GB A100 比例</strong>：$51.2 / 80 = \mathbf{64\%}$；</li>
+<li><strong>双表核验</strong>：再加入同等规模的用户嵌入表（64%），两表合计 <strong>128%</strong>，直接击穿单张 80 GB 加速器容量上限。</li>
+</ol>
+<p><strong>系统洞察</strong>：在讨论任何 FLOP/s 优化前，仅两张表就已经装不进单张顶级 GPU，迫使工程团队采用表压缩、主机卸载或跨卡切分。</p>
+</div>
+<p>一旦嵌入表跨多卡切分，单条请求所需的不同特征行可能分散在不同加速器上。执行下游 MLP 的设备必须等待跨卡收集完成，而集群中每张卡都可能需要其他所有卡持有的行，这就把原本的内存路由直接演变为多卡互联上的 <strong>All-to-All（全对全）通信带宽瓶颈</strong>。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-06-nn-architectures/vol1_nn_architectures_margin_003.svg" alt="跨设备切分的嵌入表会将查表转化为加速卡之间的 All-to-All 通信流量" loading="lazy" /><figcaption>跨设备切分的嵌入表会将查表转化为加速卡之间的 All-to-All 通信流量</figcaption></figure>
+<div class="callout"><p><strong>自检：DLRM 与容量受限查表</strong></p>
+<ul>
+<li><strong>容量受限</strong>：为什么嵌入表会把 DLRM 推入“FLOPs 不再是限制因素”的容量受限区间？</li>
+<li><strong>稀疏访存</strong>：为什么嵌入查表会击穿硬件预取器？为何热度偏斜仍能让缓存捕获热门行？</li>
+<li><strong>放置决策</strong>：当嵌入表超出单卡显存时，有哪些状态需要移动、压缩或切分？</li>
+<li><strong>搬运主导</strong>：为何即便稠密 MLP 运算量不大，稀疏查表仍可能主导端到端延迟？</li>
+</ul>
+</div>
+<h2 id="架构对比与选型框架">架构对比与选型框架</h2>
+<p>现在，我们可以为本章开篇同时抵达同一颗加速器的三个请求算一笔精确的账：</p>
+<ul>
+<li><strong>ResNet-50 图像帧</strong>：在 102.2 MB FP32 权重上执行约 <strong>8.2 GFLOP</strong> 算术，滤波器跨特征图高频复用，足以喂饱算术单元；</li>
+<li><strong>GPT-2 Batch-1 词元</strong>：在 3 GB FP16 权重上仅执行约 <strong>3 GFLOP/token</strong>，流式读一次权重的仅权重算术强度仅约 <strong>1 FLOP/byte</strong>，大概率受显存带宽限制；</li>
+<li><strong>DLRM 推荐请求</strong>：需从总计 <strong>100 GB</strong> 的嵌入表中收集寥寥数行——远超加速器的 80 GB 显存，在谈速度之前系统必须先解决“表放哪里”的容量难题。</li>
+</ul>
+<p>硅片完全一样，诉求天差地别。下表汇总了全部核心构建块的精确推理成本公式，工程师可在纸面上按“算权重 → 算 MAC → 算搬运/常驻字节 → 对照机器预算”的固定次序快速估算任何新模型：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">构建块</th>
+<th style="text-align:left">权重参数量</th>
+<th style="text-align:left">单样本乘加数（MACs）</th>
+<th style="text-align:left">搬运或常驻字节特征</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>稠密层（Dense）</strong></td>
+<td style="text-align:left">$d_{\text{in}} d_{\text{out}}$</td>
+<td style="text-align:left">$d_{\text{in}} d_{\text{out}}$</td>
+<td style="text-align:left">每批读全权重 1 次，仅权重算术强度随批大小增长</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>标准卷积层（Conv）</strong></td>
+<td style="text-align:left">$K^2 C_{\text{in}} C_{\text{out}}$</td>
+<td style="text-align:left">$H_{\text{img}} W_{\text{img}} K^2 C_{\text{in}} C_{\text{out}}$</td>
+<td style="text-align:left">输出激活占主导，单样本 $H_{\text{img}} W_{\text{img}} C_{\text{out}}$ 元素</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>深度可分离卷积</strong></td>
+<td style="text-align:left">$K^2 C_{\text{in}} + C_{\text{in}} C_{\text{out}}$</td>
+<td style="text-align:left">$H_{\text{img}} W_{\text{img}}(K^2 C_{\text{in}} + C_{\text{in}} C_{\text{out}})$</td>
+<td style="text-align:left">同上，未融合时额外读写 $H_{\text{img}} W_{\text{img}} C_{\text{in}}$ 中间特征图</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>循环步（RNN）</strong></td>
+<td style="text-align:left">$d^2 + d d_{\text{in}}$</td>
+<td style="text-align:left">每步 $d^2 + d d_{\text{in}}$，串行 $S$ 步（LSTM 为 4×）</td>
+<td style="text-align:left">推理状态恒为 $d$ 个元素；训练需保存 $Sd$ 个状态</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Transformer 块</strong></td>
+<td style="text-align:left">$4d^2 + 2d d_{\text{ff}}$</td>
+<td style="text-align:left">$S$ 词元共 $4Sd^2 + 2S^2d + 2Sdd_{\text{ff}}$</td>
+<td style="text-align:left">若物化则每头额外需 $S^2$ 个得分元素</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>解码单词元</strong></td>
+<td style="text-align:left">全模型权重</td>
+<td style="text-align:left">约每权重 1 次 MAC</td>
+<td style="text-align:left">每步重读全权重 + 读取并追加 $2N_L d$ 元素/词元的 KV Cache</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>嵌入查表</strong></td>
+<td style="text-align:left">行数 $\times$ 向量宽度</td>
+<td style="text-align:left">近乎为零（行拷贝）</td>
+<td style="text-align:left">整表常驻：行数 $\times$ 宽度 $\times$ 单元素字节数</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：核心神经网络构建块推理成本公式速查（FLOPs = 2 × MACs；算术强度 = FLOPs / 搬运字节数；GPT-2 XL 按 KV Cache 公式代入 FP16 得 307.2 KB/token）。</em></p>
+<h3 id="跨工作负载的算术强度">跨工作负载的算术强度</h3>
+<p>算术强度（FLOP/byte）与硬件算力带宽平衡点（Roofline 拐点）的对标，将所有架构的复用特性统一到了同一把标尺上。下表给出了五大灯塔模型的全景对比。注意表中的算术强度采用<strong>仅权重 FP32 代理值</strong>（浮点运算量除以 FP32 模型权重字节数，未计入激活与 KV Cache 流量）：在此代理指标下，ResNet-50（80.2 FLOP/byte）与 GPT-2 XL（0.50 FLOP/byte）之间拉开了高达 <strong>160×</strong> 的鸿沟。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">模型</th>
+<th style="text-align:left">领域</th>
+<th style="text-align:center">参数量</th>
+<th style="text-align:center">单次推理 FLOPs</th>
+<th style="text-align:center">FP32 权重内存</th>
+<th style="text-align:center">算术强度（仅权重代理）</th>
+<th style="text-align:left">主导瓶颈</th>
+<th style="text-align:left">教材定位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>ResNet-50</strong></td>
+<td style="text-align:left">视觉</td>
+<td style="text-align:center">25.6M</td>
+<td style="text-align:center">8.2 GFLOP</td>
+<td style="text-align:center">102.2 MB</td>
+<td style="text-align:center">80.2 FLOP/byte</td>
+<td style="text-align:left">计算吞吐</td>
+<td style="text-align:left">稠密视觉算力吞吐</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2 XL</strong></td>
+<td style="text-align:left">语言</td>
+<td style="text-align:center">1.5B</td>
+<td style="text-align:center">3 GFLOP/token</td>
+<td style="text-align:center">6 GB</td>
+<td style="text-align:center">0.50 FLOP/byte</td>
+<td style="text-align:left">内存带宽</td>
+<td style="text-align:left">逐词元自回归服务</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DLRM</strong></td>
+<td style="text-align:left">推荐</td>
+<td style="text-align:center">25B（嵌入）</td>
+<td style="text-align:center">极低</td>
+<td style="text-align:center">100 GB</td>
+<td style="text-align:center">不适用</td>
+<td style="text-align:left">内存容量</td>
+<td style="text-align:left">嵌入表与容量规划</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MobileNetV2</strong></td>
+<td style="text-align:left">边缘视觉</td>
+<td style="text-align:center">3.5M</td>
+<td style="text-align:center">600 MFLOP</td>
+<td style="text-align:center">14 MB</td>
+<td style="text-align:center">42.8 FLOP/byte</td>
+<td style="text-align:left">计算（端侧延迟）</td>
+<td style="text-align:left">深度卷积与效率权衡</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>KWS (DS-CNN)</strong></td>
+<td style="text-align:left">音频</td>
+<td style="text-align:center">200K</td>
+<td style="text-align:center">20 MFLOP</td>
+<td style="text-align:center">800 KB</td>
+<td style="text-align:center">25 FLOP/byte</td>
+<td style="text-align:left">功耗包络</td>
+<td style="text-align:left">常开微瓦/毫瓦预算</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：五大灯塔模型定量对比。ResNet-50 深层单层实际算术强度可达 100–200+ FLOP/byte；MobileNetV2 整网均值为 42.8 FLOP/byte，但逐层计入激活后其深度卷积层跌落至远低水平，因此在单图延迟剖析中暴露出访存与内核调度开销瓶颈。</em></p>
+<div class="callout"><p><strong>自检：算术强度与架构</strong></p>
+<ul>
+<li><strong>一卡三请求</strong>：面对同一颗加速器上的批处理 ResNet-50 帧、Batch-1 GPT-2 词元和 DLRM 查表，分别由哪一项系统铁律主导？各举一项能转移其瓶颈的改动。</li>
+<li><strong>批处理效应</strong>：为什么增大批大小能把稠密层与 LLM 解码推向硬件算力拐点，却无法解除嵌入 Gather 的瓶颈？</li>
+</ul>
+</div>
+<h3 id="工作负载画像">工作负载画像</h3>
+<p>架构瓶颈不仅由层方程决定，更取决于请求如何调度状态与并行轴——这正是 Transformer 在下表中占据“预填充”与“解码”两行的原因：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">架构家族</th>
+<th style="text-align:left">参数规模</th>
+<th style="text-align:left">激活 / 状态规模</th>
+<th style="text-align:left">算术强度特征</th>
+<th style="text-align:left">可并行轴</th>
+<th style="text-align:left">系统铁律主导项</th>
+<th style="text-align:left">对应灯塔</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>MLP</strong></td>
+<td style="text-align:left">$\mathcal{O}(d_{\text{in}}d_{\text{out}})$/层</td>
+<td style="text-align:left">$\mathcal{O}(B\, d_{\text{out}})$</td>
+<td style="text-align:left">Batch-1 低（GEMV）；大批量高（GEMM）</td>
+<td style="text-align:left">批维度</td>
+<td style="text-align:left">小批量下 $D_{\text{vol}}/\text{BW}$</td>
+<td style="text-align:left">无（见 DLRM 稠密塔）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>CNN</strong></td>
+<td style="text-align:left">$\mathcal{O}(K^2 C_{\text{in}} C_{\text{out}})$（与图尺寸无关）</td>
+<td style="text-align:left">$\mathcal{O}(B\, H_{\text{img}} W_{\text{img}} C_{\text{out}})$</td>
+<td style="text-align:left">高（滤波器跨空间复用）；深度卷积偏低</td>
+<td style="text-align:left">批维度 + 空间维度</td>
+<td style="text-align:left">$O/(R_{\text{peak}}\eta_{\text{hw}})$</td>
+<td style="text-align:left">ResNet-50、MobileNetV2、KWS</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>RNN</strong></td>
+<td style="text-align:left">$\mathcal{O}(d^2 + dd_{\text{in}})$（跨步共享）</td>
+<td style="text-align:left">推理 $\mathcal{O}(Bd)$；训练 $\mathcal{O}(BSd)$</td>
+<td style="text-align:left">Batch-1 低；批处理提高</td>
+<td style="text-align:left">批维度 + 步内运算；时间轴串行</td>
+<td style="text-align:left">串行步开销；未融合叠加 $L_{\text{lat}}$</td>
+<td style="text-align:left">无</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Transformer（预填充）</strong></td>
+<td style="text-align:left">$\mathcal{O}(d^2 + dd_{\text{ff}})$/块</td>
+<td style="text-align:left">$\mathcal{O}(BSd)$；物化得分另加 $\mathcal{O}(BS^2)$</td>
+<td style="text-align:left">高（全 $S$ 词元大 GEMM）</td>
+<td style="text-align:left">批维度 + 序列位置</td>
+<td style="text-align:left">$O/(R_{\text{peak}}\eta_{\text{hw}})$（含 $S^2$ 项）</td>
+<td style="text-align:left">GPT-2（提示词）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Transformer（解码）</strong></td>
+<td style="text-align:left">同上权重，每词元重读</td>
+<td style="text-align:left">KV Cache 每层 $\mathcal{O}(BSd)$</td>
+<td style="text-align:left">低（小批量每词元 GEMV）</td>
+<td style="text-align:left">仅批维度；词元生成串行</td>
+<td style="text-align:left">$D_{\text{vol}}/\text{BW}$（权重 + KV Cache）</td>
+<td style="text-align:left">GPT-2（生成）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DLRM</strong></td>
+<td style="text-align:left">巨型嵌入表主导；MLP 很小</td>
+<td style="text-align:left">每特征池化嵌入向量</td>
+<td style="text-align:left">极低（几乎零算术 Gather）</td>
+<td style="text-align:left">批维度；表跨设备切分</td>
+<td style="text-align:left">容量优先，其次 $D_{\text{vol}}/\text{BW}$</td>
+<td style="text-align:left">DLRM</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：六大典型执行态下的架构工作负载画像。</em></p>
+<p>将上述渐近阶数转化为具体字节，可以一眼看清“能单卡推理的模型未必能单卡训练”的工程现实：部署采用 INT8 量化可将权重压缩 4×，而采用 FP32 与 Adam 优化器训练时，每个参数需保存 FP32 权重（4 B）+ 梯度（4 B）+ 一阶矩与二阶矩（8 B）共 <strong>16 字节/参数</strong>（尚未计入前向保存的激活显存）。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">灯塔模型</th>
+<th style="text-align:center">FP32 权重</th>
+<th style="text-align:center">INT8 权重</th>
+<th style="text-align:center">训练状态（16 B/参数，不含激活）</th>
+<th style="text-align:center">单张 80 GB 卡能否训练</th>
+<th style="text-align:left">随单条请求增长的动态状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>ResNet-50</strong></td>
+<td style="text-align:center">102.2 MB</td>
+<td style="text-align:center">25.6 MB</td>
+<td style="text-align:center">408.9 MB</td>
+<td style="text-align:center">能</td>
+<td style="text-align:left">批内每张图像的特征图</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPT-2 XL</strong></td>
+<td style="text-align:center">6 GB</td>
+<td style="text-align:center">1.5 GB</td>
+<td style="text-align:center">24 GB</td>
+<td style="text-align:center">能</td>
+<td style="text-align:left">KV Cache（FP16 307.2 KB/token）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DLRM</strong></td>
+<td style="text-align:center">100 GB</td>
+<td style="text-align:center">25 GB</td>
+<td style="text-align:center">400 GB</td>
+<td style="text-align:center"><strong>不能</strong></td>
+<td style="text-align:left">每次查表收集的嵌入行</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MobileNetV2</strong></td>
+<td style="text-align:center">14 MB</td>
+<td style="text-align:center">3.5 MB</td>
+<td style="text-align:center">56.1 MB</td>
+<td style="text-align:center">能</td>
+<td style="text-align:left">每张图像的特征图</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>KWS (DS-CNN)</strong></td>
+<td style="text-align:center">800 KB</td>
+<td style="text-align:center">200 KB</td>
+<td style="text-align:center">3.2 MB</td>
+<td style="text-align:center">能</td>
+<td style="text-align:left">每个音频窗口的特征图</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：五大灯塔模型在推理量化与 Adam 训练态下的显存账本。</em></p>
+<p>除了数据总量，<strong>访存访问模式</strong>同样左右实际有效带宽：</p>
+<ol>
+<li><strong>顺序访问（Sequential Access）</strong>：MLP 与 Transformer 投影流式读取连续权重行，可逼近峰值内存带宽；</li>
+<li><strong>跨步访问（Strided Access）</strong>：卷积窗口跨非连续内存布局滑动，读取整条缓存行却仅用其中一部分（im2col 将跨步整理成顺序读，代价是最多 $K^2$ 倍数据复制）；</li>
+<li><strong>随机访问（Random Access）</strong>：DLRM 稀疏 ID 跨数十 GB 巨表随机索引，预取失效，唯有高并发隐藏延迟与缓存热行能够缓解。注意，注意力虽有内容依赖权重，但其 Q、K、V 存储在连续张量中，分块内核以流式顺序穿过 SRAM，因此不属于随机访问。</li>
+</ol>
+<p>工作集（Working Set）是否装得进片上 SRAM 决定了是否触发昂贵的片外 DRAM 流量（如 401.4 KB 的 MNIST 参考层可留片上，而数十 MB 的生产层必然溢出）。硬件通过 <strong>HBM（高带宽堆叠显存）</strong> 供应高速顺序流，通过软件显式管理的 <strong>片上 SRAM 暂存区（Scratchpad）</strong> 留住复用分块。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-06-nn-architectures/vol1_nn_architectures_margin_004.svg" alt="从 DRAM 搬运一个 32 位数值的能耗远超一次 FP32 乘法运算" loading="lazy" /><figcaption>从 DRAM 搬运一个 32 位数值的能耗远超一次 FP32 乘法运算</figcaption></figure>
+<div class="callout"><p><strong>工程视角：数据复用决定了每个家族的能耗账单</strong></p>
+<p>从 DRAM 搬运 32 位数据的能耗约为一次完整 FP32 乘加的 <strong>139×</strong>。因此，低算术强度家族的能耗绝对由 DRAM 流量主导：未批处理的 MLP 与 LLM 解码每请求加载一次权重，几乎把全部能量花在搬运上；CNN 将每次滤波器加载摊薄至 $H_{\text{img}} \times W_{\text{img}}$ 次应用，使其计算受限的局部性同时造就了高能效（除非完全物化的 im2col 膨胀了临时流量）；RNN 虽将状态留在 SRAM，却因串行步闲置计算单元而拉高单词元能耗；分块注意力将得分块留在片上，使能耗重新贴近矩阵乘法本身。</p>
+</div>
+<p>最后，并行轴决定了张量在片内计算单元或跨卡节点之间如何流动，全部归结为四种<strong>集合数据搬运原语</strong>：</p>
+<ul>
+<li><strong>广播（Broadcast）</strong>：将静态权重块复制发往多个并行单元（批处理 MLP、CNN、预填充）；</li>
+<li><strong>散射（Scatter）</strong>：将张量切分派发至不同图块或设备（空间与模型并行切分）；</li>
+<li><strong>收集（Gather）</strong>：从分散位置汇聚所需数据（DLRM 跨卡收集嵌入行、注意力聚合 K/V）；</li>
+<li><strong>归约（Reduction）</strong>：通过求和或求最大值聚合多值（Softmax 分母、归一化统计、数据并行跨卡梯度求和；树形硬件可在 $\mathcal{O}(\log n)$ 步完成 $n$ 值归约）。</li>
+</ul>
+<p>唯有带有串行轴的家族（RNN 与 LLM 解码）无法被上述任何集合带宽所拯救——再高的广播或归约带宽都无法压缩顺序依赖链的长度。</p>
+<h3 id="共享构建块">共享构建块</h3>
+<p>尽管六种工作负载画像各不相同，底层算子却高度复用。理解哪些优化可以跨架构家族迁移，是系统工程师的核心能力：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">共享构建块</th>
+<th style="text-align:left">典型代表语境</th>
+<th style="text-align:left">解决的核心问题</th>
+<th style="text-align:left">现已广泛用于</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>GEMM</strong></td>
+<td style="text-align:left">MLP</td>
+<td style="text-align:left">稠密线性投影与特征混合</td>
+<td style="text-align:left">全部架构（稠密层、注意力、循环步、降维后的卷积）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>参数共享</strong></td>
+<td style="text-align:left">CNN</td>
+<td style="text-align:left">空间参数与计算效率</td>
+<td style="text-align:left">Transformer（跨位置共享投影）、RNN（跨时间复用权重）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>跳跃连接</strong></td>
+<td style="text-align:left">ResNet (CNN)</td>
+<td style="text-align:left">深层网络梯度流畅通</td>
+<td style="text-align:left">Transformer、DenseNet、U-Net 及各类深层网络</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>归一化</strong></td>
+<td style="text-align:left">CNN (BatchNorm)</td>
+<td style="text-align:left">维持前向激活数值稳定</td>
+<td style="text-align:left">LayerNorm（Transformer）、RMSNorm、GroupNorm</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>门控（Gating）</strong></td>
+<td style="text-align:left">LSTM (RNN)</td>
+<td style="text-align:left">选择性信号动态路由</td>
+<td style="text-align:left">Transformer（MoE 专家路由）、GRU、Highway 网络</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：跨神经网络家族复用的五大核心构建块。</em></p>
+<h4>稠密投影</h4>
+<p><strong>通用矩阵乘法（GEMM）</strong> 是全部架构共同依赖的唯一底层原语：Transformer 内的融合 QKV 投影、得分与上下文乘积及 FFN；MobileNet 的 $1 \times 1$ 逐点卷积；RNN/LSTM 融合门控投影；DLRM 的底层与顶层 MLP；以及经 im2col 或隐式 GEMM 降维的标准卷积。正是因为 GEMM 统领了几乎所有算术计数，AI 加速器才将绝大部分芯片面积投入 Tensor Core 与<strong>脉动阵列</strong>（如 TPU 通过相邻乘加单元间有节奏地“脉动”传递数据实现片上复用，避免每次乘法往返 DRAM）。</p>
+<p>而无法降维到 GEMM 的操作则构成了<strong>访存受限余项</strong>：零算术的嵌入 Gather、单通道孤立运行的深度卷积，以及残差加、归一化、Softmax 等低算术强度逐元素/归约算子。由于矩阵乘硬件代价只看形状不看家族，批处理对所有落入 GEMM 通路的架构具有普适威力（但无法加速长尾随机查表）。</p>
+<h4>门控、路由与 Transformer 块</h4>
+<p>与静态投影相对，<strong>门控</strong>从循环网络推广为一切数据依赖路由的基础机制：Highway 网络的通道门、注意力的动态 Softmax 路由权重，以及将每个词元动态分派给少数前馈子网的<strong>混合专家（Mixture-of-Experts, MoE）</strong>。门控的系统代价是<strong>不规则性</strong>：稠密注意力尚且保持静态张量形状，而稀疏注意力与 MoE 动态路由会引入数据依赖的控制流与运行时动态张量尺寸，破坏静态内存分配与负载均衡。</p>
+<p>一个 Transformer 块正是上述四大构建块的集大成者：残差保梯度、GEMM 担算力、LayerNorm/RMSNorm 稳激活、Softmax 门控做跨位置路由——其历史性突破在于将跨位置依赖深度从 $\mathcal{O}(S)$ 压至 $\mathcal{O}(1)$，让其余构建块全速并行。<strong>视觉 Transformer（ViT）</strong> 将 $224 \times 224$ 图像切成 $16 \times 16$ 的 196 个图像块词元，把同一套块搬进视觉领域（需要大规模预训练或强增强/蒸馏，以数据与算力弥补较弱的空间归纳偏置）。因此，GEMM 分块、混合精度、残差显存管理与归一化算子融合均可跨架构广泛迁移。</p>
+<h3 id="架构选型框架">架构选型框架</h3>
+<p>受毫瓦热包络约束的电池边缘传感器与受数十毫秒尾延迟约束的数据中心排序服务，在训练开始前就排除了彼此相反的架构行。若选型阶段犯下结构性失配，后续无论编译器或内核如何极限调优都无法挽回。在 D·A·M 框架下，架构选型正是沿<strong>算法轴（A）</strong> 做决策，将<strong>数据结构（D）</strong> 桥接到<strong>机器预算（M：内存容量、带宽、算力与热功耗）</strong>。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-06-nn-architectures/nn_architectures_algorithm_axis.svg" alt="架构选型围绕算法轴展开，将数据结构桥接至机器预算" loading="lazy" /><figcaption>架构选型围绕算法轴展开，将数据结构桥接至机器预算</figcaption></figure>
+<p>按归纳偏置由强到弱排序，几大家族依次为：<strong>CNN → RNN → Transformer → MLP</strong>（RNN 位于 CNN 与 Transformer 之间，它锁定了信息单向流动的时序，却未限定哪些历史步重要）。先验越强，匹配任务所需数据与算力越少，但失配任务的损失也越惨重。选型必须同时检验预测拟合度与生产运行成本——著名的 Netflix 百万美元大奖案例正是只看前者忽视后者的深刻教训。</p>
+<div class="callout"><p><strong>工程实战教训：Netflix 从未上线的百万美元集成模型（2009）</strong></p>
+<ul>
+<li><strong>背景</strong>：Netflix 于 2009 年为推荐准确率提升 10% 的团队颁发了 100 万美元大奖。</li>
+<li><strong>机理</strong>：夺冠方案将海量独立训练的异构模型复杂集成，将其工程化上线需要极其高昂的研发与算力维护成本；与此同时，Netflix 业务正从邮寄 DVD 转向在线流媒体，带来了更丰富的实时观看信号并彻底改变了个性化优化目标。</li>
+<li><strong>后果</strong>：额外精度提升无法抵消庞大的生产集成与推理代价，Netflix 最终放弃部署大奖代码，仅保留了早期阶段奖中的两个轻量算法，并将研发重心转向流媒体时代的实时个性化。</li>
+<li><strong>系统启示</strong>：离线基准指标的提升，唯有在其工程集成成本与优化目标仍契合真实生产系统时才具备价值。</li>
+</ul>
+</div>
+<p>系统化的架构选型遵循一套三阶段闭环决策流程（高基数推荐系统先分流至 DLRM 稀疏嵌入家族，再共同进入相同的硬约束核查）：</p>
+<ol>
+<li><strong>阶段一：数据对称性识别（D）</strong>——识别输入内在对称性与不变性：空间局部性路由至 CNN，时序序列路由至 RNN，无约束跨词元关系路由至 Transformer，无几何结构的表格数据路由至 MLP，高基数离散 ID 路由至稀疏嵌入表；</li>
+<li><strong>阶段二：渐进式物理约束过滤（A × M）</strong>——依次用五道硬件闸门过滤候选模型：Flash/DRAM 静态参数容量、SRAM/HBM 动态峰值激活、对照 Roofline 的算术强度、尾延迟 SLA 与设备功耗包络。任一关口不通过，即触发反馈环：缩减模型宽/深度、施加量化与剪枝压缩，或更换低开销架构家族；</li>
+<li><strong>阶段三：实证容量与部署验证</strong>——在代表性分布上验证预测精度。若精度未达标，则提升模型容量并重新过一遍硬件约束；若目标芯片无法支撑所需吞吐或带宽，则果断更换架构而非寄望于微调超参数。同时，底层内核实现（im2col vs 直接卷积、融合归一化、FlashAttention）会反过来改变实测流量与瓶颈，因此架构选型与内核实测必须双向联动。</li>
+</ol>
+<h3 id="架构选型实战">架构选型实战</h3>
+<p>任何选型都必须先过<strong>吞吐量天花板（Throughput Ceiling）</strong> 可行性检验：确认目标硬件能否撑起所需的帧率或请求率。</p>
+<div class="callout"><p><strong>计算笔记本：吞吐量天花板</strong></p>
+<p><strong>问题</strong>：实时视频应用需用 ResNet-50 以 30 FPS 处理视频流，需要多高的持续算力吞吐？</p>
+<p><strong>推导</strong>：</p>
+<ol>
+<li><strong>单帧算术量</strong>：ResNet-50（$224 \times 224$）约 8.2 GFLOP/帧；</li>
+<li><strong>目标帧率</strong>：30 FPS；</li>
+<li><strong>持续算力需求</strong>：$30 \times 8.2\text{ GFLOP} = \mathbf{246\text{ GFLOP/s}}$；</li>
+<li><strong>中端 GPU 有效吞吐</strong>：假设 10 TFLOP/s 理论峰值、规划利用率 50%–60%，则有效吞吐为 <strong>5–6 TFLOP/s</strong>；</li>
+<li><strong>ResNet-50 算力余量</strong>：$5\text{ TFLOP/s} \div 246\text{ GFLOP/s} = \mathbf{20.3\times}$；</li>
+<li><strong>换用目标检测模型核验</strong>：若换为 100 GFLOP/帧的检测模型，则需 $3\text{ TFLOP/s}$ 持续算力，按低估有效吞吐仅剩 <strong>1.7×</strong> 余量。</li>
+</ol>
+<p><strong>系统洞察</strong>：一旦引入多路视频流或受限于批大小，1.7× 余量瞬间告急。更重要的是，上述 50%–60% 利用率假设 GPU 持续满载；而单路 30 FPS 实时流以 Batch = 1 运行，内核启动开销与小矩阵形状往往会将实际利用率拉低至远低于规划值。</p>
+</div>
+<h4>实战案例：实时野生动物监测</h4>
+<p><strong>任务定义</strong>：在无网络覆盖的偏远国家公园部署嵌入式红外触发相机，完全在端侧运行推理，依靠太阳能充电电池连续工作 6 个月，对 50 种目标野生动物实现 90% 以上分类准确率。我们按三阶段框架分五步完整推演：</p>
+<p><strong>第一步：数据特征化（对称性识别）</strong>。传感器原始分辨率为 $1920 \times 1080$，推理前下采样至 $224 \times 224$。该数据具备空间局部性（毛发纹理、耳廓形状）、标签平移不变性（动物在画面任意位置物种不变）与层次化组合特征，明确指向 CNN 家族。</p>
+<p><strong>第二步：部署约束画像</strong>。将野外环境翻译为五条刚性硬件边界：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">约束维度</th>
+<th style="text-align:left">部署指标要求</th>
+<th style="text-align:left">架构与系统含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>网络连接</strong></td>
+<td style="text-align:left">无（完全离线）</td>
+<td style="text-align:left">全部推理必须在本地端侧芯片执行</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>功耗预算</strong></td>
+<td style="text-align:left">平均 ~2 W（太阳能 + 电池）</td>
+<td style="text-align:left">需综合考量相机工作与休眠占空比下的平均功耗</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>推理延迟</strong></td>
+<td style="text-align:left">单次检测 $< 500\text{ ms}$</td>
+<td style="text-align:left">允许 Batch Size = 1，无需高帧率视频流</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>内存与存储</strong></td>
+<td style="text-align:left">512 MB RAM，2 GB 存储</td>
+<td style="text-align:left">模型权重、激活与运行时缓冲必须全部驻留本地</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>准确率目标</strong></td>
+<td style="text-align:left">50 物种 $\ge 90\%$</td>
+<td style="text-align:left">模型必须保留足够容量以区分细粒度物种</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：野生动物相机陷阱部署的五大刚性约束。</em></p>
+<p><strong>第三步：候选架构初筛</strong>。规划从 512 MB RAM 中划出 100 MB 给模型权重，其余留给激活、操作系统与运行时：</p>
+<ul>
+<li><strong>ResNet-50（25.6M 参数，8.2 GFLOP）</strong>：即便 INT8 量化后权重降至 25.6 MB（FP32 为 102.2 MB）能装进内存，但在目标平台 2 GOPS 持续 INT8 算力下单帧耗时约 <strong>4.1 秒</strong>，远超 500 ms 红线，淘汰；</li>
+<li><strong>MobileNetV1（4.2M 参数，1,138 MFLOP）</strong>：INT8 权重仅 4.2 MB，且其深度卷积的低算术强度在峰值算力小得多的 Batch-1 边缘 CPU 上损耗远小于数据中心 GPU，具备可行性；</li>
+<li><strong>KWS DS-CNN（200K 参数，20 MFLOP）</strong>：音频专用基线，缺乏视觉物种分类容量验证，不匹配；</li>
+<li><strong>优选候选——MobileNetV2（$0.75\times$ 宽度乘子）</strong>：基于倒残差块，约 <strong>2.6M 参数</strong>（FP32 10.4 MB，INT8 仅 <strong>2.6 MB</strong>），$224 \times 224$ 下仅 <strong>418 MFLOP</strong>，权重轻松过关，待目标数据集验证 50 物种精度。</li>
+</ul>
+<p><strong>第四步：硬件预算定量核验</strong>。</p>
+<ul>
+<li><strong>内存初筛</strong>：INT8 权重 2.6 MB + 网络最大单张激活张量（第 2 个瓶颈块内的 $112 \times 112 \times 72$ 扩张层，INT8 占 0.9 MB）+ 操作系统与运行时预留 50 MB = <strong>53.5 MB</strong>。注意这仅是单张量初筛，实测峰值必须计入所有同时存活的输入/输出及残差分支张量与内核工作区，当前极低初筛值表明在 512 MB RAM 中留有宽裕余量；</li>
+<li><strong>延迟估算</strong>：在搭载 NEON SIMD 向量扩展的 1.2 GHz ARM Cortex-A53 SoC 上，假设持续 INT8 吞吐约 2 GOPS：</li>
+</ul>
+<p>\[
+\frac{418 \times 10^6 \text{ INT8 ops}}{2 \times 10^9 \text{ INT8 ops/s}} = \mathbf{209\text{ ms}} < 500\text{ ms 目标}
+\]</p>
+<p>纯算术估算余下近 291 ms 缓冲，用于吸收图像采集、下采样、深度卷积访存停顿与运行时开销；</p>
+<ul>
+<li><strong>能耗估算</strong>：假设推理期芯片活跃功耗约 200 mW，持续 209 ms，则单次分类耗能 $200\text{ mW} \times 0.209\text{ s} = \mathbf{41.8\text{ mJ}}$。按事件触发日均 100 次推理计，模型计算日耗能仅 <strong>4.2 J/天</strong>（整机能量账还需计入相机传感、休眠漏电流、存储与外设及季节性光照衰减）。</li>
+</ul>
+<p><strong>第五步：现场运维风险评估</strong>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">现场风险</th>
+<th style="text-align:left">系统工程缓解策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>未能达到 90% 准确率</strong></td>
+<td style="text-align:left">使用数据增强重训；若 MobileNet 容量不足则切换至 EfficientNet-Lite</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>密闭外壳内过热降频</strong></td>
+<td style="text-align:left">加装被动散热片；高温时段动态降低触发推理频率</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>部署后新增监测物种</strong></td>
+<td style="text-align:left">扩展或重训分类输出头；在人工巡检维护时现场刷写模型更新</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：野生动物监测端侧部署的核心风险与缓解方案。</em></p>
+<p>最终，规格核验选定 <strong>INT8 量化的 MobileNetV2（$0.75\times$）+ ARM Cortex-A53（512 MB RAM）</strong> 作为合格候选，进入真机端到端延迟、峰值内存、热行为、整机功耗与野外分布精度实测验证阶段。</p>
+<h2 id="谬误与陷阱">谬误与陷阱</h2>
+<p>架构选择是一项系统工程决策，绝非准确率排行榜上的勾选游戏。工程团队把不同架构家族当成可随意互换的精度工具，而忽视归纳偏置、内存流量、硬件映射与部署状态时，往往会跌入以下六类典型谬误与陷阱。</p>
+<div class="callout"><p><strong>谬误 1：更复杂的架构总比简单架构表现更好。</strong></p>
+<p>工程师常默认 Transformer 在所有任务上都胜过简单架构。但在生产实践中，最优解永远是<strong>匹配数据结构与机器预算的最简模型</strong>。Vision Transformer 在 ImageNet 上追平 CNN 必须依赖超大规模预训练或重度数据增强与蒸馏；缺乏这些数据与算力支撑时，CNN 的局部性偏置以更低成本完胜。苦涩的教训只有在数据与算力大到足以支付弱先验代价时才成立——否则部署系统只会承受弱先验的昂贵代价而拿不到任何收益。</p>
+</div>
+<div class="callout"><p><strong>陷阱 1：仅凭论文顶部准确率指标选型，忽视计算与内存需求。</strong></p>
+<p>忽视架构计算特征会导致灾难性部署失控：RNN 的串行关键路径锁死了并行度，而 Transformer 朴素物化下的注意力得分随长度二次方膨胀（长度 2,048 的得分显存是 512 的 <strong>16×</strong>）。不核算这些特性的系统极易击穿延迟 SLA、爆出 OOM 并遭遇惨淡的硬件利用率。</p>
+</div>
+<div class="callout"><p><strong>谬误 2：同一种架构在训练和推理中具有同一个主导瓶颈。</strong></p>
+<p>完全相同的计算图在不同阶段会落入迥异的物理区间：Transformer 训练与预填充并行处理大量词元，受制于稠密算力或二次方注意力计算；小批量自回归解码反复流式读取权重与 KV Cache，彻底受制于显存带宽。批大小、序列长度、精度与缓存布局都会移动瓶颈边界，因此一个阶段的基准数据绝不能外推至另一阶段，必须逐阶段代入系统铁律实测。</p>
+</div>
+<div class="callout"><p><strong>陷阱 2：盲目拼接多种架构模式而不做系统级交互分析。</strong></p>
+<p>向 CNN 塞入注意力或向 Transformer 塞入卷积，并不产生简单的收益叠加。CNN 依赖滑动窗口空间局部性，稠密注意力引入全对全得分计算，混拼往往放大中间数据搬运并破坏缓存局部性；在 Transformer 中加入循环连接则会重新引入串行依赖瓶颈。成功的混合架构必须在拼接前对访存与缓存行为做联合剖析。</p>
+</div>
+<div class="callout"><p><strong>谬误 3：训练硬件上的架构胜出能直接迁移到部署硬件。</strong></p>
+<p>在 8× A100 集群（640 GB 总显存）上表现惊艳的架构，绝不可能原封不动部署到 NVIDIA Jetson Orin NX（16 GB 系统内存）等边缘节点上。架构选型必须贯穿全技术栈，因为存储、延迟与功耗预算随目标硬件剧烈变化。</p>
+</div>
+<div class="callout"><p><strong>陷阱 3：估算 Transformer 推理服务成本时忽略 KV Cache 增长。</strong></p>
+<p>仅按模型权重体积做容量规划是 LLM 服务部署最常见的 OOM 诱因。KV Cache 随并发数、层数、头数与上下文长度线性增长：以 32 层、32 头、$d_{\text{head}} = 128$、$S = 2{,}048$ 的 FP16 模型为例，单条请求 KV Cache 就占约 <strong>1 GB</strong>，2–4 并发便消耗 2–4 GB（尚未计入分配器、激活与工作区开销）。容量规划必须将权重、KV Cache 与运行时缓冲合并核算，在逼近显存上限时果断采取限并发、截上下文、压缩缓存（如 GQA/量化）或扩容硬件等措施。</p>
+</div>
+<h2 id="本章总结">本章总结</h2>
+<p><em>架构即基础设施（Architecture is infrastructure）。</em> 在 MLP、CNN、RNN、Transformer 与 DLRM 之间做出抉择，本质上是在直接塑造机器学习系统铁律序列化形式</p>
+<p>\[
+T = \frac{D_{\text{vol}}}{\text{BW}} + \frac{O}{R_{\text{peak}} \cdot \eta_{\text{hw}}} + L_{\text{lat}}
+\]</p>
+<p>中的每一项物理边界。借助统一的四维透镜（模式处理需求、算法结构、计算映射与系统影响），我们把抽象的数学归纳偏置直接翻译为了确切的工作量、状态字节与依赖顺序。</p>
+<p>纵览五大家族，几乎所有算术最终都降维到同一条高速公路——<strong>GEMM</strong>：卷积经由 im2col 或隐式 GEMM 驶入，逐点 $1 \times 1$ 卷积、融合 RNN/LSTM 门控、注意力投影与乘积以及 DLRM 的稠密塔则直行其上，这正是 AI 加速器将硅片面积压注于矩阵引擎的原因。而落在该高速路之外的操作构成了<strong>访存受限余项</strong>：零算术的嵌入 Gather、单通道深度卷积，以及残差加法、归一化与 Softmax 等低算术强度操作。</p>
+<p>持久有效的诊断工具是<strong>将工作负载的算术强度对照机器的算力带宽平衡点</strong>。数据复用拉高 $I = O/D_{\text{vol}}$，把批处理 ResNet-50 推向计算项；流式读取权重拉低 $I$，把小批量 GPT-2 解码暴露在带宽项之下。有两个家族跳出了这一单一坐标轴：RNN 的串行依赖链设下了任何算力或带宽都抹不掉的 $S$ 步顺序地板，而 DLRM 的超大规模嵌入表施加了决定数据项究竟支付哪一级存储带宽的前置容量约束。与此同时，MobileNetV2 与 KWS 证明，削减 FLOPs 唯有在剩余算子形状仍能喂饱目标硬件运算单元时，才能转化为真实加速。</p>
+<div class="callout"><p><strong>核心要点：架构即基础设施</strong></p>
+<ul>
+<li><strong>归纳偏置是统一主线</strong>：每种架构都编码了结构假设（CNN 的局部性、RNN 的时序性、Transformer 的全局关联），以通用性换取样本与计算效率，决定了它能高效解决的问题边界。</li>
+<li><strong>算术强度对照机器平衡点定瓶颈</strong>：同一 Transformer 横跨两侧——预填充跨整段提示词复用权重而计算受限，Batch-1 解码每词元重读全权重与持续膨胀的 KV Cache 而带宽受限。</li>
+<li><strong>二次方代价是硬性扩展约束</strong>：稠密注意力固有 $\mathcal{O}(S^2)$ 得分计算量；分块精确注意力消除了二次方显存存储，但无法消除二次方算术。</li>
+<li><strong>五大灯塔各自隔离一类物理瓶颈</strong>：ResNet-50（计算吞吐）、GPT-2 XL（显存带宽）、DLRM（内存容量）、MobileNetV2（端侧延迟包络下的高效计算）、KWS（常开毫瓦功耗包络）。</li>
+<li><strong>深度依赖结构性护航</strong>：跳跃连接与归一化通过稳住反向梯度与前向激活，使深层网络变得可训练，并从 CNN 成功迁移至 Transformer 等现代架构。</li>
+<li><strong>FLOPs 不等于速度</strong>：MobileNetV2 比 ResNet-50 少 13.7× FLOPs，但在数据中心 GPU 上因低算术强度与算子形态不匹配未必更快——决定吞吐的是<strong>架构与硬件的对齐度</strong>而非纸面运算量。</li>
+<li><strong>选架构就是选部署形态</strong>：用 Transformer 替代 CNN，同时锁定了内存预算、延迟地板、硬件利用率与长期基础设施成本。</li>
+</ul>
+</div>
+<p>架构选择标志着向硬件签下了<strong>硅片契约</strong>。CNN 承诺了空间局部性与权重复用，稠密注意力承诺了 $\mathcal{O}(S^2)$ 得分计算，RNN 承诺了串行时间步依赖。系统工程师通过将模型归纳偏置、数据几何结构与硅片物理规律对齐，便能在写下第一行实现代码之前预判瓶颈迁移。</p>
+<div class="callout"><p><strong>章节衔接：从蓝图到施工（迈向 ML 框架）</strong></p>
+<p>上一章的原始计算原语在本章组装成了具体的神经网络架构蓝图。每种架构规定了<strong>必须执行什么工作</strong>，却未回答三个关键施工问题：算子何时调度执行？梯度如何自动推导？由哪颗物理设备运行？机器学习框架正是回答这三问的编译器——下一章将深入剖析 PyTorch、TensorFlow 与 JAX 如何将架构蓝图转化为计算图、自动微分记录与高度优化的设备内核。</p>
+</div>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol1-05-nn-computation/"><span class="pager-dir">← 上一章 (V1·C5)</span><span class="pager-title">神经网络计算本质</span></a>
+        <a class="pager-card next" href="../vol1-07-frameworks/"><span class="pager-dir">下一章 (V1·C7) →</span><span class="pager-title">ML 框架与编译栈</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章目的">本章目的</a></li><li class="toc-h2"><a href="#架构设计原则">架构设计原则</a></li><li class="toc-h2"><a href="#多层感知机稠密模式处理">多层感知机：稠密模式处理</a></li><li class="toc-h3"><a href="#表达能力与可学习性">表达能力与可学习性</a></li><li class="toc-h3"><a href="#模式处理需求">模式处理需求</a></li><li class="toc-h3"><a href="#算法结构">算法结构</a></li><li class="toc-h3"><a href="#计算映射">计算映射</a></li><li class="toc-h3"><a href="#系统影响">系统影响</a></li><li class="toc-h2"><a href="#卷积神经网络空间模式处理">卷积神经网络：空间模式处理</a></li><li class="toc-h3"><a href="#模式处理需求-2">模式处理需求</a></li><li class="toc-h3"><a href="#算法结构-2">算法结构</a></li><li class="toc-h3"><a href="#计算映射-2">计算映射</a></li><li class="toc-h3"><a href="#系统影响-2">系统影响</a></li><li class="toc-h3"><a href="#深度可分离卷积">深度可分离卷积</a></li><li class="toc-h2"><a href="#跳跃连接与归一化">跳跃连接与归一化</a></li><li class="toc-h3"><a href="#跳跃连接与梯度流">跳跃连接与梯度流</a></li><li class="toc-h3"><a href="#归一化与激活稳定性">归一化与激活稳定性</a></li><li class="toc-h2"><a href="#循环神经网络序列模式处理">循环神经网络：序列模式处理</a></li><li class="toc-h3"><a href="#模式处理需求-3">模式处理需求</a></li><li class="toc-h3"><a href="#算法结构-3">算法结构</a></li><li class="toc-h3"><a href="#门控循环">门控循环</a></li><li class="toc-h3"><a href="#计算映射-3">计算映射</a></li><li class="toc-h3"><a href="#系统影响-3">系统影响</a></li><li class="toc-h2"><a href="#注意力机制动态模式处理">注意力机制：动态模式处理</a></li><li class="toc-h3"><a href="#模式处理需求-4">模式处理需求</a></li><li class="toc-h3"><a href="#算法结构-4">算法结构</a></li><li class="toc-h3"><a href="#计算映射-4">计算映射</a></li><li class="toc-h3"><a href="#系统影响-4">系统影响</a></li><li class="toc-h2"><a href="#transformer并行序列处理">Transformer：并行序列处理</a></li><li class="toc-h3"><a href="#模式处理需求-5">模式处理需求</a></li><li class="toc-h3"><a href="#算法结构-5">算法结构</a></li><li class="toc-h3"><a href="#计算映射-5">计算映射</a></li><li class="toc-h3"><a href="#系统影响-5">系统影响</a></li><li class="toc-h2"><a href="#稀疏架构推荐系统">稀疏架构：推荐系统</a></li><li class="toc-h3"><a href="#模式处理需求-6">模式处理需求</a></li><li class="toc-h3"><a href="#算法结构-6">算法结构</a></li><li class="toc-h3"><a href="#计算映射与系统影响">计算映射与系统影响</a></li><li class="toc-h2"><a href="#架构对比与选型框架">架构对比与选型框架</a></li><li class="toc-h3"><a href="#跨工作负载的算术强度">跨工作负载的算术强度</a></li><li class="toc-h3"><a href="#工作负载画像">工作负载画像</a></li><li class="toc-h3"><a href="#共享构建块">共享构建块</a></li><li class="toc-h3"><a href="#架构选型框架">架构选型框架</a></li><li class="toc-h3"><a href="#架构选型实战">架构选型实战</a></li><li class="toc-h2"><a href="#谬误与陷阱">谬误与陷阱</a></li><li class="toc-h2"><a href="#本章总结">本章总结</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>

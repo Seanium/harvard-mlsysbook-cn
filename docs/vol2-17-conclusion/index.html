@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol II · 第 17 章：规模化 ML 系统总结与未来演进 · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="C³ 框架全书闭环、AI Infra 系统工程师能力图谱与下一代架构展望" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="../guide/vol2-17-conclusion/" class="">交互精学版</a>
+        <a href="./" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link active" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V2·C17 · 完整译文版</div>
+        <h1 class="chapter-title">Vol II · 第 17 章：规模化 ML 系统总结与未来演进</h1>
+        <p class="chapter-subtitle">C³ 框架全书闭环、AI Infra 系统工程师能力图谱与下一代架构展望</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../guide/vol2-17-conclusion/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../assets/images/vol2-17-conclusion/cover_conclusion_blueprint_labeled.webp" alt="总结章蓝图：以机群为设计单元的分布式机器学习系统全景" loading="lazy" /><figcaption>总结章蓝图：以机群为设计单元的分布式机器学习系统全景</figcaption></figure>
+<h2 id="本章主旨">本章主旨</h2>
+<p><em>为什么机器学习系统的设计单元必须从单个模型升级为整个机群？</em></p>
+<p>机群规模的机器学习是由<strong>完整系统</strong>来评判的；任何局部的改进都可能把代价转移到设计者未曾度量的另一层。更快的计算可能暴露网络瓶颈；更大规模的训练作业可能因故障损失更多进度；即便满足延迟目标的在线服务，仍可能缺乏获准部署所需的治理证据。模型依然处于核心位置，但仅凭模型精度与执行速度，并不能决定完整系统是否交付了有效工作。因此，增加加速器并不是简单地购买更多算术算力，而是一项关乎共享资源与系统义务的架构决策。如果通信和故障恢复吞噬了节省下来的执行时间，扩容就可能在未提升实际进度的情况下抬高成本；如果最终服务无法维持可用性或无法交代其对用户的影响，训练成功本身并不构成部署就绪的证明。单节点思维依然必要——因为每个参与者仍有其局部物理极限——但它无法裁决那些后果跨越机器、团队与运行边界的决策。系统工程师的职责，是在采纳设计之前将这些跨层后果串联起来：拿出证据说明哪些指标得到改善、哪些环节变得更受约束，以及由谁来承担被转移至别处的代价。一项站得住脚的决策，可能是扩容机群，可能是调整工作负载的切分方式，也可能是推迟发布直至运行要求得以满足。用 <strong>C³ 框架</strong>来表述，工程任务就是沿着系统各层追踪起主导约束作用的<strong>计算（Compute）</strong>、<strong>通信（Communication）</strong>或<strong>协调（Coordination）</strong>项，并让被转移的代价始终保持可见。</p>
+<div class="callout"><p><strong>学习目标</strong></p>
+<ul>
+<li>阐明基础设施、分布式执行、在线服务与治理四层约束如何凝练为六大核心原则与机群约束图谱。</li>
+<li>基于实测执行代价与故障暴露度，诊断机群设计中起主导作用的 C³ 约束项。</li>
+<li>分析基础设施、分布式训练、大规模推理、系统运维与治理如何在机群技术栈（Fleet Stack）中相互作用。</li>
+<li>将安全、公平性、隐私、碳排放与可靠性等义务转化为可度量的系统设计约束。</li>
+<li>综合拟合缩放定律（Scaling Laws）收益、运行期实测数据与治理证据，论证机群扩容或模型发布决策的合理性。</li>
+</ul>
+</div>
+<h2 id="提炼分布式机器学习系统">提炼分布式机器学习系统</h2>
+<p>一台更快的加速器可以更早完成本地计算，却依然可能让整个训练作业卡在同一场拥塞的集合通信（Collective Communication）上。规模带来了<strong>质变</strong>，因为系统的瓶颈约束可能离开单个节点：它迁移到搬运梯度的互联网络织物（Fabric），迁移到日常故障后恢复状态的容错机制，迁移到决定算力能否按时送达用户的服务契约，以及决定该服务是否被允许运行的治理义务之中。本卷开篇便确立了这一跃迁——即<strong>规模跃迁时刻（Scale Moment）</strong>——以及不断推动这一跃迁的经验缩放定律。由于损失函数的每一次进一步下降都需要计算量的倍增，对机群容量的需求并不会停留在上一个设计恰好奏效的规模。此后全书的四个部分各回答了这一跃迁所提出问题的一部分：指出一项核心约束、暴露该约束的度量指标，以及移动该约束的工程机制。</p>
+<p>这四个部分最终汇合在一个前沿模型生产系统之中：它可以横跨数千张加速器，由互联链路、分级存储、作业调度器、推理服务副本、安全控制与治理检查共同支撑同一工作负载。其中任何一层都可能成为整个系统的瓶颈。存储层一次缓慢的检查点（Checkpoint）写入，可能浪费掉整段训练窗口；互联织物的网络拥塞，可以抵消新增算力带来的扩展收益；推理服务池的容量配置不足，会把模型质量折损为用户可感知的延迟；而一项未被度量的责任约束，甚至可能在技术系统完全就绪后直接叫停部署。这种跨越机器、团队与运行边界的强耦合，正是区分<strong>基础机器学习工程</strong>与<strong>分布式机器学习工程</strong>的分水岭。单机基础以数据（Data）、算法（Algorithm）与机器（Machine）构成的 <strong>D·A·M 视角</strong>组织，已经在单台机器内将模型、数据流水线、执行与部署约束耦合在一起；而分布式机器学习工程则将这种系统推理进一步延伸到跨机群的共享基础设施、分布式协议与治理体系之上。</p>
+<p>纵观整个机群技术栈，底层的<strong>物理基座（Infrastructure 基础设施带）</strong>提供了上层所继承的各项基础速率。加速器拓扑结构、数据加载吞吐量以及网络争用，共同约束着<strong>分布带（Distribution Band）</strong>如何切分、同步与恢复计算工作；<strong>服务带（Serving Band）</strong>将这种协同执行转化为受延迟、可用性与成本义务约束的在线服务；<strong>治理带（Governance Band）</strong>则决定该服务是否保持安全、鲁棒、可持续与可问责。以下六大原则按照全书四个部分的顺序，将这些逐层继承的约束表述为明确的工程命题。</p>
+<h2 id="分布式机器学习系统的六大原则">分布式机器学习系统的六大原则</h2>
+<p>当训练任务每隔数小时就因某个部件故障而停顿，或当在线服务池在扇出（Fan-out）查询中遭遇尾延迟尖峰时，问题往往源于机群本身的物理与组织结构，而非运维人员的操作失误。随本卷机群技术栈一并引入的六项工程实践——<strong>先行埋点观测（instrument first）</strong>、<strong>为故障恢复与尾延迟预留余量（reserve headroom for recovery and tail latency）</strong>、<strong>预期瓶颈会发生迁移（expect bottlenecks to migrate）</strong>、<strong>将故障视为常态稳态（treat failure as steady state）</strong>、<strong>叠加微小的效率收益（compound small efficiency gains）</strong>以及<strong>软硬件协同设计（co-design hardware with algorithms）</strong>——刻画的是机群工程师应对这些现实的方法。与之相对，<strong>分布式机器学习系统的六大原则</strong>陈述的是无论采取何种实践、由机群物理与制度约束所必然造就的客观事实。</p>
+<p>这六大原则浓缩了全书各篇开篇提出的分篇原则：第一篇（基础设施）的原则凝练为第一条；第二篇（分布式训练与容错编排）的原则凝练为第二条与第三条（而经验缩放定律则在下文完整生产系统的分析中提供扩容决策的需求侧依据）；第三篇（生产环境中的机群）凝练为第四条；第四篇（负责任与可持续的机群）凝练为第五条与第六条。</p>
+<p>每一条原则同时也解释了为何与之配对的工程实践是<strong>必要条件</strong>而非可有可无的谨慎之举。一个因日常中断而持续损失训练进度的机群，必须把恢复代价纳入正常运行预算，这正是“将故障视为常态稳态”这一实践的根源；由于每压缩一个耗时项都可能导致瓶颈迁移，仅凭被压缩的那一项来评判优化效果往往无法缩短单步时间，因此工程师必须“预期瓶颈迁移”，并对瓶颈迁入的新层级进行度量。</p>
+<p>作为单机铁律（Iron Law）的分布式对应版本，<strong>机群定律（Fleet Law）</strong>将这些原则与执行代价直接联系在一起，其单步时间方程写作：</p>
+<p>\[T_{\text{step}}(N) = \frac{T_{\text{compute}}}{N} + T_{\text{comm}}(N) + T_{\text{sync}}(N) - T_{\text{overlap}}\]</p>
+<p>基础设施决定了 $T_{\text{compute}}/N$ 背后的单设备计算速率，以及 $T_{\text{comm}}(N)$ 背后的链路带宽。用 C³ 框架来拆解：第一项对应<strong>计算（Compute）</strong>；$T_{\text{comm}}(N)$ 对应<strong>通信（Communication）</strong>，即搬运字节所花费的时间；$T_{\text{sync}}(N)$ 对应<strong>协调（Coordination）</strong>，即在同步栅栏（Barrier）处等待与等待慢节点（Straggler）的时间，外加分摊到每一步的作业级开销（如调度与故障恢复）。后两项并不保证随着规模 $N$ 的增大而缩小。故障同样落入这些项中：检查点停顿、故障检测超时与重启会按整个训练期均摊进 $T_{\text{sync}}(N)$；异步检查点与热重启则将部分代价转移到 $T_{\text{overlap}}$（被有效计算隐藏的重叠时间）之中；而回滚操作会把丢失的训练步重新加回作业仍需完成的工作量里。在线服务对每个请求执行完全相同的核算，其中排队延迟与路由延迟构成了请求延迟中的协调份额。</p>
+<p>责任与可持续性并未在机群定律中新增额外项，但它们消耗的是既有各项的预算。验证与安全审查占用计算资源，审批门禁引入了无法靠增加副本数消除的协调延迟，而每增加一秒的单步时间，都会按机群平均功率转化为焦耳级能耗。满足这些义务还需要单纯执行时间无法提供的证据，例如子群体误差率、隐私预算核算，以及在明确边界内测得的能源消耗。</p>
+<p>将六大原则映射回机群技术栈，它们沿着四个层级带依次展开（如下图所示）。<strong>基础设施带</strong>决定物理能力边界；<strong>分布带</strong>负责切分与调度执行，因此承载了通信与故障恢复两条原则（每行一条）；<strong>服务带</strong>以服务契约界定运行期交付边界；最顶层的<strong>治理带</strong>包含两行——下行的<strong>保障行（Assurance）</strong>涵盖安全与鲁棒性，顶行则一分为二，左侧为治理半区、右侧为可持续性半区。治理带的两条原则按义务属性而非严格按行划分：<strong>责任（Responsibility）</strong>涵盖对系统所影响人群的一切义务，因而横跨整个保障行与顶行的治理半区（涵盖公平性与问责制）；<strong>可持续性（Sustainability）</strong>则单独涵盖顶行另一半的资源与环境义务。贯穿整个技术栈的纵向箭头标示着<strong>规模跃迁时刻</strong>——它并非第七条原则，而是全书立足的前提；正是跨越规模跃迁时刻，才将这六条原本局部的关注点转化为全机群范围的硬约束。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-17-conclusion/fleet-stack-conclusion.svg" alt="机群技术栈再审视：四大层级带与八个架构行上六大核心原则的管辖版图及关键度量指标" loading="lazy" /><figcaption>机群技术栈再审视：四大层级带与八个架构行上六大核心原则的管辖版图及关键度量指标</figcaption></figure>
+<p>因此，这六大原则构成了一张<strong>决策地图</strong>而非术语词汇表（见下表）。表中每一行都将一条原则与工程师诊断机群设计时所需追问的核心问题、检验指标、必要实践及对应章节相连。篇目顺序反映的是<strong>依赖顺序</strong>，而非瓶颈轻重排名；究竟哪一条约束真正起主导作用，取决于具体工作负载及其现场实测数据，而机群技术栈的层级划分则用来定位应当由哪一层承担架构干预。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">核心原则</th>
+<th style="text-align:center">核心追问</th>
+<th style="text-align:left">关键度量指标</th>
+<th style="text-align:left">所要求的工程实践</th>
+<th style="text-align:left">展开章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>基础设施决定能力上限</strong></td>
+<td style="text-align:center">物理上能做到什么？</td>
+<td style="text-align:left">FLOP/s、显存与对分带宽、机柜功耗</td>
+<td style="text-align:left">软硬件与算法协同设计</td>
+<td style="text-align:left">第一篇：计算基础设施、网络织物、数据存储</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>通信可能主导执行</strong></td>
+<td style="text-align:center">瓶颈究竟在哪里？</td>
+<td style="text-align:left">暴露通信时间、扩展效率（Scaling Efficiency）</td>
+<td style="text-align:left">预期瓶颈发生迁移</td>
+<td style="text-align:left">第二篇：集合通信、分布式训练系统</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>故障是运行常态</strong></td>
+<td style="text-align:center">系统如何恢复？</td>
+<td style="text-align:left">平均无故障间隔（MTBF）、检查点开销、回滚时间</td>
+<td style="text-align:left">将故障视为常态稳态</td>
+<td style="text-align:left">第二篇：容错与可靠性、机群编排</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>服务受契约所界定</strong></td>
+<td style="text-align:center">什么能按时送达用户？</td>
+<td style="text-align:left">ML 有效产出率（Goodput）、SLO 内 P99 延迟、单请求成本</td>
+<td style="text-align:left">为恢复与尾延迟预留余量</td>
+<td style="text-align:left">第三篇：性能工程、大规模推理、边缘智能、规模运维</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>责任约束系统设计</strong></td>
+<td style="text-align:center">谁会受到系统影响？</td>
+<td style="text-align:left">隐私预算、子群体误差率、审计追踪记录</td>
+<td style="text-align:left">先行埋点观测</td>
+<td style="text-align:left">第四篇：安全与隐私、鲁棒 AI、负责任 AI</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>可持续性是一阶成本</strong></td>
+<td style="text-align:center">代价究竟是多少？</td>
+<td style="text-align:left">单次训练千瓦时（kWh）、单次查询能耗、碳排放</td>
+<td style="text-align:left">叠加微小效率收益</td>
+<td style="text-align:left">第四篇：可持续 AI</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>第一条原则：基础设施决定能力上限。</strong> 物理基础设施同时限定了可行配置空间与可达速率上限。内存容量以及安全的供电与散热包络线，决定了单一配置能够承载多少模型状态与活跃硬件。相比之下，集群级的<strong>对分带宽（Bisection Bandwidth）</strong>决定了分布式作业跨节点交换数据的速率上限；带宽不足未必让计算本身在数学上不可行，却可能让交付期限或成本目标变得无法企及。存储系统则设置了另一道天花板：如果数据流水线无法持续喂饱加速器，无论芯片峰值算力多高，都只能空转等待。这些正是规模跃迁时刻中的内存墙、网络墙与能耗墙，分别在单节点、互联织物与机房设施尺度上显现。并行切分方式、批大小与通信调度决定了这些物理极限如何生效，而这些极限本身从芯片级热设计功耗（TDP）一路延伸至全集群对分带宽。</p>
+<p><strong>第二条原则：通信可能主导执行。</strong> 一旦工作负载将状态切分并跨越物理链路，通信便可能在规模化后成为机群定律中 $T_{\text{comm}}(N)$ 里的主导项（MegaScale 与 Megatron-LM 的大规模实践均印证了这一点），其代价受 $\alpha$-$\beta$ 带宽-延迟权衡模型支配。<strong>通信强度（Communication Intensity）</strong>——即跨越网络的字节数与本地浮点运算量（FLOPs）之比——反映了网络需求相对于算术计算的比重。但通信需求最终是否主导执行，还取决于实测计算速率与网络速率、消息尺寸、物理拓扑以及计算-通信重叠程度。因此，梯度同步与慢节点效应必须在同步步的关键路径上实测确认，而不能仅凭通信字节总量臆断。</p>
+<p>环状全归约（Ring AllReduce）等集合通信算法<button type="button" class="fn-ref" id="fnref-1" data-fn="1">[1]</button><span class="fn-inline" id="fn-inline-1" hidden><strong>[注 1]</strong> <strong>Ring AllReduce</strong>：一种带宽最优的集合通信算法。对于总消息大小 $M$，在 $N$ 个工作节点上每个节点发送 $2(N-1)M/N$ 字节并接收等量数据。在 $\alpha$-$\beta$ 通信模型下（其中 $\beta$ 为全双工单向带宽），耗时近似为 $T_{\text{ring}} \approx 2(N-1)\alpha + \frac{2(N-1)}{N}\frac{M}{\beta}$。随着 $N$ 增大，每节点通信系数趋近于消息体积的 $2\times$，对于大消息而言达到了带宽最优。</span>（由 Horovod 在深度学习中推广普及），连同梯度压缩与计算-通信重叠技术，共同应对通信瓶颈。对于密集集合通信负载，传统的超额订阅（Oversubscribed）网络织物极易形成瓶颈，这推动了高对分带宽织物以及贴合 ML 通信模式的传输协议的发展。识别通信何时成为当前主导约束，有助于判断算法优化究竟能否奏效，还是仅仅把工作量在同样受限的资源之间来回倒腾。这种倒腾正是<strong>开销转移（Displacement of Overhead / 开销守恒）</strong>的体现：压缩单步中的一个耗时项往往会推高另一个项，这正是瓶颈不断迁移的根源。与此同时，将互联织物扩展到数千节点，也成倍增加了作业在同一时刻所依赖的组件数量，从而令故障成为常态。</p>
+<p><strong>第三条原则：故障是运行常态。</strong> 当一个作业需要同时依赖大量组件正常工作时，中断会频繁到使故障恢复成为常规运行状态。<strong>可靠性鸿沟（Reliability Gap）</strong>表明：若作业需要全部 $N$ 个独立组件同时在线，且单个组件可用率为 $A_{\text{component}}$，则整机作业可用率将随组件数量 $N$ 呈指数级衰减（$A_{\text{component}}^N$）。Meta 在 16,384 张 GPU 上训练 Llama 3 的工程实践（规模是本章后续扩容算例中 1,024 卡原型 A 参考集群的 16 倍）记录了 54 天内的 419 次非预期中断，平均每 <strong>3.1 小时</strong>就会发生一次意外中断。单个故障 Rank 就可能阻塞其所在集合通信中的全部其他 Rank。在全作业检查点恢复机制下，受影响的作业必须回滚至最近一次检查点（尽管机群中其他独立作业无需回滚）。在丢失相同墙钟时间进度的前提下，浪费的加速器总机时随受影响作业的规模成正比增长，这正是检查点周期与恢复架构成为一阶设计维度的原因。</p>
+<p>架构师必须从设计之初就嵌入故障处理能力。检查点策略需要在写入开销与预期丢失工作量之间取得平衡，而 <strong>Young–Daly 公式</strong>在其故障率与写盘耗时假设下给出了最优检查点周期的估算。弹性训练（Elastic Training）支持集群成员动态变更，优雅降级（Graceful Degradation）则在容量缩减时维持既定服务水平。但每一种机制都必须具备经过实测验证的恢复契约——仅仅贴上技术名称并不能证明训练进度或服务质量真的能在故障中存活。恢复流程应当对已知故障路径实现自动化处置，并将需要人工研判才能安全响应的异常逐级上报。</p>
+<p>作业级恢复同样受制于集群容量。一个重启后的同步训练作业，只有在调度器能够再次为其分配<strong>成组调度（Gang Allocation）</strong>资源——即一次性凑齐全部加速器且满足可行网络拓扑——时才能继续推进（遵循“可行性先于公平性”原则）。这也是机群编排系统必须保留热备余量、支持抢占低优先级作业，且只准入作业真正可用的拓扑分配的原因。作为 C³ 框架第三轴的<strong>协调（Coordination）</strong>并不局限于本原则：它在分布带体现为故障恢复与成组调度，在服务带体现为请求路由，在治理带体现为发布审批门禁。</p>
+<p><strong>第四条原则：服务受契约所界定。</strong> 通信与故障共同构成了分布带的运行现实；而模型部署则将二者带入了一个以“用户请求”而非“训练步”为工作单元的环境，由此引出第四条原则——服务受其契约所界定。这套核算在第一个请求抵达之前就已经开始。<strong>ML 有效产出率（ML Goodput）分解</strong>将建成的机群所损失的每一段容量明确归因于三个互不重叠的因子之一，使每一份损耗都有唯一责任归属：<strong>调度有效产出率（Scheduling Goodput）</strong>衡量被完整分配所占用的容量比例；<strong>运行期有效产出率（Runtime Goodput）</strong>衡量在已分配时间中被保留为有效进度的比例；<strong>程序有效产出率（Program Goodput）</strong>衡量被保留步骤实际达到理想峰值速率的比例。相应地，在线推理机群的有用容量，是在满足延迟、可用性与成本目标前提下完成的工作量，而非加速器孤立执行的算力——即大规模推理所度量的 <strong>SLO 有效产出率（SLO Goodput）</strong>。</p>
+<p>需要等待所有后端工作节点返回结果的扇出式生产推理，会不可避免地继承<strong>尾延迟放大效应</strong>（Dean 与 Barroso 经典研究），因为请求完成时间由最慢的那个必需响应决定。当各服务器延迟相互独立时，一个扇出触达 100 台服务器的请求，至少有一台服务器超过自身 P99 延迟的概率高达 <strong>63.4%</strong><button type="button" class="fn-ref" id="fnref-2" data-fn="2">[2]</button><span class="fn-inline" id="fn-inline-2" hidden><strong>[注 2]</strong> <strong>尾延迟放大计算</strong>：该概率等于 $1$ 减去所有服务器均在其分位数内响应的概率。在独立同分布假设下为 $1 - 0.99^{100} \approx 63.4\%$。真实机群中共享拥塞会使服务器延迟呈现相关性，实际概率可能高于或低于该理论值，因此独立性假设必须用实测链路追踪数据进行校验。</span>——单台机器上的罕见慢响应，在全请求视角下变成了大概率常态。路由是协调代价切入请求路径的入口：从 $R$ 个副本中随机探测两个并将请求发往负载较轻者（<strong>二选一威力原则，Power of Two Choices</strong>），在理想化的球入箱模型中仅付出两次探测代价就能大幅压低最长队列长度。但在真实线上流量中，其实际收益仍取决于请求到达过程、服务时间分布以及负载估计的新鲜度，因此它能够收窄长尾，却无法为每个请求提供绝对的硬延迟上界。</p>
+<p>在每个推理副本内部，<strong>内存墙（Memory Wall）</strong>以服务约束的形态卷土重来。当执行小批量自回归解码（Autoregressive Decode）时，计算算力（TFLOP/s）往往十分充裕，但高带宽内存（HBM）的显存带宽（GB/s）成为瓶颈——因为逐 Token 读取模型权重与 KV Cache 造成的海量访存流量让计算单元长期处于闲置状态。增大批处理规模（Batching）可以将每次权重读取分摊给同批中的多个请求，从而把主导约束推向算力、KV Cache 带宽或延迟预算上限。因此，在制定任何机群级路由与扩缩容策略之前，必须先实测单副本的执行包络。服务契约同时具有全生命周期维度：一款高并发使用的模型，其推理阶段累计花销往往会超过当初的一次性训练账单（<strong>服务成本主导原则</strong>），因此单请求成本而非一次性训练成本，最终决定了模型全生命周期的总拥有成本。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-17-conclusion/vol2_conclusion_margin_001.svg" alt="小批量自回归解码往往位于 Roofline 屋顶线模型的脊点左侧，受显存带宽而非峰值算力约束" loading="lazy" /><figcaption>小批量自回归解码往往位于 Roofline 屋顶线模型的脊点左侧，受显存带宽而非峰值算力约束</figcaption></figure>
+<p>走出数据中心，服务契约呈现为另一种形态。在手机级边缘设备上，契约是设备自身的功耗、热设计包络以及前台交互延迟约束；设备通过准入控制策略来强制履约，仅当包络尚有余量时才允许后台任务（包括利用本地数据更新模型的端侧自适应训练）运行。这种准入策略的后果会反向传导回训练侧：只有策略允许执行的设备才能参与联邦自适应，因此服务端契约实际上决定了共享模型究竟从“哪些用户群体”的数据中学习（<strong>参与机制筛选样本总体</strong>），由此引入的群体偏差必须由第五条原则予以追责与修正。在承载数百个模型的平台上，分阶段灰度发布与逐服务可靠性预算（错误预算）按发布周期强制执行服务契约，要求每一次上线都携带各项指标持续达标的实证。当机群具备了交付服务的能力后，治理将决定它<strong>是否被允许交付</strong>。</p>
+<p><strong>第五条原则：责任约束系统设计。</strong> 负责任 AI 将风险管理框架（如 NIST AI RMF）转化为具体的工程约束。诸如奖励劫持（Reward Hacking，系统钻营所度量目标函数的漏洞）、分布偏移（Distribution Shift，部署输入偏离训练分布）以及可扩展监督（Scalable Oversight，人类难以直接核查复杂系统行为）等具体 AI 安全问题，表明这些约束必须依赖落地工程机制而非空泛宣言。</p>
+<p>因此，公平性、透明度、问责制、隐私与安全贯穿整个 ML 生命周期并深度塑造系统架构：发布之前，模型的可信度上限取决于其数据、代码与权重的<strong>溯源验证记录（Provenance Bounds Trust）</strong>；上线服务之后，对外输出的内容本身就可能泄露模型在训练期记忆的信息（<strong>信息泄露原则</strong>），而鲁棒性评估与对抗防御则要求针对特定机制预留专属算力与延迟预算（<strong>鲁棒性计算代价原则</strong>）；随着时间推移，部署后的决策还会反过来塑造未来的训练观测数据（<strong>社会技术反馈回路</strong>）。</p>
+<p><strong>公平性不可能定理</strong>（Kleinberg 等人）揭示了为何某些伦理要求无法单靠调参满足：当不同群体存在不等的基础发生率且预测器并非完美时，任何风险评分都无法同时实现“各群体内部校准一致（Calibration）”与“同类结果下跨群体平均分平衡（Balance）”。校准要求在每个群体内，给定分数的人实际发生目标结果的比例等于该分数本身；平衡要求具有相同真实结果的人在各个群体中获得相同的平均分数。这正是分类决策中“均等赔率（Equalized Odds）”与“人口统计学均等（Demographic Parity）”冲突在评分层面的对应形式。因此，生产部署必须具备经过充分论证的准则选择、证明其成立的实测证据，以及在指标失效时有权介入处置的明确责任人。监控本身可以暴露数据支持的群体差异，却无法自行替代人类选择公平准则或提供补救方案。这些义务必须与性能指标并列写入架构设计之中，这也正是本原则要求<strong>先行埋点观测</strong>的缘由：子群体误差率、隐私预算账本与审计轨迹必须在做出发布决策之前就采集齐备，因为从未被度量过的偏差，在上线后既无法被发现，也无法归因和修复。</p>
+<p><strong>第六条原则：可持续性是一阶成本。</strong> 大规模机器学习的环境影响已将资源效率提升为首要工程约束（Strubell 等人与 Patterson 等人的经典研究均凸显了这一点）。<strong>能源核算边界</strong>提供了严格的度量纪律：必须为“有效工作量”与“所消耗能源”划定同一固定边界。机群定律直观解释了为何暴露的通信与同步不仅浪费时间，还直接消耗焦耳级电能——因为单步能耗近似等于平均功率乘以 $T_{\text{step}}(N)$。<strong>AI 的杰文斯悖论（Jevons Paradox）</strong>借用了杰文斯关于资源效率的经典论断，阐明单纯提高硬件能效并不能自动消除功耗与碳排放代价：更廉价的计算会刺激更大规模的部署与调用，用量增长完全可能抵消单次查询节省下的能耗。只有当核算体系与准入决策在既定生命周期与时间窗口内强制执行<strong>绝对碳预算</strong>时，总排放量才能得到真正封顶。</p>
+<p>由此，可持续性成为一门拥有完整核算链条的工程学科：IT 设备耗电量乘以数据中心电源使用效率（PUE）与电网碳排放强度，得出<strong>运营碳排放</strong>；再加上硬件制造阶段产生的<strong>隐含碳（Embodied Carbon）</strong>，共同构成全生命周期碳足迹<button type="button" class="fn-ref" id="fnref-3" data-fn="3">[3]</button><span class="fn-inline" id="fn-inline-3" hidden><strong>[注 3]</strong> <strong>生命周期评估（Lifecycle Assessment）</strong>：在系统完整使用寿命周期内评估环境影响，包含芯片与服务器制造阶段产生的隐含碳。在清洁能源电网地区，或当硬件利用率偏低时，隐含碳往往占到总环境影响的相当大比重。</span>。两个锚点数据足以说明这条核算链条的巨大跨度：训练 GPT-3 消耗了约 <strong>1,287 MWh</strong> 机房电力（约合 120 个美国家庭一整年的用电量）；而同样度数的电力，若取自以煤电为主的波兰电网，其碳排放量约为水电为主的魁北克电网的 <strong>41 倍</strong>。这一核算链条也解释了本原则对应的工程实践：微小的效率改进会在机群的每一张加速器与每一次查询上不断复利叠加，但由于用量增长可能吸纳这些节余，叠加效率只有在绝对预算封顶的约束下才能真正限制总排放。碳感知调度（Carbon-Aware Scheduling）、全生命周期评估与系统级能效优化，正是兑现该预算的工程手段。</p>
+<p>综合来看，这六大原则刻画了规模在机群层面引发的质变。每一个更大的规模区间，都会从熟悉的底层机制中涌现出全新的系统行为：一个从 8 张 GPU 扩展到 8,000 张 GPU 的训练作业，会遭遇在 8 卡时微不足道的通信瓶颈、负载不均或同步开销；一个日处理百万次请求的推理机群，每天都会如期遇到一次百万分之一概率的单请求故障。因此，拖慢整机群的慢节点、割裂训练的网络分区，以及加大负载均衡难度的跨代异构硬件，都成为常态化的设计输入而非罕见异常。既然经验缩放定律不断驱使团队为了更低的损失而迈向更大规模，生产级设计就必须将缩放定律预测的质量收益，与六大原则所管辖的全栈代价放在同一架天平上权衡。</p>
+<h2 id="完整的生产系统">完整的生产系统</h2>
+<p>一个团队为了追逐缩放曲线上的下一个更低损失点而将训练集群规模翻倍，此举在理想情况下将每步算术计算时间减半；但新增的加速器同时也增加了集合通信流量、缩短了硬件中断的间隔，并从固定的机房供电预算中汲取电力。<strong>经验缩放定律</strong>设定了机群扩容的<strong>需求侧</strong>，而<strong>机群定律</strong>设定了扩容的<strong>价格侧</strong>；二者合在一起，共同回答“扩容何时划算、又会在何处失效”。缩放曲线只估算增长能买来什么收益，并不强迫组织必须买单。只有当预测的质量增益足以覆盖随 $N$ 变化的每一项机群代价时，扩容才成立。在固定工作量与单卡速率不变的前提下，增大 $N$ 会缩小理想计算项 $T_{\text{compute}}/N$，但 $T_{\text{comm}}(N)$、$T_{\text{sync}}(N)$ 以及故障中断暴露度取决于切分策略、调度方式与组件数量，并不享有同等的缩减保证。在既有机房内，供电与散热包络线不会随作业变大而自动增长，而训练成功的模型在上线后还将在整个服务期内持续支付推理成本。</p>
+<p>因此，扩容可能在任意一侧失效。在<strong>模型侧</strong>，当模型容量超越可用 Token 规模、或新增数据不再提供新信息时，缩放失效条件表明继续外推拟合质量曲线已不再可靠。在<strong>系统侧</strong>，<strong>扩展墙（Scaling Wall）</strong>标示了新增通信与协调开销吞噬掉新增加速器所省计算时间的临界点，同时机房可交付的站点总功率无论怎样切分工作量都会对配置形成硬封顶。完整的生产系统设计必须同时评估这两侧。</p>
+<p>以<strong>原型 A（GPT-4/Llama-3 级前沿密集模型）</strong>为例。由于 GPT-4 的精确配置并未公开，本书算例采用在 1,024 卡 GPU 参考集群上以混合精度训练、随后部署到全球推理机群的 GPT-3 级密集 Transformer 模型。训练期间，突发检查点写入必须顺利落盘而不能饿死数据加载器，同时集合通信结果必须在依赖它们的后续计算开始前就位；通信可以与独立计算重叠，但未能隐藏的暴露部分会直接拖慢进度。在该规模下，恢复规划依据实测写盘开销与故障率，并在假设成立处借助 Young–Daly 公式近似估算最优间隔。在线服务 SLO 需要为回滚与降级兜底预留容量余量，而治理控制则对可触达用户的数据、模型与输出施加审批边界。这些相互耦合的速率、预算、故障暴露与策略约束，必须在部署之前完成协同设计。</p>
+<p>生产系统始于物理容量，但只有当各层速率相互匹配时容量才产生价值。存储、网络织物与计算因此必须协同设计：数据摄取速率跟得上加速器消耗速率，检查点写入契合恢复预算，网络织物承载得住真实的集合通信流量。让这些各自独立的速率与工作负载需求对齐，远比盲目追求它们的原始带宽数值相等更为重要。</p>
+<p>并行化策略同样必须匹配物理速率与预期故障模式。数据并行（DP）、张量并行（TP）与流水线并行（PP）绝非可以随意互换的模板；每一种策略都会深刻改变显存压力、通信总量、检查点行为与调度器复杂度。混合并行策略只有在周边存储、互联织物与恢复架构能够支撑其切分形态时才能发挥效用。</p>
+<p>在线服务引入了另一道独立的验收边界。第四条原则所确立的服务契约，依据真实线上流量中的延迟、可用性与成本来评判模型——无论它运行在数据中心副本还是手机级端侧设备上。部分安全与鲁棒性控制在请求关键路径上实时执行，另一部分则在训练期、发布评审或异步监控中运行，每一类都需要与自身义务相匹配的证据链与响应机制。因此，训练吞吐量达标绝不意味着模型能够满足线上尾延迟、故障恢复、安全、子群体公平与碳排放要求。一次机群扩容实际上提出两个紧密相连但各自独立的决策：<strong>是否批准更大规模的训练作业</strong>，以及<strong>是否放行该作业产出的模型上线</strong>——两者各自需要独立的证据支撑。</p>
+<p>下面我们在原型 A 基线上量化评估第一个决策：假设团队提议将参考集群从 1,024 卡翻倍至 <strong>2,048 卡 GPU</strong>，同时沿用原有的网络织物与检查点存储层。由于 $N$ 翻倍将理想计算项 $T_{\text{compute}}/N$ 减半，第一项实测就是要验证这部分节省在计入 $T_{\text{comm}}(N)$、$T_{\text{sync}}(N)$ 及其重叠变化后究竟还能留存多少。而在测量之前，故障恢复侧的代价已经可以预先推算：假设每张 GPU 独立且以相同恒定失效率发生故障，且任意单卡故障都会中断整作业；仅计入 GPU 故障并取假设的单卡平均无故障时间（MTTF）为 <strong>50,000 小时</strong>，则整作业的平均中断间隔（$\text{MTBF}_{\text{system}} = \text{MTTF}/N$）将从 $50{,}000 / 1{,}024 \approx \mathbf{48.8\text{ 小时}}$ 减半至 $50{,}000 / 2{,}048 \approx \mathbf{24.4\text{ 小时}}$。</p>
+<p>在 Young–Daly 最优检查点周期下，检查点写入与故障返工的总开销占墙钟时间的比例约为：</p>
+<p>\[\text{Overhead} \approx \sqrt{\frac{2\,T_{\text{write}}}{\text{MTBF}_{\text{system}}}}\]</p>
+<p>由于作业平均中断间隔与 $N$ 成反比，该开销比例随 $\sqrt{N}$ 增长；因此集群翻倍会使检查点与返工开销放大约 $\sqrt{2} \approx \mathbf{1.41\times}$。该模型包含权重与优化器状态的可恢复检查点总大小为 <strong>2.45 TB</strong>，在假设的检查点写入带宽（100 GB/s）下写盘耗时约 <strong>24.5 秒</strong>。代入上式可得：在 1,024 卡参考集群上，检查点与返工开销约占墙钟时间的 <strong>1.7%</strong>；扩容至 2,048 卡后，该开销上升至约 <strong>2.4%</strong>。</p>
+<p>需要注意，这组数字仍是乐观下界。它们仅计入了 GPU 硬件故障，而在真实集群中，交换机、网卡（NIC）与软件栈都会贡献额外中断——在纳入 PCIe 交换机与网卡故障的 10,000 卡全系统分析中，同一公式算出的开销约为 <strong>5.9%</strong>。若检查点写入与数据加载发生存储争用，或模型检查点体积发生变化，上述数字也必须重新修正。</p>
+<p>即便如此，这组估算依然给出了清晰的<strong>决策判据</strong>。在本算例中，实测单步时间覆盖的是无中断执行时段（不含检查点与返工开销），因此这部分被运行期有效产出率计为损耗的开销作为独立因子进入总耗时估算（如果实测单步时间已经横跨整次运行并包含了恢复停顿，则绝不可重复计入该因子）。由于每小时墙钟时间中只有 $1 - \text{overhead}$ 的比例转化为被保留的有效训练进度，完成固定工作量的总墙钟运行时间正比于 $T_{\text{step}}(N)/(1 - \text{overhead})$。集群翻倍将开销从 1.7% 推高至 2.4%，使得扩容后每小时的有效产出比例略有下降。因此，要让扩容后的集群在更短的墙钟时间内完成同等训练工作，其无中断单步加速比必须超过参考集群与扩容集群有效产出比例之比：</p>
+<p>\[S_{\text{break-even}} = \frac{1 - \text{overhead}_{\text{ref}}}{1 - \text{overhead}_{\text{exp}}} = \frac{1 - 0.017}{1 - 0.024} \approx 1.007 \approx 1.01\times\]</p>
+<p>由此可见，仅凭约 1.01× 的盈亏平衡加速比，恢复开销本身并不会否决本次扩容。</p>
+<p>然而，除非出现超线性单步加速，否则本次扩容<strong>不可能节省总加速器机时</strong>。总加速器机时等于 GPU 数量乘以墙钟运行时间。即便无中断单步时间实现理想的 $2\times$ 减半，更高的检查点与返工开销仍会使扩容集群的墙钟运行时间略大于原时长的一半；于是 GPU 数量翻倍会让总加速器机时乘以同一个有效产出比，净增约 <strong>0.7%</strong>。因暴露通信而损失的每一个百分点的扩展效率，都会进一步推高这笔算力账单。实测单步加速比与恢复开销共同决定了“提前完工”究竟要多花多少加速器机时。若要比较同等工作量的能耗，必须在同一核算边界内实测两次运行，或将各自在边界内的平均功率乘以其墙钟时长。</p>
+<p>扩容后的集群既可用于更快跑完既定任务，也可用于投入更多有效训练计算量。若团队将有效训练计算量翻倍，拟合缩放曲线可用来估算损失函数可能进一步下降多少：依据 Kaplan 等人拟合的计算量幂律（$L \propto C^{-0.050}$），计算量翻倍会将损失乘以 $2^{-0.050} \approx 0.966$，即相对损失降低约 <strong>3.4%</strong>。当然，前沿训练已超出原始拟合的覆盖范围，因此该数值仅揭示权衡的形态而非本次运行的精确收益。在幂律模型下，计算量每翻一倍带来的相对损失降幅相同，意味着每次翻倍买到的<strong>绝对损失降幅越来越小</strong>；而完成这些工作实际需要的加速器机时，仍取决于最终达成的单步速率与恢复时间。</p>
+<p>接着，<strong>发布决策</strong>对扩容训练产出的模型施加独立检验。<strong>端到端评估契约（End-to-End Evaluation Contract）</strong>在模型暴露给用户之前锁定这一检验标准：它是一份版本化的发布记录，将候选模型与生产等效实测数据、明确的验收问责主体、经过演练的恢复方案，以及令既有证据失效的明确条件绑定在一起。其服务门禁要求模型在生产等效负载下满足 P99 延迟目标，且仍留有用于回滚与降级兜底的容量余量；针对原型 A，其治理门禁则要求提供锁定数据、代码与权重的溯源记录、界定对外输出信息泄露风险的证据，以及明确边界内的训练能耗账本。只要任一门禁不通过，修订任务就会被退回到拥有该故障归属权的机群技术栈层级——可能涉及调整并行切分、部署放置、容量分配或发布计划——候选模型唯有在修订后全部通过门禁方可放行。</p>
+<p>这些修订背后的约束往往彼此冲突：通信优化可能扩大故障暴露面，可持续性要求可能限制硬件选型与机房选址，而治理控制可能消耗在线延迟或算力容量。<strong>开销转移</strong>规律要求工程师在采纳任何局部加速方案之前，先度量那些被转移至别处的代价。</p>
+<p>原型 A 只展示了跨层权衡的一条路径；将全书三大灯塔原型（Lighthouse Archetypes）并置考察，便会发现没有任何一个 C³ 角落永远占据主导地位。<strong>原型 B（大规模 DLRM 推荐模型）</strong>的巨型嵌入表（Embedding Tables）被分片存储在大量节点之上；<strong>原型 C（联邦 MobileNet）</strong>则是在数百万部将数据留在本地的智能手机上协同训练的小型视觉模型。在导论中，每个工作负载都先以一个代表性的主导约束项来刻画，而沿着机群技术栈逐层向上追踪，可以清晰看到每一个层级带（以及展开该层级的全书各篇）为最初的刻画增添了哪些新的约束（见下表）。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">机群技术栈层级带</th>
+<th style="text-align:left">原型 A（GPT-4/Llama-3 前沿大模型）</th>
+<th style="text-align:left">原型 B（大规模 DLRM 推荐系统）</th>
+<th style="text-align:left">原型 C（联邦 MobileNet 端侧视觉）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>代表性 C³ 约束项</strong></td>
+<td style="text-align:left">机群级<strong>通信（Communication）</strong></td>
+<td style="text-align:left">路由与放置中的<strong>协调（Coordination）</strong></td>
+<td style="text-align:left">设备包络内的本地<strong>计算（Compute）</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>基础设施带（第一篇）</strong></td>
+<td style="text-align:left">训练状态与检查点远超单卡显存，迫使状态切分；高频张量并行集合通信依赖最高速的纵向互联域</td>
+<td style="text-align:left">数 TB 级嵌入表超出任意单设备内存，在线特征查询需要高并发随机访问存储</td>
+<td style="text-align:left">手机级功耗、内存与热设计包络封顶了本地训练可尝试的计算规模</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>分布带（第二篇）</strong></td>
+<td style="text-align:left">3D 并行与 AllReduce 必须塞进单步时间预算；Young–Daly 检查点周期追踪以小时计的中断间隔</td>
+<td style="text-align:left">嵌入表分片把特征查找转化为 AllToAll 通信，最热的接收节点决定整体完成时间</td>
+<td style="text-align:left">联邦平均（FedAvg）取代 AllReduce；通过超额采样与轮次截止期限来约束间歇离线客户端的等待时间</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>服务带（第三篇）</strong></td>
+<td style="text-align:left">小批量解码受限于显存带宽，因此批处理策略、KV Cache 管理与全生命周期服务成本主导部署</td>
+<td style="text-align:left">特征并行分片与请求路由必须在每秒数百万次查询（QPS）下将尾延迟锁死在预算内</td>
+<td style="text-align:left">端侧自适应仅在保障前台交互截止期限的准入窗口内运行；灰度发布跨越长达数周的多版本并存期</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>治理带（第四篇）</strong></td>
+<td style="text-align:left">数据溯源、输出信息泄露与单次训练能耗共同构成发布门禁</td>
+<td style="text-align:left">推荐结果反过来塑造未来训练数据，要求在整个服务生命周期内持续提供公平性、分布漂移证据及可问责响应</td>
+<td style="text-align:left">安全聚合（Secure Aggregation）限制对单个客户端梯度的可见性；差分隐私在既定核算假设下界定发布信息量；参与偏差决定了哪些人群的数据贡献于模型</td>
+</tr>
+</tbody>
+</table></div>
+<p>表中每一列追踪单个工作负载穿越四个层级带所遭遇的全部约束，每一行则横向对比同一层级带如何约束不同类型的工作负载。这些约束并不必同时生效；代表性 C³ 项刻画的是特定运行区间，而非将某一原型永久绑定到某一个 C³ 项。例如，联邦 MobileNet 在本地训练阶段可能受限于端侧计算，但在客户端频繁掉线的全局聚合轮次中却可能受限于通信或协调。同样的六大原则适用于全部三类工作负载；工程师必须在相关边界上对实际工作负载进行实测，然后才能决定压缩哪一项。正因为主导约束必须靠<strong>实测发现</strong>而非主观臆断，全书的方法论最终沉淀为一套与六大原则互补的<strong>六步诊断流程</strong>：</p>
+<ol>
+<li><strong>从可观测症状出发</strong>：锁定用户可见或运维可见的具体故障表现。</li>
+<li><strong>绑定可证伪的度量指标</strong>：用可量化指标使症状成为可检验的工程命题。</li>
+<li><strong>定位主导归属</strong>：若受执行代价约束，运用 C³ 框架判别究竟是计算、通信还是协调限制了进度；若为发布准则未通过，则明确所需证据与有权拍板的责任主体。</li>
+<li><strong>定位负责干预的技术栈行</strong>：在机群技术栈中找出拥有该约束干预权的对应层级。</li>
+<li><strong>显式声明被转移的代价</strong>：阐明拟议修复方案会将新代价转移到哪些其他层或指标。</li>
+<li><strong>留存决策证据</strong>：保存用于支撑本次决策的审计、安全、隐私或责任证据。</li>
+</ol>
+<p>在扩容后的 2,048 卡集群上，一次进度落后于排期的训练作业恰好完整演练了这六个步骤。<strong>症状</strong>是该作业在当前墙钟时刻保留的有效训练 Token 数少于计划值。理论上，即便每个有效步都按计划速率运行，仅靠频繁恢复也足以造成进度落后；但在此案例中，作为程序有效产出率核心指标的单步<strong>模型浮点算力利用率（MFU）</strong>在扩容后也出现了下降。单步剖析显示加速器在梯度同步栅栏处陷入空闲，但仅看“栅栏等待”本身，尚无法区分究竟是集合通信传输太慢，还是部分 Rank 因本地计算、数据加载或调度延迟而抵达过晚。因此必须借助时间对齐的逐 Rank 追踪轨迹，将<strong>抵达偏斜（Arrival Skew）</strong>与<strong>暴露集合通信传输时间</strong>分离开来。当追踪数据显示抵达偏斜很小、而暴露传输时间显著拉长时，便将主导约束锁定为 <strong>C³ 中的通信项</strong>，并将干预归属权定位在机群技术栈的<strong>分布式执行行</strong>（负责调度集合通信及其计算重叠）。若团队拟采用梯度压缩作为修复手段，该方法在缩减通信字节数的同时，会把代价转移到<strong>收敛速度与模型精度风险</strong>上——因此最后一步必须留存完整收敛曲线与评测记录，以证明压缩训练仍能达成目标质量。</p>
+<p>一次公平性告警则需要截然不同的诊断路径。如果因带标签的真实结果样本过少而无法判定发布准则是否失效，增派标注审核人员即可清理积压；但如果证据表明现有策略无法同时满足两项相互冲突的公平准则，则必须由对发布负有问责义务的负责人做出准则取舍。类似地，一次安全事件的根因可能落在产物溯源链、访问权限或回滚证据缺失上，而非网络边界防火墙失守。这套工程纪律的精髓，在于沿着约束一路追查，直到拥有该约束的技术栈行及其伴随的跨层权衡彻底浮出水面；一旦修复改变了上线产物，第六步留存的证据便直接归档进同一份端到端评估契约的发布记录之中。</p>
+<h2 id="已掌握的核心能力">已掌握的核心能力</h2>
+<p>将上述六步诊断流程完整跑通一遍，实际上检验了工程师在机群技术栈每一个层级带上的核心能力。批准集群扩容需要证据证明计算时间的缩减足以抵消通信与恢复代价，而批准模型上线则需要独立的服务与治理裁决。真正掌握分布式机器学习系统工程，意味着能够识别这些跨层依赖、选择足以检验它们的正确度量，并在既定假设边界内为最终决策辩护。技术栈的四个层级带各贡献了这份辩护中可核查的一环：</p>
+<ul>
+<li><strong>基础设施带</strong>的核心追问是“哪项物理极限正在约束工作负载”。掌握本带能力的工程师能够将加速器显存与算力匹配至模型需求，按目标速率规划存储与网络带宽，并将供电与液冷/风冷散热视为一阶容量约束而非机房后勤细节。在扩容算例中，这项能力决定了沿用原有网络织物、检查点存储层与机房供电是否根本具备承载 2,048 张 GPU 的物理条件。</li>
+<li><strong>分布带</strong>的核心追问是“如何让超越任何单机规模的工作负载表现为一台协同运转的整体系统”。工程师能够剖析通信模式、甄选并行化策略，并依据组件 MTTF、机群规模与故障相关性模型估算中断频率。给定集合通信的代价模型（例如前文回顾的 Ring AllReduce），工程师还能预判其中哪一项会随 $N$ 扩张：在环状拓扑中，延迟项 $2(N-1)\alpha$ 随节点数线性增长，而带宽项则随着单节点通信量趋近于两倍消息体积而趋于平稳。在扩容算例中，正是分布带算出了恢复开销与盈亏平衡加速比，并指明了暴露通信时间是决定扩容价格的关键实测指标。</li>
+<li><strong>服务带</strong>的核心追问是“训练好的模型如何在真实线上流量下持续交付价值”。工程师能够为<strong>服务税（Serving Tax）</strong>做预算规划，选择合适的批处理与副本放置策略，并在生产环境中持续监控系统性能与输入分布，防止一个离线表现优异的模型沦为低效或陈旧过时的在线服务。在扩容算例中，服务带提供了上线模型必须通过且需保留恢复余量的 P99 延迟门禁。</li>
+<li><strong>治理带</strong>的核心追问是“谁在承担系统决策带来的代价与风险”。工程师能够将安全、隐私、公平性、鲁棒性与可持续性义务转化为具体工程控制与可验证证据：访问控制边界、差分隐私预算、子群体评估、对抗样本/分布外（OOD）/概念漂移测试、应急响应规程与全生命周期资源核算。在扩容算例中，治理带提供了发布决策不可或缺的安全、子群体公平与碳账本证据。</li>
+</ul>
+<p>这些能力将模型研发与部署后果紧密贯通，同时也构成了面向未来的<strong>迁移能力检验</strong>：每当新型工作负载或底层硬件基座出现时，工程师必须先界定其核算边界、核心约束与证据要求，然后再决定是否接受某项效率宣称。</p>
+<h2 id="下一个瓶颈将迁往何处">下一个瓶颈将迁往何处</h2>
+<p>当推理模型为一个用户提示消耗数秒钟的<strong>测试时计算（Test-Time Compute）</strong>，或者当光互联在交换机层级全面取代铜缆时，这套迁移能力检验便立刻派上用场。系统的主导约束将再次发生迁移，但管辖这些新兴工作负载与物理基座的，依然是同样的六大原则。测试时计算已经把部分缩放曲线从训练集群搬移到了在线推理路径上，在那里它体现为单请求维度的计算预算与“逻辑墙（Logic Wall）”；而在机群最底层，新型互联与先进封装基座正在重塑机群定律每一项所继承的物理速率。每一次技术演进都只是<strong>重新安置了代价</strong>，绝不会让系统豁免于机群定律的约束。</p>
+<p>来自调度、放置与计算-通信重叠的软件收益，终究依附于底层物理织物，因此软件与基座选型必须协同评估。一旦软件层消除了可避免的协调开销，剩下的前沿战场便是承载 Token、激活值与电能在机群中流动的物理基座。对原型 A 而言，施压于物理基座的并非笼统意义上的“大规模”，而是特定的集合通信模式：张量并行在切分张量上高频发起集合通信，而在混合专家（MoE）架构变体中，路由层会在每个专家层发起一次 AllToAll 分发。横跨数千张加速器时，链路能耗随这些集合通信流量不断累积，从而使低能耗互联成为极具潜力的织物能效杠杆。</p>
+<p>各类候选物理基座分别瞄准这份物理账本中的不同因子——单比特传输能耗、互连路径长度、带宽密度，或存储与计算之间的物理距离。<strong>光 I/O（Optical I/O）</strong>与<strong>共封装光学（Co-Packaged Optics, CPO）</strong>致力于降低跨织物搬运每一比特数据所需的能耗；<strong>3D 集成封装</strong>延伸了 HBM 垂直堆叠与先进封装路线，以缩短互连路径并提升带宽密度；<strong>神经形态事件驱动基座（Neuromorphic / 非冯·诺依曼架构）</strong>则围绕脉冲等稀疏事件组织计算，并将状态紧贴在使用它们的计算单元旁存放。自动化架构搜索与面向系统的 AI（AI-for-Systems）为探索候选设计空间提供了新工具，但每一项方案依然需要针对具体工作负载，在有效工作量、数据搬运、功耗与实现成本之间做出严格对比。</p>
+<p>然而，单比特能耗的降低，只能按照链路功耗占机群总功耗的比重传导至机群级收益——这本质上是<strong>阿姆达尔定律（Amdahl's Law）在能耗维度的受影响份额算术</strong>。在通信流量不变的前提下，将每比特链路能耗减半，最多只能省下“链路在机群总功耗中所占份额的一半”，而绝非省下机群总功耗的一半。因此，孤立的链路低能耗测试数据本身不足以证明机群整体更优；即便某一新基座在能耗账本上胜出，它在真正改善机群之前仍须通过容错能力与负责任治理的考验。</p>
+<p>无论底层基座如何演进，系统工程的纪律始终如一：选定“有效工作”的度量单位，核算其完整资源代价，并清晰界定现有证据所支持的比较边界。在更狭窄的边界内评判一项局部优化，只会掩盖那些必将在机群其他层级重新浮现的代价。</p>
+<h2 id="常见谬误与工程陷阱">常见谬误与工程陷阱</h2>
+<p>分布式机器学习系统设计中反复出现的失败，几乎都始于孤立地优化单个组件、单个层级或单个基准指标，却令完整机群变得更慢、更不可靠、更昂贵或更难治理。</p>
+<div class="callout"><p><strong>谬误：更快的模型会自动造就更好的系统。</strong></p>
+<p>原始模型执行速度固然重要，但它只是机群定律中的一个分项。在一个工作量均分、由同步栅栏主导的典型单步中，只要有一台工作节点以同侪 80% 的速度运行，整个集群的吞吐量就会相对于全速均匀节点下降 20%。如果所谓“更快的模型”表现为除该慢节点之外的其余所有节点上运行了更快的算子核函数，单步耗时依然会被慢节点死死锁住——给原本就在栅栏处空等的计算节点提速，并不能缩短起主导作用的关键路径计算。任何在缩减核函数耗时的同时加剧检查点压力、网络争用、在线延迟方差或治理风险的设计，都可能令整体系统恶化。真正的系统之问在于：这项改动是否在真实约束——数据搬运、同步、故障恢复、功耗、尾延迟与问责——之下提升了<strong>有效吞吐率（ML Goodput）</strong>。</p>
+</div>
+<div class="callout"><p><strong>陷阱：优化某一层级，却把由此制造的新约束隐藏在另一层级中。</strong></p>
+<p>当一项局部改进把代价转移到无人监控的层级时，它就变得极具危险性。增大批大小或许能抬高加速器利用率，却会恶化在线尾延迟；激进的梯度压缩能减少通信量，却会抬升精度损失风险；碳感知调度可以降低碳排放，却往往要求在服务预算中留出更大松弛余量。优秀的系统工程尊重<strong>开销转移规律</strong>：让被转移的新约束保持显性可见，使系统能够有意识地权衡取舍，而不是稀里糊涂地继承一处隐蔽瓶颈。</p>
+</div>
+<div class="callout"><p><strong>谬误：机群规模的经验教训仅绑定于当今的软硬件技术栈。</strong></p>
+<p>具体的芯片型号、训练框架与推理引擎终将迭代更替，但底层的持久化系统关系不会改变：数据必须以所需速率送达计算单元；工作节点必须在同步阻塞作业之前完成通信；大组件规模下故障必然成为常态；在线服务必须守住尾延迟预算；治理约束必须被工程化地编织进运行路径之中。具体技术名称只是时代例证，而速率匹配、故障规律与问责关系才是历久弥新的核心教训。</p>
+</div>
+<div class="callout"><p><strong>陷阱：将治理与可持续性视为外部审查，而非内生系统约束。</strong></p>
+<p>推迟安全、公平性、隐私与碳核算会埋下沉重的<strong>架构债务（Architectural Debt）</strong>。事后补建审计轨迹、人口统计分组监控、访问控制、数据删除工作流或碳感知调度，往往意味着重构历史证据甚至推倒重做已上线组件。在系统设计阶段就识别这些义务，才能让团队提前为必要路径做好预算并在发布前完成验证；当然，具体落地代价仍取决于所选控制机制与部署场景。</p>
+</div>
+<h2 id="本章总结">本章总结</h2>
+<p>在机群尺度上，改进单个模型或单一加速器并不能证明完整服务得到了改善。系统工程的对象，是在物理与组织双重约束下协同搬运数据、调度计算、抵御故障、服务用户并履行治理义务的<strong>耦合整体</strong>。在其拟合区间内，缩放定律决定了机群扩容的需求，机群定律决定了扩容的价格，而六大原则指明了这份价格究竟在机群的哪一层支付。贯穿全书的工程方法正源于三者的统一：定位主导约束，量化其代价，并在所有受影响的运行路径上评估拟议改动，确保被转移的代价始终可见，而非在另一层悄无声息地以未度量成本的形式卷土重来。</p>
+<div class="callout"><p><strong>核心要点：机群即设计单元</strong></p>
+<ul>
+<li><strong>机群即工程对象</strong>：六大原则归结为一种核心习惯——跨越基础设施、通信、协调、服务与治理全程追踪主导约束。要构建、度量与优化的单元是整个机群，而非孤立的模型或组件。</li>
+<li><strong>增长必须挣回自身代价</strong>：在拟合区间内，计算量每翻一倍买到的绝对损失降幅越来越小，而故障中断暴露度与检查点开销随规模增长，暴露通信也可能同步攀升。扩容是必须由实测数据与发布证据支撑的审慎决策，绝非默认选项。</li>
+<li><strong>规模改写概率模型</strong>：在服务器延迟独立假设下，触达 100 台服务器的扇出请求有 63.4% 的概率至少遇到一台超时于自身 P99 的后端；而依赖全部 $N$ 个独立组件的同步作业，其中断间隔按 $1/N$ 衰减。机群行为绝不是单节点行为的简单重复。</li>
+<li><strong>编排收益必须经由全系统度量验证</strong>：调度、放置与通信重叠只有在经受住故障恢复代价、在线延迟截止期限与资源预算的考验后，才算真正提升了有效吞吐率。在将局部提速认定为机群级收益之前，必须度量完整的运行路径。</li>
+<li><strong>治理义务必须编织进运行路径</strong>：安全、隐私、公平性、鲁棒性、碳排放与可审计性是生产硬约束，而非外挂审查。工程纪律要求在规模令权衡变得不可逆之前，就将它们设计进数据流水线、调度器、服务路径与运维规程之中。</li>
+</ul>
+</div>
+<p>本卷开篇曾借由一次每隔数小时便被迫中断的训练任务，勾勒出规模跃迁时刻的震撼图景。Meta 拥有 16,384 张 GPU 的 Llama 3 集群在 54 天内记录了 419 次非预期中断，却依然将超过 <strong>90%</strong> 的墙钟时间保留为有效训练进度。如今读来，这组数字已成为清晰的工程语言：平均每 3.1 小时一次的非预期中断，正是作业同时依赖全部加速器的<strong>可靠性鸿沟</strong>，它量化了该运行的恢复暴露度；而超过 90% 的有效训练占比，正是该运行的<strong>运行期有效产出率（Runtime Goodput）</strong>，衡量了容错恢复体系在墙钟时间中成功守住的进度份额。技术报告将这一高保留率归功于更快的启动恢复、检查点机制以及让停滞集合通信变得可检视的通信追踪诊断工具——因此这一占比汇总了整套工程体系的合力，而非仅仅度量机群定律中的某一个单项。每个工作节点依然像全书开篇那场同步训练步一样，不断重复着计算、交换与等待；而<strong>计算、通信与协调（C³）</strong>，正是这三项活动的可度量化身。</p>
+<p>至此，面对一项拟议中的更大规模训练计划，我们不再盲从其“必然需要”，而是拥有了审慎评判的工具。在扩容算例的独立同分布恒定失效率与不变检查点写盘耗时模型下，将机群翻倍会使预期中断间隔减半，并将最优检查点与返工开销推高约 $1.41\times$；它只能通过为同等工作量支付更多总加速器机时，来换取日历时间的缩短。该计划究竟值不值得推进，取决于拟合缩放曲线为本次翻倍预测的递减质量收益、交付这一收益所需的实测时间与能源账单，以及模型获准发布所必须拿齐的治理证据。真正的工程成就，在于做出<strong>有据可依的决策</strong>——这其中同样包括在扩容无法满足上述条件时，果断决定保留现有集群规模。无论是将训练算力扩展至数千张加速器，还是在严苛的延迟契约下向数百万用户提供在线推理服务，这套纪律都一以贯之：工程师沿着整个机群追踪主导约束，如实核算每一份被转移的代价，并只在证据充分支撑之时采纳设计。</p>
+<p><em>——哈佛大学 Vijay Janapa Reddi 教授</em></p>
+</article>
+      <section class="endnotes-section" id="footnotes"><h2>本节注释</h2><ol><li id="fn-1"><strong>Ring AllReduce</strong>：一种带宽最优的集合通信算法。对于总消息大小 $M$，在 $N$ 个工作节点上每个节点发送 $2(N-1)M/N$ 字节并接收等量数据。在 $\alpha$-$\beta$ 通信模型下（其中 $\beta$ 为全双工单向带宽），耗时近似为 $T_{\text{ring}} \approx 2(N-1)\alpha + \frac{2(N-1)}{N}\frac{M}{\beta}$。随着 $N$ 增大，每节点通信系数趋近于消息体积的 $2\times$，对于大消息而言达到了带宽最优。 <a class="fn-back" href="#fnref-1">↩ 返回正文</a></li><li id="fn-2"><strong>尾延迟放大计算</strong>：该概率等于 $1$ 减去所有服务器均在其分位数内响应的概率。在独立同分布假设下为 $1 - 0.99^{100} \approx 63.4\%$。真实机群中共享拥塞会使服务器延迟呈现相关性，实际概率可能高于或低于该理论值，因此独立性假设必须用实测链路追踪数据进行校验。 <a class="fn-back" href="#fnref-2">↩ 返回正文</a></li><li id="fn-3"><strong>生命周期评估（Lifecycle Assessment）</strong>：在系统完整使用寿命周期内评估环境影响，包含芯片与服务器制造阶段产生的隐含碳。在清洁能源电网地区，或当硬件利用率偏低时，隐含碳往往占到总环境影响的相当大比重。 <a class="fn-back" href="#fnref-3">↩ 返回正文</a></li></ol></section>
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol2-16-responsible-ai/"><span class="pager-dir">← 上一章 (V2·C16)</span><span class="pager-title">规模化负责任 AI 治理</span></a>
+        <div></div>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章主旨">本章主旨</a></li><li class="toc-h2"><a href="#提炼分布式机器学习系统">提炼分布式机器学习系统</a></li><li class="toc-h2"><a href="#分布式机器学习系统的六大原则">分布式机器学习系统的六大原则</a></li><li class="toc-h2"><a href="#完整的生产系统">完整的生产系统</a></li><li class="toc-h2"><a href="#已掌握的核心能力">已掌握的核心能力</a></li><li class="toc-h2"><a href="#下一个瓶颈将迁往何处">下一个瓶颈将迁往何处</a></li><li class="toc-h2"><a href="#常见谬误与工程陷阱">常见谬误与工程陷阱</a></li><li class="toc-h2"><a href="#本章总结">本章总结</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>

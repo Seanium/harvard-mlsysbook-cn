@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol II · 第 7 章：容错、可靠性工程与万卡集群 Goodput 最优化 · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="集群 MTBF 衰减、Young–Daly 最优 Checkpoint 周期、弹性重配置与静默数据损坏" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="../guide/vol2-07-fault-tolerance/" class="">交互精学版</a>
+        <a href="./" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link active" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V2·C7 · 完整译文版</div>
+        <h1 class="chapter-title">Vol II · 第 7 章：容错、可靠性工程与万卡集群 Goodput 最优化</h1>
+        <p class="chapter-subtitle">集群 MTBF 衰减、Young–Daly 最优 Checkpoint 周期、弹性重配置与静默数据损坏</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../guide/vol2-07-fault-tolerance/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/cover_fault_tolerance_blueprint_labeled.webp" alt="容错系统架构蓝图：涵盖故障检测、状态保存、弹性恢复与服务冗余" loading="lazy" /><figcaption>容错系统架构蓝图：涵盖故障检测、状态保存、弹性恢复与服务冗余</figcaption></figure>
+<h2 id="本章导言与学习目标">本章导言与学习目标</h2>
+<p><em>为什么规模扩张会将硬件故障从罕见异常转化为系统必须持续吸收的常态运行条件？</em></p>
+<p>单个加速器往往可以稳定运行数年而不发生硬件故障。然而，当一千张加速器协同工作时，同样的单卡失效率会演变为每两天一次故障；扩展到一万张加速器时，故障频率进一步压缩至每数小时一次；此外，共享供电与网络故障还可能同时中断大量工作节点（Worker）。机群进入常态化故障状态，并不意味着单个器件的可靠性下降。单机程序在组件失效时通常只需中止并重启，但分布式训练作业还必须在存活节点之间重新达成共识，明确哪些已完成的训练进度仍然有效。如果恢复后的状态悄然改变了计算语义，再快的重启也没有价值。保存更丰富的状态可以减少面临丢失风险的计算进度，却会在集群健康运行时持续消耗存储带宽与内存；拉长检查点（Checkpoint）保存间隔能够降低这部分开销，却会放大单次故障抹除的进度损失。</p>
+<p>推理服务（Serving）面临截然不同的后果：用户可能在恢复完成之前就放弃请求，而替换故障工作节点后，原请求所需的上下文状态可能已不复存在。即使响应在截止时间前返回，若恢复过程丢弃了生成正确结果所必需的信息，该响应依然不可接受。因此，系统工程师必须在保障训练有效性与服务可用性的前提下，严格界定丢失工作量与恢复延迟的上限。容错的目标是在反复发生的故障中维持持续且有效的执行，并使恢复的代价与边界显性化。从 $\text{C}^3$（计算 Compute、通信 Communication、协调 Coordination）框架来看，容错本质上是通过投入计算与通信资源来承担协调开销，从而避免局部组件失效演变为整个工作负载的彻底失败。</p>
+<div class="callout"><p><strong>本章学习目标</strong></p>
+<ul>
+<li>根据单个组件的失效率计算整个机群的平均故障间隔时间（MTBF），并估算大规模训练集群的中断频率。</li>
+<li>按可检测性、爆炸半径（Blast Radius）与恢复路径，对硬件故障、软件故障、静默数据损坏（SDC）以及“慢但存活”的灰故障进行分类。</li>
+<li>选择能够在写入开销、可接受的进度损失与恢复延迟之间取得平衡的检查点间隔。</li>
+<li>为跨加速器机群的多太字节（multi-TB）模型状态设计分布式检查点与弹性恢复方案。</li>
+<li>在延迟预算与部分故障约束下，设计推理服务的冗余、故障转移与状态恢复策略。</li>
+<li>当模型、特征、区域或容量发生故障时，选择合适的优雅降级（Graceful Degradation）策略以维持有效服务。</li>
+<li>对照单次故障恢复时间预算，评估检测超时阈值、重启策略与故障注入验证证据。</li>
+</ul>
+</div>
+<hr>
+<h2 id="规模化环境下的故障分析">规模化环境下的故障分析</h2>
+<p>试想一个拥有 10,000 张 GPU 的训练集群，正处于新一代基础模型为期三个月预训练任务的中途。并行训练方案与其底层的集合通信层均运转正常，数千台设备通过 AllReduce、AllGather 与 AllToAll 交换梯度，宛如一台巨型单机。然而，规模的算术法则很快显现威力：每隔几小时就有一张 GPU 发生故障。如果系统无法平滑吸收这种寻常的物理事件，同步训练就会全面停滞，每天价值约 50 万美元的算力随之空转。<strong>容错（Fault Tolerance）</strong>是这样一种系统属性：当部分组件发生故障、性能退化或彻底失联时，分布式执行仍能继续推进有效工作。在机群技术栈中，容错位于分布式层级的“可靠性与控制（Reliability &amp; Control）”平面，负责守护并行计算与通信层所创造的训练进度。</p>
+<p>这种脆弱性正是高效同步的直接副产品。前文讨论的每一项集合通信原语都假设进程组内的所有 Rank 均按时到达，且每个下游消费者都在等待所有参与者的贡献。因此，即使机群中其他无关作业仍在正常运行，单个停滞的设备也足以阻断整个同步训练组的进度。容错 ML 系统通过故障检测、可恢复状态检查点、作业重启或弹性扩缩容来保全进度，将硬件更替视为常规执行路径而非异常分支。这一可靠性包络覆盖机群的两大核心负载：训练需要能够保护数周累积进度的恢复机制，而服务需要依靠冗余、故障转移与优雅降级来守住延迟契约，且两者均从共享的机群备用容量池中获取替换资源。</p>
+<p>并非所有故障都会主动暴露自己。组件可能彻底停机，也可能在持续响应存活检查的同时性能大幅下降，甚至在正常运行的表象下输出错误数值。静默类故障将极低的可检测性与极大的爆炸半径结合在一起，因为系统会在不再可信的状态上继续推进计算。因此，本章关注的恢复目标是<strong>可信执行（Trustworthy Execution）</strong>：在基础设施或软件发生故障后，保全有效的训练进度并恢复服务能力。即便每个组件都正确执行，恢复后的模型在输入分布发生偏移时仍可能输出较差的预测——评估分布偏移与对抗输入下的行为鲁棒性属于另一套契约（详见鲁棒 AI 章节）。明确这一边界后，我们可以利用模型质量信号辅助诊断系统故障，而不会将每一次质量回退都误判为硬件损坏。</p>
+<p>由于在万卡规模下无法彻底消除故障，容错系统必须验证操作完成而非假定其成功，将故障处理纳入常规代码路径并持续演练恢复流程，同时显式应对<strong>部分故障（Partial Failures）</strong>——即部分组件失效而其余组件继续运行的场景（朴素的错误处理逻辑往往无法预料此类情形）。尽管这些技术源自数十年的分布式系统研究，但 ML 工作负载改写了背后的经济学：训练检查点体量庞大，但可根据模型与优化器状态精确估算其规模；此外，部分优化算法对有界数值扰动具备一定容忍度，无需严格的逐比特重放（Bitwise Replay）。当然，这种容忍度必须针对具体训练方法加以验证——随机性绝不意味着任意损坏或不一致的恢复是安全的。恢复设计只有在满足既定收敛性与质量要求的前提下，才能利用近似执行特性。要将故障纳入常态化运维，首要前提是量化故障到达的频率，下文将用严谨的数学给出从“罕见异常”到“常规事件”的定量相变。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/fault_tolerance_mtbf_ladder.svg" alt="随着 GPU 数量从单卡扩展到万卡，机群平均故障间隔时间（MTBF）从 50,000 小时骤降至 5 小时" loading="lazy" /><figcaption>随着 GPU 数量从单卡扩展到万卡，机群平均故障间隔时间（MTBF）从 50,000 小时骤降至 5 小时</figcaption></figure>
+<hr>
+<h2 id="必然故障的数学规律">必然故障的数学规律</h2>
+<p>单张数据中心 GPU 可以连续无故障运行数年，但跨越一万张同型号 GPU 的同步训练作业却每隔几小时就会中断。系统可靠性工程解释了为何当数千个组件必须同时保持健康时，单设备的长寿命会迅速崩塌。每个组件具有失效率 $\lambda$（以单位时间内的故障次数衡量，工程中常以 FIT 表示，即每十亿设备小时的故障次数；例如 MTTF 为 50,000 小时的 GPU 对应 $\text{FIT} = 20{,}000$，$\lambda_{\text{hour}} = 2.0 \times 10^{-5}$ 次/小时）。当 $\lambda$ 为常数且故障事件服从泊松过程（Poisson Process）时，单个组件在时间 $t$ 内无故障存活的概率服从指数分布：</p>
+<p>\[R_{\text{single}}(t) = e^{-\lambda t}\]</p>
+<p>该组件的期望无故障工作时间为 $1/\lambda$。在本书的术语约定中，<strong>平均无故障时间（MTTF，Mean Time to Failure）</strong>指单个组件从投入使用到首次故障的期望时间；<strong>平均故障间隔时间（MTBF，Mean Time Between Failures）</strong>指可修复系统相邻两次故障之间的期望运行时间（不含恢复停机时间）。在恒定失效率的指数模型下，二者在数值上等价；本书统一用 MTTF 表示单组件常量，用 MTBF 表示组合后的系统级故障间隔。数据中心级 GPU（如 A100 与 H100 级别）的规划 MTTF 通常在数万小时量级，实际现场表现取决于运行环境、散热条件、制造离散性与负载压力。本章以 50,000 小时作为数据中心 GPU 的规划基准常量（实际运营中应替换为机群实测数据）。</p>
+<p>当多个相互独立的组件串联运行，且任意单个组件故障都会导致系统失效时，系统整体可靠性等于各组件可靠性的乘积：</p>
+<p>\[R_{\text{system}}(t) = \prod_{i=1}^{N} R_{\text{single}, i}(t) = \prod_{i=1}^{N} e^{-\lambda_i t}\]</p>
+<p>对于 $N$ 个完全相同、各自失效率均为 $\lambda$ 的组件，上式简化为：</p>
+<p>\[R_{\text{system}}(t) = e^{-N\lambda t}\]</p>
+<p>此时系统聚合失效率变为 $N\lambda$，系统 MTBF 与组件数量成反比缩放。正是这种反比定律，解释了为何在隔离环境下表现优异的单卡可靠性会在集群规模下迅速瓦解：</p>
+<p>\[\text{MTBF}_{\text{system}} = \frac{1}{N\lambda} = \frac{\text{MTTF}_{\text{component}}}{N}\]</p>
+<p>这一规律直接导致了故障节奏与作业时长之间的巨大鸿沟。在 10,000 张 GPU 上，仅考虑 GPU 本身的失效率就给出 5 小时的期望故障间隔；因此，持续数周的训练任务会累积数十次预期故障，持续数月的任务则会累积数百次。当然，这些数值是规划均值而非精确的事故时刻表——较短的作业即使期望故障数大于 1，也有可能侥幸无故障完成。然而一旦系统 MTBF 低于作业时长，容错就必须纳入长周期机群作业的执行预算。回顾 2012 年至 2024 年间里程碑式训练任务的加速器规模增长了约四个数量级，按同一单卡规划失效率计算，规模超过万卡的前沿训练作业的系统 MTBF 均已跌破 10 小时。容错由此不再是一项附加功能，而是主动制约调度的硬性约束。</p>
+<h3 id="组件可靠性的组合规律">组件可靠性的组合规律</h3>
+<p>仅考虑 GPU 的公式提供了规模直觉，而真实的训练系统必须将 GPU、高带宽内存（HBM）、互联链路、电源、存储路径与冗余机制统一纳入同一个故障预算。各组件失效率通常以 FIT 表示（50,000 小时 MTTF 的 GPU 贡献 20,000 FIT）。组合规则取决于系统的冗余结构与独立性假设。对于<strong>串联系统（Series System）</strong>（例如要求全部 8 张 GPU 同时正常的单台训练节点），任一组件失效即导致整体失效。在独立恒定失效率假设下，各组件可靠性相乘，因此失效率直接相加（即使组件异构亦然）：</p>
+<p>\[\text{MTBF}_{\text{system}} = \frac{1}{\sum_i \lambda_i}\]</p>
+<p>根据这一失效率可加律，系统失效率随组件数量线性增长，而系统 MTBF 按反比下降。关键路径上的每一个非冗余组件都会将其 FIT 贡献直接叠加到分母中。</p>
+<p>同样的乘积规律也支配着<strong>瞬时可用性（Instantaneous Availability）</strong>——这一指标不同于存活函数 $R_{\text{single}}(t)$。可用性 $A$ 指在随机时刻观测组件处于正常在线状态的概率（计入维修恢复），而 $R_{\text{single}}(t)$ 指截至时刻 $t$ 从未发生故障的概率。如果每张 GPU 独立在线的概率均为 $A_{\text{GPU}}$，那么全部 $N$ 张 GPU 同时在线的概率为 $(A_{\text{GPU}})^N$。这就是所谓的“可靠性鸿沟”：极高的单设备可用性在要求全员在线的大规模作业中依然会跌至极低水平。在 10,000 卡集群中，即便单张 GPU 的可用性高达 99.99%（全年停机仅 52.6 分钟），全部万卡在同一瞬间同时正常的概率也仅有约 37%（$0.9999^{10000} \approx 0.3679$）。这种复合衰减意味着在机群规模下，软件层必须自动处理故障。</p>
+<div class="callout"><p><strong>视角：规模重塑故障（Scale Transforms Failure）</strong></p>
+<p>10,000 张 GPU 组成的集群会将 50,000 小时的单卡 MTTF 压缩为 5 小时的系统 MTBF。对于可修复系统，稳态可用性为：</p>
+<p>\[A = \frac{\text{MTBF}}{\text{MTBF} + \text{MTTR}}\]</p>
+<p>其中 <strong>平均恢复时间（MTTR，Mean Time to Recovery）</strong> 是单次故障后的恢复耗时。将 MTTR 从 30 分钟缩短至 5 分钟，可将系统稳态可用性从 90.91% 提升至 98.36%。需注意，这一稳态可用性将整个作业视为一个“故障后可恢复继续运行”的单一可修复系统，与前文计算“某一随机瞬间全部万卡同时在线”的瞬时概率衡量的是不同物理量。该两状态稳态模型假设维修能力不受限且故障导致完全停机；相关性故障、维修资源争用与降级运行则需要直接实测。核心结论是：大规模系统必须重点工程化<strong>恢复能力</strong>，而不能仅仅寄希望于提升器件本身的可靠性。</p>
+</div>
+<p>缩短恢复时间是应对上述算术规律的第一条途径，<strong>冗余（Redundancy）</strong>则是另一条途径。对于提供冗余的<strong>并联系统（Parallel System）</strong>，只要至少有一个组件存活即可满足服务需求。在独立故障且观测期内不维修的假设下，系统直到所有 $N_{\text{red}}$ 个冗余组件全部失效才会彻底宕机：</p>
+<p>\[R_{\text{system}}(t) = 1 - \prod_{i=1}^{N_{\text{red}}} \left(1 - R_{\text{single}, i}(t)\right)\]</p>
+<p>串联组合是分布式训练的核心难题（因为同步步进需要所有参与者同时就绪），而并联组合则是推理服务机群的核心杠杆（可互换的副本守护在线延迟契约）。需要强调的是，这两种组合规则的输入都取决于“组件”边界的定义及其内部已包含的保护机制。</p>
+<div class="callout"><p><strong>灯塔案例 · 原型 A（GPT-4/Llama-3）：内存软错误规模</strong></p>
+<p>在组合可靠性预算时，必须严格区分“原始硬件位翻转”与“作业级中断”。内存软错误率通常按每兆比特（Mb）存储容量而非按设备标定，因此暴露风险随显存总容量增长。作为一个示意性的原始位错误预算，假设每兆比特失效率为 250 FIT，部署在由 1,024 张 80 GB 显存 GPU 构成的原型 A 参考集群上（总容量 $1{,}024 \times 80 \times 8{,}000 \approx 6.55 \times 10^8\text{ Mb}$），其原始内存错误间隔大约仅为 <strong>20 秒</strong>。这一数字并非实测作业中断间隔——纠错码（ECC）能够在绝大多数受覆盖错误影响计算前自动纠正，而检测到的不可纠正错误（UCE）与漏网的静默损坏则需要不同的恢复路径。在如此高的原始出错率下，未受保护的显存每小时就会多次污染训练状态，因此 ECC 是大规模训练的先决条件而非可选项。机群可靠性预算必须基于实际保护方案下的“残余作业中断率”和“静默损坏率”来建模，单凭原始位错误率无法判断显存、逻辑单元还是互联链路占据主导地位。</p>
+</div>
+<p>上述 HBM 软错误预算论证了 ECC 的必要性，但它并非决定检查点周期的中断率；下文的计算示例采用的是已包含 ECC 保护效果的器件 MTTF 参数，并将 GPU、PCIe、供电与网络视为互斥分类（因此不能将已包含这些子系统的整机实测失效率再重复叠加）。</p>
+<h3 id="集群-mtbf-计算实例">集群 MTBF 计算实例</h3>
+<p>考虑一个面向大语言模型研发的训练集群（规模约为 1,024 卡原型 A 参考集群的十倍），其硬件规格如下：</p>
+<ul>
+<li>10,000 张 NVIDIA H100 GPU，单卡 MTTF 为 50,000 小时；</li>
+<li>每张 GPU 通过 PCIe 连接至主机（PCIe 链路 MTTF 为 200,000 小时）；</li>
+<li>每台节点配备 8 张 GPU，由 6 个电源模块（单个 MTTF 为 100,000 小时）以 $4+2$ 冗余方式供电，允许任意 2 个电源失效而不影响满载性能；</li>
+<li>节点级共享网络路径（网卡与线缆）：MTTF 为 150,000 小时。</li>
+</ul>
+<p>每张 GPU 所在的故障域包含 GPU 本身、其专属 PCIe 连接，以及节点共享供电与网络基础设施按比例分摊的份额。将节点级共享子系统的失效率除以单节点内的 8 张 GPU，相当于按卡均摊共享故障源；这样在最后一步乘以全部 10,000 张 GPU 时，每台节点的共享硬件只会被计入一次而非八次。在供电项中，只有单点失效会导致节点停机的电源数 $n_{\text{psu}}$ 才计入一阶串联失效率；由于该节点采用 $4+2$ 冗余供电，单个电源故障不会令节点停机，因此一阶计算中 $n_{\text{psu}} = 0$（该一阶近似忽略了在修复前多个电源接连失效耗尽冗余的残余高阶风险，而机箱上游供电回路断电则归入下文讨论的相关性故障）。四个子系统的单卡分摊失效率分别为：</p>
+<p>\[\lambda_{\text{GPU}} = \frac{1}{50{,}000} = 2.0 \times 10^{-5} \text{ 次/小时}\]</p>
+<p>\[\lambda_{\text{PCIe}} = \frac{1}{200{,}000} = 0.5 \times 10^{-5} \text{ 次/小时}\]</p>
+<p>\[\lambda_{\text{power/GPU}} = \frac{n_{\text{psu}}}{8} \times \frac{1}{100{,}000} = \frac{0}{8} \times \frac{1}{100{,}000} = 0 \text{ 次/小时}\]</p>
+<p>\[\lambda_{\text{network/GPU}} = \frac{1}{8} \times \frac{1}{150{,}000} = 0.083 \times 10^{-5} \text{ 次/小时}\]</p>
+<p>由于这些子系统处于串联关系，单卡等效总失效率为各分项之和：</p>
+<p>\[\lambda_{\text{total/GPU}} = (2.0 + 0.5 + 0.083) \times 10^{-5} = 2.583 \times 10^{-5} \text{ 次/小时}\]</p>
+<p>乘以集群 GPU 总数即得全系统失效率，取倒数得到集群 MTBF：</p>
+<p>\[\lambda_{\text{system}} = 10{,}000 \times 2.583 \times 10^{-5} = 0.2583 \text{ 次/小时}\]</p>
+<p>\[\text{MTBF}_{\text{system}} = \frac{1}{0.2583} = 3.87 \text{ 小时}\]</p>
+<p>在该模型下，集群平均每 3.9 小时就会发生一次故障，折合每天预期故障 6.2 次，持续一周的训练作业预期遭遇 43 次故障。如果替换为每张 GPU 配备独立专用网卡（每节点 8 张网卡、无额外 PCIe 独立项）的轨优化（Rail-Optimized）DGX H100 架构，计算得到的集群 MTBF 会略短，约为 3.75 小时。尽管实际故障发生时刻具有随机性，但如此高的预期损失频率决定了容错恢复必须成为常规执行规划的一部分。</p>
+<p>与上述单一规模的全系统级联计算相对照，下表列出了仅计入 GPU 失效率的基线缩放规律。一旦叠加 PCIe、主机、供电、存储与网络故障域，系统级 MTBF 会进一步缩短。因此本章针对同一 10,000 卡集群会出现三个 MTBF 数值，每次计算都会明确指明所采用的基准：下表的纯 GPU 基线（5 小时）、上述四子系统全系统级联值（3.9 小时 / 3.87 小时），以及生产集群实测的两到三小时节奏。默认采用全系统 MTBF；当某项计算为了跨集群规模横向对比而采用纯 GPU 基线时，其给出的故障次数仅为乐观下界。本章后文将沿用两个核心运行场景：1,024 卡原型 A 参考集群用于测算单节点状态体积、恢复路径、弹性恢复与掉队者示例，而 10,000 卡集群用于确定故障节奏与检查点周期。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">集群规模（GPU 数）</th>
+<th style="text-align:center">单卡 GPU MTTF</th>
+<th style="text-align:center">纯 GPU 集群 MTBF</th>
+<th style="text-align:center">每日预期故障次数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">8</td>
+<td style="text-align:center">50,000 小时</td>
+<td style="text-align:center">6,250 小时（260 天）</td>
+<td style="text-align:center">0.004</td>
+</tr>
+<tr>
+<td style="text-align:left">64</td>
+<td style="text-align:center">50,000 小时</td>
+<td style="text-align:center">781 小时（33 天）</td>
+<td style="text-align:center">0.03</td>
+</tr>
+<tr>
+<td style="text-align:left">512</td>
+<td style="text-align:center">50,000 小时</td>
+<td style="text-align:center">98 小时（4 天）</td>
+<td style="text-align:center">0.25</td>
+</tr>
+<tr>
+<td style="text-align:left">1,000</td>
+<td style="text-align:center">50,000 小时</td>
+<td style="text-align:center">50 小时（2 天）</td>
+<td style="text-align:center">0.48</td>
+</tr>
+<tr>
+<td style="text-align:left">4,000</td>
+<td style="text-align:center">50,000 小时</td>
+<td style="text-align:center">12 小时</td>
+<td style="text-align:center">1.9</td>
+</tr>
+<tr>
+<td style="text-align:left">10,000</td>
+<td style="text-align:center">50,000 小时</td>
+<td style="text-align:center">5 小时</td>
+<td style="text-align:center">4.8</td>
+</tr>
+<tr>
+<td style="text-align:left">25,000</td>
+<td style="text-align:center">50,000 小时</td>
+<td style="text-align:center">2 小时</td>
+<td style="text-align:center">12</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：集群 MTBF 缩放规律（纯 GPU 基线）。随着集群规模扩大，集群 MTBF 与卡数成反比骤降，将故障从偶发事件推向持续运行常态；计入主机、供电、存储与网络故障域后，实际系统 MTBF 会更低。</em></p>
+<p>生产集群的实测数据印证了 $1/N_{\text{GPU}}$ 的衰减趋势，同时也揭示了纯 GPU 曲线的乐观性。在对数-对数坐标下，Meta 研究超级集群（RSC）实测的作业 MTTF 及其拟合外推曲线在跨越三个数量级的作业规模上大致沿着 $50{,}000\text{ 小时}/N_{\text{GPU}}$ 的斜率下降，但整体位于纯 GPU 理论线下方——因为真实作业的中断来源远不止 GPU 芯片本身。Kokolis 等人对 RSC 的研究外推指出，16,384 卡作业的预期 MTTF 约为 <strong>1.8 小时</strong>。这一外推结果与 Llama 3 405B 预训练的实测报告紧密吻合：在 16,384 张 H100 GPU 上持续 54 天的观测窗口内，共记录了 419 次非预期中断，实测平均故障间隔约为 <strong>3.1 小时</strong>。两项工业界证据共同将 16,384 卡规模的训练中断节奏锁定在 <strong>2 至 3 小时</strong>区间内（由 1.8 小时外推值与 3.1 小时实测值界定），使理想化的 $1/N_{\text{GPU}}$ 公式转化为决定检查点频率、恢复架构与基础设施投入的刚性工程约束。</p>
+<hr>
+<h2 id="故障分类学">故障分类学</h2>
+<p>数秒内自愈的网络分区与永久损坏的 GPU 都会中断当前训练步，但重试前者能够成功，重试后者只会在报废硅片上白白浪费机群时间；而在静默状态下产出错误梯度的内存位翻转，其防御手段又与彻底失联的节点宕机截然不同。MTBF 计算回答了中断“<strong>多久来一次</strong>”（决定检查点周期与备机池大小），而选择正确的恢复动作必须区分“<strong>发生了什么类型的故障</strong>”。在标准可靠性工程术语中，<strong>缺陷（Fault）</strong>是底层的物理瑕疵或扰动，<strong>错误（Error）</strong>是缺陷在系统内部引发的损坏状态，<strong>故障（Failure）</strong>则是训练或服务系统对外呈现的可见异常行为。</p>
+<p>没有任何单一标签能完整刻画故障差异。可靠性决策依赖三个相互正交的分类维度：</p>
+<ol>
+<li><strong>持久性（Persistence）</strong>：瞬态（Transient）、间歇性（Intermittent）或永久性（Permanent）。</li>
+<li><strong>表现形式（Manifestation）</strong>：停机故障（Fail-Stop）、性能退化（Degraded）或数值损坏（Value-Corrupting）。</li>
+<li><strong>故障范围（Scope）</strong>：单设备、单节点、机架/供电域或整个作业。</li>
+</ol>
+<p>在表现形式维度上，有两种无法被常规存活探针察觉的隐蔽形态必须单列命名。<strong>灰故障（Gray Failure）</strong>指组件依然存活并能正常回复心跳检查，但运行极其缓慢或抖动剧烈，拖慢所有等待它的同步对等节点；<strong>静默数据损坏（SDC，Silent Data Corruption）</strong>则更进一步，组件在不抛出任何异常或错误码的情况下持续产出错误数值。</p>
+<p>由于三个维度彼此独立，任意一次事故都会同时落在三个坐标轴上：例如瞬态扰动既可能表现为可检测的进程崩溃，也可能表现为静默损坏；永久性交换机损坏既可能局限在单个机架内，也可能将整个作业切割分区。每个维度对应一类截然不同的运维决策：持久性决定是直接重试还是隔离更换硬件；表现形式区分崩溃节点、掉队者（Straggler）与拜占庭数值损坏；故障范围则决定了共享风险何时会击穿朴素的冗余设计。</p>
+<p>生产日志清楚地揭示了大型训练任务实际遭遇的故障构成。在 Meta 为期 54 天的 Llama 3 405B 预训练（16,384 张 H100 GPU）中，共记录 419 次非预期中断，其根因分布如下：</p>
+<ul>
+<li><strong>GPU 相关组件</strong>共导致 268 次中断（约占 64%），其中故障 GPU 本身占 148 次，HBM 显存故障占 72 次；</li>
+<li><strong>软件故障</strong>导致 56 次（含 54 次软件 Bug 与 2 次依赖失败）；</li>
+<li><strong>网络交换机与线缆</strong>导致 35 次；</li>
+<li><strong>非计划主机维护</strong>导致 32 次；</li>
+<li><strong>其余主机硬件</strong>（网卡、电源等）导致 21 次；</li>
+<li><strong>未查明根因的 NCCL 看门狗超时</strong>导致 7 次；</li>
+<li><strong>静默数据损坏（SDC）</strong>归因仅 6 次——且这仅涵盖被成功捕获到的案例。</li>
+</ul>
+<p>由此可见，容错工程的绝大部分精力必须投入到高频、可检测的加速器硬件故障自动化恢复中，而稀少但破坏力极强的静默故障则需要一套截然不同的核验防御体系。</p>
+<h3 id="瞬态故障">瞬态故障</h3>
+<p>上述生产故障中，大量网络超时、内存翻转与过热降频均属于<strong>瞬态故障（Transient Failures）</strong>——无需物理维修即可自行消失。然而，尽管底层扰动已结束，它留下的损坏状态仍可能残留，迫使恢复系统在采信该状态前执行重试或校验。在大规模训练系统中，瞬态扰动涵盖网络丢包（由传输层重传恢复）、宇宙射线引发的单粒子翻转（SEU，Single-Event Upset）导致的内存位翻转，以及不直接破坏比特但破坏时序的异常——例如温度尖峰触发的<strong>热降频（Thermal Throttling）</strong>会降低算力吞吐而不中断进程，瞬时资源争用引发的<strong>软件超时</strong>则会使集合通信超出允许窗口。</p>
+<p>当瞬态故障未发出任何显式错误信号时，在 ML 训练中极难排查。若 ECC 硬件保护与计算本身未能屏蔽梯度计算期间的内存位翻转（例如同一字内的多比特翻转超出了单错纠正双错检测 SECDED 的能力范围），错误数值就会在训练继续推进的过程中污染后续所有参数更新。大规模生产处理器与 DRAM 现场研究均证实，此类漏网的内存与计算软错误足够频繁，必须进行机群级监控。在 ML 训练中，未被察觉的瞬态损坏最终表现为梯度异常、损失曲线畸变或不得不回滚的污染检查点，而非明确的进程崩溃。</p>
+<p>因此，系统对瞬态故障的响应取决于故障是否主动暴露。抛出显式异常的故障可通过有界重试逻辑处理，而静默损坏则必须依赖端到端校验：校验和（Checksum）可捕获存储或传输中的字节篡改；跨 Rank 摘要（Cross-Rank Digest）通过比对各节点本应一致的规约结果短哈希来暴露分歧；统计检验或重放检验则验证计算本身是否合理。由于某个工作节点在算出错误局部梯度后再对其计算校验和同样能通过传输校验，唯有独立重算、数学不变量或模型级证据才能揭穿此类计算错误。</p>
+<h3 id="停机故障">停机故障</h3>
+<p>在同步分布式训练中，单个参与者陷入沉默就足以卡死整个通信组的下一步参数更新。传统 AllReduce 必须等待全部 Rank 提交输入才能完成，因此万卡作业中哪怕只有一张 GPU 死机，其余 9,999 张加速器也只能停在同步栅栏前空等，直到恢复流程启动。划分更小的通信组虽能限制直接依赖范围，但流水线并行或数据并行的级联依赖仍会迅速将停滞扩散至整个作业。此类<strong>停机故障（Fail-Stop Failures）</strong>指组件彻底停止运转并不再响应请求，涵盖 GPU 硬件死机、宿主机节点宕机（终止该节点全部训练进程）、网络分区（切断健康节点与集群的通信）以及存储故障（阻塞检查点分片读写）。</p>
+<p>与持续返回似是而非错误值的组件相比，彻底停机的组件症状清晰得多。但停机节点只能通过“沉默”被察觉，因此检测必须依赖超时机制，在彻底崩溃与单纯缓慢/暂时隔离的节点（例如正在刷写大型检查点导致集合通信等待的 GPU）之间做出区分。一旦超时判定参与者失联，恢复系统便将其替换或重启，并从最近的有效检查点恢复执行。</p>
+<h3 id="拜占庭故障">拜占庭故障</h3>
+<p>与停止参与的停机故障相对，数值损坏型组件在持续运行的同时返回错误结果：GPU 在无报错状态下算出错误梯度、网络链路传输了恰好逃过循环冗余校验（CRC）覆检模式的损坏数据包，或工作节点在相同输入与状态下产出不一致结果。<strong>拜占庭故障（Byzantine Failures）</strong>允许组件呈现任意异常行为，包括向不同对等节点发送相互矛盾的消息。在 ML 系统中，这一更广义的故障模型既可能源于硬件静默数据损坏，也可能源于恶意对抗投毒。数值不稳定与确定性违背在破坏执行契约时同样需要校验，但正常的浮点舍入误差或刻意引入的随机性本身并不是节点故障的证据。容错关注的核心是：某一参与者被系统采纳的贡献在不触发崩溃的情况下污染了共享模型状态。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/failure-types.svg" alt="停机故障与拜占庭故障对比：左侧停机故障（W2）停止发送心跳，超时机制可将其标记为可疑；右侧拜占庭故障（W6）按时发送心跳通过所有存活检测，却持续发送被破坏的梯度污染全局状态" loading="lazy" /><figcaption>停机故障与拜占庭故障对比：左侧停机故障（W2）停止发送心跳，超时机制可将其标记为可疑；右侧拜占庭故障（W6）按时发送心跳通过所有存活检测，却持续发送被破坏的梯度污染全局状态</figcaption></figure>
+<p>在 ML 机群中，数值损坏最常见的来源并非恶意攻击者，而是静默改变数值的硬件缺陷。无论源头如何，拜占庭贡献都违背了存活检查根本无法触及的语义契约：常规数据并行工作节点处理不同数据批次，因此局部梯度本不相同，但契约要求每份贡献忠实反映其分配到的计算。单个拜占庭节点就能污染全局平均梯度，导致训练发散或收敛到劣质解。</p>
+<p>抵御拜占庭故障的手段包括冗余计算（在相同输入、状态与随机数流下重复计算并在给定数值容差内比对）、统计离群值检测与不变量检验。此外，抗拜占庭分布式训练算法——如 <strong>Krum</strong>（仅保留与其最近邻梯度距离之和最小的单个工作节点梯度，需要 $2f+2 < n$ 以容忍 $f$ 个拜占庭节点，但需计算两两梯度距离，开销随节点数呈平方增长）与<strong>逐坐标截尾均值（Coordinate-Wise Trimmed Mean）</strong>（在每个坐标维度上剔除最大与最小的若干异常值后再求平均）——能够在有界拜占庭节点比例下保持聚合鲁棒性，但其额外的计算与通信开销直接削弱了数据并行的吞吐收益。因此，可靠性工程必须守护计算语义的正确性，而不能止步于进程存活。</p>
+<h3 id="相关性故障">相关性故障</h3>
+<p>前文可靠性数学模型的核心前提是“组件故障相互独立”，但现实集群中共享的物理与运维依赖往往会同时击倒大量组件，彻底打破独立性假设。在单节点内，上游供电回路断电导致机箱冗余电源全部耗尽时，节点内所有 GPU 同时离线；在集群层面，架顶交换机（ToR Switch）故障会隔离整个机架的所有节点，制冷系统故障可令一整排机柜触发过热保护关机；在软件与运维层面，新版 CUDA 驱动的软件 Bug 会令所有执行到该路径的节点集体崩溃，集群重配置时的运维误操作甚至可能导致整片机群失联。</p>
+<p>相关性故障违背了指数可靠性的乘积独立假设：仅累加单卡失效率的模型既低估了事故频次，也掩盖了灾难性的爆炸半径；因此必须将<strong>事故发生频率</strong>与<strong>受影响设备数量</strong>分开建模。更严重的是，相关性故障会直接瓦解冗余方案——如果模型的三个服务副本都部署在同一供电域内，该供电域断电时三副本形同虚设。</p>
+<p>抵御相关性故障必须按<strong>故障域（Failure Domain）</strong>界定每个故障的影响边界，并确保冗余副本跨越相互独立的故障域。下表总结了 ML 基础设施中的六类典型故障域：前五行遵循物理硬件边界，而第六行“软件版本域”横跨所有物理位置（凡运行同一版本的节点共享相同的软件 Bug），因此其缓解手段并非硬件冗余，而是<strong>分阶段灰度发布（Staged Rollout）</strong>——先在少量金丝雀（Canary）切片上验证健康度，再逐步扩大范围。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">故障域</th>
+<th style="text-align:center">影响范围</th>
+<th style="text-align:center">典型恢复时间</th>
+<th style="text-align:center">缓解策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>单张 GPU</strong></td>
+<td style="text-align:center">1 张 GPU</td>
+<td style="text-align:center">秒级（使用热备）</td>
+<td style="text-align:center">热备节点、弹性训练</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单台节点（供电/操作系统）</strong></td>
+<td style="text-align:center">8 张 GPU</td>
+<td style="text-align:center">分钟级</td>
+<td style="text-align:center">检查点恢复、节点替换</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>机架（架顶 ToR 交换机）</strong></td>
+<td style="text-align:center">32–64 张 GPU</td>
+<td style="text-align:center">分钟至小时级</td>
+<td style="text-align:center">跨机架冗余部署</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>供电域（PDU/电力母线）</strong></td>
+<td style="text-align:center">100–500 张 GPU</td>
+<td style="text-align:center">小时级</td>
+<td style="text-align:center">多路独立供电馈线</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>数据中心区域（Region）</strong></td>
+<td style="text-align:center">区域内全部 GPU</td>
+<td style="text-align:center">小时至天级</td>
+<td style="text-align:center">跨地域多活分布</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>软件版本</strong></td>
+<td style="text-align:center">运行该版本的全部 GPU</td>
+<td style="text-align:center">分钟级（版本回滚）</td>
+<td style="text-align:center">分阶段灰度发布</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：ML 基础设施中的故障域划分。明确故障域边界使冗余组件得以跨越独立域部署，避免相关性故障一举击穿所有副本。</em></p>
+<p>与软件版本域不同，物理故障域呈嵌套包含关系，故障范围逐级从 8 卡节点扩展到机架，再扩展到跨机架供电与网络包络。因此，副本放置必须精准匹配所要容忍的故障层级：相邻两个机架若配有独立 ToR 交换机但共享同一配电单元（PDU），跨机架部署只能抵御交换机故障，却无法抵御 PDU 断电。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/failure-domains.svg" alt="故障域嵌套层级示意图：单 GPU、8 卡节点、机架（ToR 交换机，32–64 卡）到多机架供电域（PDU）逐层嵌套；红色高亮机架展示单台 ToR 交换机故障导致整架 GPU 失联而相邻机架完好，凸显跨独立故障域部署冗余的必要性" loading="lazy" /><figcaption>故障域嵌套层级示意图：单 GPU、8 卡节点、机架（ToR 交换机，32–64 卡）到多机架供电域（PDU）逐层嵌套；红色高亮机架展示单台 ToR 交换机故障导致整架 GPU 失联而相邻机架完好，凸显跨独立故障域部署冗余的必要性</figcaption></figure>
+<div class="callout"><p><strong>实战案例（2024）：用备用立方体动态重构的超级计算机（Google TPU v4）</strong></p>
+<ul>
+<li><strong>背景</strong>：Google 的 TPU v4 机器学习超级计算机由 4,096 颗 TPU 芯片通过定制 3D 环面（Torus）片间互联（ICI）织物连接而成。</li>
+<li><strong>机制</strong>：在 4,096 芯片规模下，机器或链路故障可能移走作业通信拓扑中必需的节点或路径。</li>
+<li><strong>影响</strong>：丢失必需参与节点会中断整个切片的同步训练；丢失链路则触发路由问题——剩余网络织物是否仍能提供所需通信路径。</li>
+<li><strong>解决方案</strong>：Google 利用<strong>光路交换机（OCS，Optical Circuit Switch）</strong>，在机器故障时从健康的备用 TPU 立方体（每块立方体为 $4 \times 4 \times 4$ 网格的 64 芯片模块）动态重组出完整替代切片；针对受支持的 OCS 故障模式，则启用容错路由绕开损坏链路。</li>
+<li><strong>系统教训</strong>：容错本质上是<strong>拓扑管理问题</strong>。在紧耦合加速器机群中，恢复必须保全通信拓扑图，而不仅仅是替换单个器件；否则局部硬件故障就会演变为集群级训练中断。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>自检清单：故障域映射</strong></p>
+<ul>
+<li><strong>爆炸半径</strong>：在标准数据中心配置中，一台架顶交换机（ToR）故障通常会影响多少台 8 卡节点？（通常 4–8 台节点，即 32–64 张 GPU）</li>
+<li><strong>供电域相关性</strong>：为何将全部 3 个推理服务副本放在同一供电域内无法抵御该供电域断电？</li>
+<li><strong>分阶段发布</strong>：分阶段灰度发布针对的是哪一类硬件冗余无法覆盖的故障域？</li>
+<li><strong>嵌套包含</strong>：当包含某机架的整个供电域发生故障时，该机架内部的机架级故障域隔离是否还起作用？</li>
+</ul>
+</div>
+<hr>
+<h2 id="机群规模下的硬件故障">机群规模下的硬件故障</h2>
+<p>宇宙射线翻转了 GPU 高带宽显存中的一个比特，或者焊点在反复热循环中产生微裂纹——这些物理事件本身无法被恢复系统直接观测。系统观测到的永远是表象：进程未崩溃却突然飙升的梯度范数、从集合通信中悄然失联的 Rank，或是在持续满载升温后才频频出错的节点。针对硬件故障，<strong>持久性</strong>决定机群应采取重试、隔离还是更换动作，而<strong>表现形式</strong>决定机群能否察觉异常。</p>
+<p>ML 工作负载显著抬高了单次硬件故障的代价。每一个训练步都要在持久化延续至后续步骤的模型状态上执行数万亿次算术运算，因此一个错误数值会存活到远超其产生时刻的未来步数中。破坏程度高度取决于受损数值的比特位及其后续用途：在 IEEE 754 浮点格式（如 binary32 包含 1 位符号位、8 位指数位、23 位尾数位）下，符号位翻转会直接反转权重正负，而高位指数比特翻转可将微小梯度瞬间放大多个数量级（例如 FP16 最高指数位翻转即可将数值缩放 $2^{16}$ 倍，足以令注意力机制的 Softmax 彻底饱和）。故障注入研究表明，神经网络的脆弱性随模型结构、网络层与比特位置剧烈变化，少数落在敏感比特上的翻转就会造成不成比例的精度崩塌，且合法格式的损坏数值进入权重后并不会触发进程崩溃。</p>
+<p>机群规模将这些罕见的硅片物理事件变成了日常工况。先进制程更小的晶体管几何尺寸与更低的工作电压降低了翻转存储电荷所需的临界能量。Google 与 Meta 的大规模机群现场研究均发现，在每数千台机器中始终存在一小批（几台量级）在无报错状态下算出错误结果的“静默故障处理器”。加速器训练机群研究同样得出结论：罕见硬件故障在大规模集群中的出现频率已高到必须将软件级检测与恢复纳入训练系统原生设计。ML 系统架构师必须将底层硬件视为<strong>不可靠基底（Unreliable Substrate）</strong>，把端到端完整性核验、高价值路径重放计算与周期性一致性检查视为系统级刚需，而非高性能计算（HPC）领域的特殊技巧。</p>
+<h3 id="故障持久性与机群响应">故障持久性与机群响应</h3>
+<p>故障分类学中的三种持久性类别分别映射到三种截然不同的机群处置动作：瞬态故障只需纠错或重试，间歇性故障需要排水隔离并在复现负载下筛查，永久性故障则必须更换硬件并回滚至故障前的检查点。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/failure-spectrum.svg" alt="ML 硬件故障持久性光谱：瞬态故障无需硬件维修（重试/回滚），间歇性故障在特定热/压/负载下复发（隔离与压力筛查），永久性故障每次重试必现（更换硬件并回滚）" loading="lazy" /><figcaption>ML 硬件故障持久性光谱：瞬态故障无需硬件维修（重试/回滚），间歇性故障在特定热/压/负载下复发（隔离与压力筛查），永久性故障每次重试必现（更换硬件并回滚）</figcaption></figure>
+<ul>
+<li><strong>瞬态故障（Transient）</strong>：源于单粒子翻转、电源瞬态压降（Voltage Droop）、时序违例或组合逻辑软错误，事件结束后硬件本身并无永久损伤。训练期间若错误未被拦截而进入权重或梯度，将污染收敛过程及后续检查点；无状态推理中的激活值错误通常仅限单个请求，但一旦写入 KV Cache 等跨步留存状态，就会波及后续所有生成内容。</li>
+<li><strong>永久性故障（Permanent）</strong>：以<strong>可复现性</strong>自证身份——同一加速器、显存地址或互联链路在重试后反复于相同位置或相同计算阶段出错。制造缺陷以及<strong>电迁移（Electromigration）</strong>（高电流密度与高温下电子动量转移导致金属互连原子缓慢迁移，服从 Black 可靠性方程）和氧化层击穿等磨损机制均呈现此类特征，其经典抽象模型是固定电平故障（Stuck-At Fault，信号恒定锁死在 0 或 1）。永久性数据通路故障会持续输出错误梯度直至设备下线，且在同一坏卡上重算只会复现相同错误而非暴露问题，因此必须彻底隔离更换并回滚至首次错误写入之前的检查点。</li>
+<li><strong>间歇性故障（Intermittent）</strong>：运维歧义最大，因为故障留下异常证据后旋即消失。故障节点往往能顺利通过重启自检重新入池，直到下一个大型作业将其推回特定的温度、电压或通信压力区间才再度爆发。焊点微裂纹、封装老化、触点污染与过窄的电压余量都会引发此类负载相关缺陷。零星爆发的错误会跨迭代静默累积并破坏收敛。因此，间歇性故障节点在通过“与故障触发条件一致的满载压力测试”前，必须始终维持隔离状态，绝不可轻易放回长周期作业池。</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">持久性类别</th>
+<th style="text-align:left">机群表象特征</th>
+<th style="text-align:left">检测证据</th>
+<th style="text-align:left">机群处置响应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>瞬态（Transient）</strong></td>
+<td style="text-align:left">偶发单次错误数值或消息丢失；重试即成功</td>
+<td style="text-align:left">可纠正错误计数、校验和不匹配、偶发梯度尖峰</td>
+<td style="text-align:left">纠错或重试；若持久化状态已被污染则执行回滚</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>间歇性（Intermittent）</strong></td>
+<td style="text-align:left">在特定负载、温度或电压区间下反复报错</td>
+<td style="text-align:left">关联错误日志与单一节点上重复出现的异常</td>
+<td style="text-align:left">排水并隔离；仅在目标压力测试完全通过后重新准入</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>永久性（Permanent）</strong></td>
+<td style="text-align:left">同一设备、地址或链路上稳定复现失败</td>
+<td style="text-align:left">自检失败或同设备重放结果不匹配</td>
+<td style="text-align:left">更换硬件组件；从故障发生前的有效检查点恢复</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：硬件故障持久性与机群响应策略。持久性决定暴露证据与机群动作；表现形式则是另一正交维度，三类持久性均可表现为停机崩溃或静默数据损坏。</em></p>
+<h3 id="硬件生命周期与失效率曲线">硬件生命周期与失效率曲线</h3>
+<p>刚拆箱上架的加速器机柜在服役第一周的故障概率远高于第六个月，而经历数千次热循环的多年老旧机柜随着封装与焊点疲劳又会重新变得脆弱。<strong>失效率函数（Hazard Function）</strong> $h(t)$ 描述了已存活至年龄 $t$ 的组件在当前时刻的瞬时失效率，将硬件全生命周期划分为经典的<strong>浴盆曲线（Bathtub Curve）</strong>三个阶段：</p>
+<ol>
+<li><strong>早期失效期（Infant Mortality）</strong>：受制造缺陷、装配不良与边缘体质器件影响，失效率居高不下，电子器件通常持续数天至数周。因此上线前必须执行<strong>老化筛选（Burn-in Testing）</strong>，通过受控的温度、电压与负载压力在投产前提前激发并淘汰早期次品。</li>
+<li><strong>有效寿命期（Useful Life）</strong>：度过早期失效期后，失效率降至低位并保持相对恒定，此时随机故障占主导。这一阶段跨越硬件服役周期的大部分时间，也是前文恒定失效率指数公式 $R_{\text{single}}(t) = e^{-\lambda t}$ 最精准适用的区间。</li>
+<li><strong>磨损老化期（Wear-out）</strong>：随着服役年限增长，电迁移、焊点热疲劳与导热界面材料退化等累积效应导致失效率重新攀升。高温与频繁热循环会显著提前磨损期的到来。</li>
+</ol>
+<p>对 ML 系统的现实启示是：机群整体失效率高度依赖设备的机龄分布（混合机龄机群叠加了处于不同阶段的批次）。工程上，浴盆曲线直接转化为<strong>准入控制与预防性维护策略</strong>：在将新上架或刚维修好的节点分配给长达数周的预训练作业前，运维系统会先运行矩阵乘、显存与集合通信压力测试，或将其优先路由至短周期试验作业——在几小时压测中捕获一颗早期失效芯片只需付出极低空转成本，而让它几周后在万卡预训练中途失效则会引发昂贵的全局回滚。服役期间则持续监控温度趋势、ECC 计数与性能退化以安排计划性更换。</p>
+<h3 id="机群级检测与缓解">机群级检测与缓解</h3>
+<p>即便经过老化筛选并淘汰老旧设备，处于有效寿命期的健康器件在机群规模下仍会不断发生随机故障。大型数据中心 DRAM 现场研究表明，内存错误频发到必须将 ECC、后台内存巡检清洗（Background Scrubbing，定期重读内存并在单比特错累积成不可纠正多比特错前修正）以及错误率监控作为机群标配。</p>
+<p>硬件与软件协同构成了覆盖范围与代价各异的多层检测体系：</p>
+<ul>
+<li><strong>硬件存储与传输保护层</strong>：汉明码（Hamming Code，以 $\mathcal{O}(\log n)$ 校验位实现单错纠正、双错检测 SECDED）等内存 ECC 保护存储比特，链路级 CRC 校验传输数据帧。但必须认清边界：这些保护仅保证所覆盖存储与传输段内的字节未被篡改，<strong>绝无法验证算术逻辑单元（ALU）本身是否算错了数值</strong>。</li>
+<li><strong>离线与周期性诊断层</strong>：部署前执行内建自检（BIST）与老化压测；服役期定期将节点轮换下线执行涵盖特定指令混合、数据模式与工况点的已知答案压力测试（Known-Answer Stress Tests），捕获仅在特定算子下出错的边缘芯片。</li>
+<li><strong>软件遥测与验证层</strong>：以极低代价利用训练循环自身产出的信号——对 Loss、梯度范数与激活分布实施统计监测以捕获静默漂移；用心跳与看门狗捕获崩溃与死锁；用跨 Rank 进度对比定位灰故障掉队者；并在高价值路径或触发异常时执行有选择的冗余重算（Replay）以提供确定性证据。</li>
+</ul>
+<div class="callout"><p><strong>自检清单：硬件故障分类与防线</strong></p>
+<ul>
+<li><strong>瞬态故障处置</strong>：一张 GPU 在遭遇宇宙射线翻转产生一次错误结果后，其余步骤计算全部正常。为何应采取“检测并回滚至有效检查点”而非“更换节点”？</li>
+<li><strong>间歇性 vs 永久性</strong>：当间歇性故障与永久性故障都能产生固定电平（Stuck-At）输出时，区分二者的核心诊断信号是什么？（同设备、同输入下的稳定可复现性 vs 仅在特定温度/负载条件下触发）</li>
+<li><strong>缺陷-错误-故障链条</strong>：追踪一个显存比特翻转如何沿“缺陷 $\to$ 错误 $\to$ 故障”演进，并指出 ECC 与检查点重启分别在哪一环节介入阻断。</li>
+<li><strong>静默损坏的特殊性</strong>：为何即便底层物理原因只是一次普通的瞬态位翻转，静默数据损坏依然比停机故障危险得多？</li>
+</ul>
+</div>
+<hr>
+<h2 id="针对静默数据损坏的核验防御">针对静默数据损坏的核验防御</h2>
+<p>在上述所有硬件故障中，代价最为高昂的是以“静默”形态出现的故障。不触发报错的损坏数值会顺利通过机群的全部存活检测，训练流程则在此错误基础上步步错下去。抵御静默数据损坏（SDC）必须建立能够证明<strong>计算结果正确</strong>而非仅证明<strong>进程存活</strong>的核验机制。</p>
+<h3 id="静默损坏的物理成因">静默损坏的物理成因</h3>
+<p>加速器虽由确定性逻辑门构成，但承载逻辑门的硅片运行在极窄的物理余量之下：随机粒子撞击（SEU）带来的风险随设备数量与运行时间线性累加；制造工艺离散性则会遗留通过出厂质检却在特定输入或高电流突变（$di/dt$ 引发的供电电压跌落）及高温工况下失效的“边缘芯片”。因此，即便单个硬件缺陷具有确定性复现条件，机群整体依然需要概率暴露模型。</p>
+<p>Meta（原 Facebook）曾披露一例典型生产 SDC：硬件缺陷导致数据解压时将有效文件静默报告为“零字节”，系统毫无报错地继续运行，数据却被悄然抹除。在 ML 训练中，同等故障表现为格式合法却数值崩坏的梯度。如下图所示，单个 ALU 或显存位翻转会污染张量元素，在反向传播的梯度规约中扩散至全体节点并写入模型权重，直到最终评估阶段才以模型质量退化的形式浮现。对比下方两条时间线可见：常规可检测硬件陷阱能在毫秒内中断训练并从最近检查点干净重启；而静默损坏会在数小时甚至数天内持续把受污染状态写入一个个新检查点，直至评估告警迫使训练回滚到遥远的过去——这两条时间线之间的巨大差距，正是“静默的代价”。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/sdc-propagation.svg" alt="静默数据损坏（SDC）传播链路与代价对比：单个位翻转自左向右污染张量、反向梯度与全局权重，直至评估阶段才暴露；下方对比显示常规可检测错误在毫秒内截断重启，而 SDC 会在数小时至数天内持续污染后续检查点" loading="lazy" /><figcaption>静默数据损坏（SDC）传播链路与代价对比：单个位翻转自左向右污染张量、反向梯度与全局权重，直至评估阶段才暴露；下方对比显示常规可检测错误在毫秒内截断重启，而 SDC 会在数小时至数天内持续污染后续检查点</figcaption></figure>
+<p>来自前沿训练机群的遥测数据证实，SDC 已成为常态而非罕见奇闻。Google 首席科学家 Jeff Dean 在 MLSys 2024 主题演讲中指出，在现代大规模 ML 训练的算力体量下，硬件位翻转频繁发生，单颗缺陷芯片的错误计算足以通过集合通信感染整场训练。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/sdc-google-jeff-dean.jpeg" alt="Jeff Dean 在 MLSys 2024 主题演讲中阐述大规模训练中的静默数据损坏（SDC）：单颗缺陷芯片的错误计算可通过分布式同步传播并污染整场训练" loading="lazy" /><figcaption>Jeff Dean 在 MLSys 2024 主题演讲中阐述大规模训练中的静默数据损坏（SDC）：单颗缺陷芯片的错误计算可通过分布式同步传播并污染整场训练</figcaption></figure>
+<p>Google 公布的生产训练遥测曲线清晰展示了 SDC 在训练指标上的典型症状：原本平滑的梯度范数（Gradient Norm）曲线突然出现剧烈尖峰。尽管梯度裁剪（Gradient Clipping）能够限制单步参数更新的幅值，却绝无法还原出正确的梯度方向；异常检测器必须在可疑状态提交更新前及时介入，触发重放核验或回滚恢复。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/google_sdc_jeff_dean_anomaly.jpg" alt="Google 生产训练遥测中的梯度范数突变异常：硬件静默数据损坏（SDC）引发的剧烈梯度范数尖峰，提示必须在提交参数更新前触发核验或恢复" loading="lazy" /><figcaption>Google 生产训练遥测中的梯度范数突变异常：硬件静默数据损坏（SDC）引发的剧烈梯度范数尖峰，提示必须在提交参数更新前触发核验或恢复</figcaption></figure>
+<h3 id="机群规模下的验证机制">机群规模下的验证机制</h3>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/vol2_fault_tolerance_margin_001.svg" alt="随着训练步数与运行时长累积，静默数据损坏（SDC）的累计发生概率迅速逼近 100%" loading="lazy" /><figcaption>随着训练步数与运行时长累积，静默数据损坏（SDC）的累计发生概率迅速逼近 100%</figcaption></figure>
+<p>即便单卡每小时的 SDC 发生率微乎其微，在数万张卡的反复集合通信中也会迅速累积：当期望事件数达到 1 时，至少发生一次 SDC 的累积概率就达到 $1 - e^{-1} \approx 63\%$。按如下示例的示意失效率推算，10,000 卡集群平均每 100 小时就会遭遇一次 SDC，在为期三个月的训练中预期发生约 22 次；扩展至 10 万卡集群时，间隔进一步压缩至约每 10 小时一次。</p>
+<div class="callout"><p><strong>计算演练：SDC 风险累积</strong></p>
+<p><strong>问题</strong>：在一个示意性的通用 SDC 失效率假设下，计算 100,000 卡机群在单次耗时 2 秒的训练步中，至少有一张 GPU 发生 SDC 的概率。</p>
+<ol>
+<li><strong>机群规模</strong>：$100{,}000$ 张加速器。</li>
+<li><strong>单卡风险</strong>：假设为 $10^{-6}$ 次/GPU-小时（示意性通用参数）。</li>
+<li><strong>单步暴露量</strong>：在 2 秒窗口内，机群累计暴露量为 $100{,}000 \times (2 / 3600) \approx 55.6$ GPU-小时。</li>
+<li><strong>单步概率</strong>：$\Pr(\text{至少一次 SDC}) \approx 1 - e^{-55.6 \times 10^{-6}} \approx 0.0056\%$。</li>
+</ol>
+<p><strong>系统洞察</strong>：尽管单步出事概率仅 0.0056%，但 10 万卡机群平均每 18,000 步（约每 10 小时）就会预期遭遇一次 SDC。传输校验和（CRC/哈希）只能保护分片在网络与存储途中的字节完整，而冗余规约或独立重放才能核验算术路径。每一类核验机制都只在其覆盖的故障模型内，将可靠性从“事后重启问题”转化为“实时验证问题”。</p>
+</div>
+<p>由于标准 AllReduce 只负责规约各 Rank 提交的张量而不检验其数学正确性，机群必须在存活检测之外叠加语义核验。与全量硬件冗余相比，ML 机群做出了截然不同的经济学取舍：<strong>双模冗余（DMR）</strong>将每一步计算执行两次并比对结果，<strong>三模冗余（TMR）</strong>执行三次并多数表决，分别以 100% 和 200% 的常驻算力翻倍开销在单次控制周期内拦截或屏蔽故障（适用于车载安全关键控制等微型计算单元）。但在万卡训练机群中，全量复制计算意味着白白烧掉一半以上的巨额集群投资。由于损坏相对稀疏且检查点回滚可以恢复有效状态，ML 机群普遍采用<strong>选择性核验 + 响应式热备（Reactive Hot-Spare）</strong>架构：上线前压测筛选淘汰边缘芯片，运行时持续监控 Loss 与梯度范数统计量，触发异常后通过重放定位可疑设备，再由预留热备池快速接管。</p>
+<p>如下图所示，Google 的响应式热备协议在 $N+1$ 资源池中分三阶段运作：当运行时监控捕获梯度异常且在健康硬件上的重放（Replay）锁定可疑加速器（G2）时，调度器立即隔离 G2 并将热备卡（S）晋升入活跃训练环，从最近确认无误的状态恢复计算，同时将 G2 送往离线诊断并补充新热备（S'）。该方案仅以池内少量闲置热备卡为代价，换取了对绝大多数可观测异常的快速吸收；但需清醒认识到，它的代价是覆盖面弱于全量冗余——凡逃过统计监控与重放检测的微弱损坏仍会残留在训练状态中。即便如此，这些硬件核验仅降低了不可靠物理基底的风险，仍无法防御软件栈自身引入的逻辑缺陷。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/sdc-controller.svg" alt="响应式热备故障转移协议（N+1 池）：当 Loss/梯度健康检查与重放锁定异常卡 G2 后，系统将其隔离并迅速晋升热备卡 S 接管，同时补充新热备 S' 并将 G2 送修，以极低的常驻冗余替代 100%–200% 开销的 DMR/TMR" loading="lazy" /><figcaption>响应式热备故障转移协议（N+1 池）：当 Loss/梯度健康检查与重放锁定异常卡 G2 后，系统将其隔离并迅速晋升热备卡 S 接管，同时补充新热备 S' 并将 G2 送修，以极低的常驻冗余替代 100%–200% 开销的 DMR/TMR</figcaption></figure>
+<div class="callout"><p><strong>自检清单：静默数据损坏检测</strong></p>
+<ul>
+<li><strong>SDC 的危害</strong>：为何静默数据损坏对 ML 训练的威胁远大于普通节点宕机？</li>
+<li><strong>选择性核验 vs 全量冗余</strong>：从常驻资源开销与损坏覆盖率两个维度，对比“选择性核验 + 响应式热备”与“双模/三模冗余（DMR/TMR）”。</li>
+<li><strong>健康晴雨表</strong>：GPU 温度与梯度范数中，哪一项更适合直接作为识别潜在静默计算损坏的训练期“合理性检查（Sanity Checker）”？</li>
+<li><strong>拜占庭范围判断</strong>：判断正误——“拜占庭故障仅在恶意攻击者蓄意破坏训练集群时才会发生。”（错误：硬件 SDC 是机群中最常见的非恶意拜占庭故障源）</li>
+</ul>
+</div>
+<hr>
+<h2 id="软件故障">软件故障</h2>
+<p>某研发团队花费三个月针对复杂提示词（Prompt）边界场景调优大语言模型，最终却震惊地发现预处理脚本只截取了每条输入的最后 512 个 Token，在长请求中静默丢弃了系统提示词（System Prompt）。这一真实教训暴露了常规算法测试极易漏掉的故障源：数据加载器或提示词拼接逻辑中的微小错误可以完全保持合法的张量形状，却悄然篡改了计算语义，让整个流水线在零报错状态下持续跑偏。</p>
+<p>软件故障需要与硬件故障截然不同的治理视角。硬件故障源自硅片、电子与物理磨损，而软件故障源自设计缺陷、依赖版本冲突与流水线胶水代码。容错的核心从“替换坏件”转变为“定位究竟是哪一步合法运行的变换污染了数据、梯度或预测”。框架、底层算子库、运行时与分布式系统之间的每一道接口边界，都是软件故障的藏身之处。</p>
+<h3 id="软件故障特性与传播路径">软件故障特性与传播路径</h3>
+<p>只要在每次训练迭代中泄漏单个张量引用，原本显存规划充裕的作业就会在数百步后缓慢漂移触及显存上限，最终在远离泄漏源头的代码行抛出内存溢出（OOM）崩溃。ML 框架中的软件故障涵盖逻辑缺陷、资源泄漏、并发竞态（如异步更新中的参数覆盖丢失）、集成不匹配以及<strong>流水线死锁（Pipeline Deadlock）</strong>（例如流水线并行中，阶段 1 等待空闲缓冲区向阶段 2 发送激活值，而阶段 2 同时等待阶段 1 接收反向梯度，双方无限期互等且无报错，最终只能靠集合通信超时强行转为可检测故障）。由于许多并发与数值 Bug 仅在高负载、特定硬件型号或特定上层框架与底层库（如 cuDNN）组合下才会触发，根因分析必须将模型代码、运行时与全部依赖视为一个<strong>整体版本化制品（Versioned Artifact）</strong>。</p>
+<h3 id="软件故障检测与预防">软件故障检测与预防</h3>
+<p>上述提示词截断、显存泄漏与死锁缺陷绝不应带病进入为期数周的大规模训练。由于许多软件故障在污染输入或梯度时并不触发崩溃，每一道验证门禁都必须明确其检验的<strong>系统不变量（Invariant）</strong>以及失败后授权执行的<strong>恢复决策</strong>。如下表所示，六类可靠性验证证据不仅在上线前拦截代码缺陷，还会在真实事故发生前反复演练检查点清单（Manifest）恢复、陈旧写入者围栏拦截（Fencing）与损坏分片拒收等容错机制本身，确保其满足丢失工作量上限（RPO）与恢复时间上限（RTO）。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">可靠性验证证据</th>
+<th style="text-align:left">所检验的系统不变量</th>
+<th style="text-align:left">所授权的运维决策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>边界单元测试</strong></td>
+<td style="text-align:left">分词器长度限制、张量形状、掩码（Mask）与步数元数据保持合法</td>
+<td style="text-align:left">在进入分布式执行前直接拦截变更</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>确定性重放（Deterministic Replay）</strong></td>
+<td style="text-align:left">录制的固定批次在已知健康硬件上产出等价状态</td>
+<td style="text-align:left">清晰剥离输入/软件缺陷与可疑硬件故障</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>检查点恢复演练</strong></td>
+<td style="text-align:left">已提交的 Manifest 能完整恢复所有分片并在指定步数精确续训</td>
+<td style="text-align:left">认证该检查点代际满足恢复契约</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>成员故障注入</strong></td>
+<td style="text-align:left">被终止或被网络隔离的旧工作节点丧失所有权，替换后无法继续写入</td>
+<td style="text-align:left">验证所有权交接、纪元围栏与通信组重建</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>损坏注入测试</strong></td>
+<td style="text-align:left">被篡改的分片、规约缓冲区或检查点必被校验器拦截</td>
+<td style="text-align:left">在污染扩散前阻断优化器更新或触发回滚</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>依赖回滚测试</strong></td>
+<td style="text-align:left">版本化运行时与制品集合可无损切回上一个已知健康组合</td>
+<td style="text-align:left">授权自动回滚而非依赖人工排障修复</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：可靠性验证证据与恢复决策映射。测试唯有在确立明确不变量并直接授权拦截、回滚、隔离或恢复动作时，才具备真正的运维价值。</em></p>
+<hr>
+<h2 id="故障的经济学代价">故障的经济学代价</h2>
+<p>在 10,000 卡基础模型训练集群上损失一天未保存的进度，会直接蒸发数十万美元的算力开支；小型视觉作业损失一小时仅花费数百美元；而在线推荐系统的更新中断则直接转化为实时营收流失而非离线重算成本。硬件、静默损坏与软件缺陷共同决定了故障“多久发生”，而单次故障摧毁的进度价值决定了每次事故的“账单金额”。任何容错防御机制，只有在它消除的预期故障损失超过其常驻运行开销时，才具有投资合理性。</p>
+<h3 id="不同工作负载的故障代价">不同工作负载的故障代价</h3>
+<p>决定单次训练中断代价的核心工作负载属性有三项：运行集群的单位时间烧钱速率（Burn Rate）、需要保存与重载的状态体量，以及模型质量对丢失或乱序更新的敏感度。下表对比了五类典型 ML 工作负载的故障代价差异：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">模型类型</th>
+<th style="text-align:center">典型训练时长</th>
+<th style="text-align:center">检查点规模</th>
+<th style="text-align:center">状态敏感度</th>
+<th style="text-align:center">故障代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>原型 A（GPT-4/Llama-3）</strong></td>
+<td style="text-align:center">数周至数月</td>
+<td style="text-align:center">2.45 TB（175B 参数）</td>
+<td style="text-align:center">高（数据顺序位置）</td>
+<td style="text-align:center">每损失 24 小时约 50 万美元算力</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>视觉模型（ViT-Large）</strong></td>
+<td style="text-align:center">1–3 天</td>
+<td style="text-align:center">1.2 GB</td>
+<td style="text-align:center">中（数据增强状态）</td>
+<td style="text-align:center">每日损失约 1 万–5 万美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>原型 B（大规模 DLRM 推荐）</strong></td>
+<td style="text-align:center">持续在线训练</td>
+<td style="text-align:center">10 TB+（嵌入表）</td>
+<td style="text-align:center">极高（嵌入表新鲜度）</td>
+<td style="text-align:center">按小时计的实时业务营收损失</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>语音模型（Whisper 级）</strong></td>
+<td style="text-align:center">3–7 天</td>
+<td style="text-align:center">5–10 GB</td>
+<td style="text-align:center">中</td>
+<td style="text-align:center">每日损失约 5 万–20 万美元</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>科学计算（AlphaFold）</strong></td>
+<td style="text-align:center">数天至数周</td>
+<td style="text-align:center">10–50 GB</td>
+<td style="text-align:center">高（搜索与模拟状态）</td>
+<td style="text-align:center">科研进度延误</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：不同模型类型的故障影响对比。原型 A 代价基于本章 10,000 卡集群按单日算力测算；不同工作负载的状态体量与新鲜度约束要求定制化容错策略。</em></p>
+<p>以本章 10,000 卡集群为例，按约 2 美元/GPU-小时计算，每日算力成本接近 50 万美元（$10{,}000 \times 24 \times 2 = 48$ 万美元）。如果作业每天仅保存一次检查点，单次故障最多可抹除近一整天进度，直接造成约 50 万美元算力浪费外加项目延期；而采用下文推导的 Young-Daly 最优周期后，单次故障仅损失数分钟重算。与此同时，大容量检查点的写入开销也不容小觑：在每参数 14 字节的可恢复检查点格式下（2 字节 BF16 权重 + 4 字节 FP32 主权重 + 8 字节 FP32 Adam 一阶与二阶动量），175B 参数参考模型每次保存需写入高达 <strong>2.45 TB</strong> 状态数据。</p>
+<h3 id="容错防护的投资决策">容错防护的投资决策</h3>
+<p>用于检查点写入、热备节点或核验计算的每一份 GPU 周期、网络字节与存储带宽，都无法直接用于推进训练；但过度吝啬防护又会让价值数百万美元的训练暴露在动辄损失一整天的风险之中。故障的真实账单远不止重算消耗的 GPU-小时，还包括模型上线延期、占用本可服务其他作业的机群配额以及打断研发工程师的排障人力；而防护的代价则体现在健康运行时的持续开销——检查点存储与带宽争用、闲置热备硬件以及维护复杂恢复代码的软件工程成本。</p>
+<p>一次训练运行的预期总成本可由简化经济模型表达：</p>
+<p>\[C_{\text{total}} = C_{\text{compute}} + \mathbb{E}[N_{\text{failures}}] \times C_{\text{per-failure}} + C_{\text{ft}}\]</p>
+<p>其中 $C_{\text{compute}}$ 为基础计算成本，$\mathbb{E}[N_{\text{failures}}]$ 为训练期预期故障次数，$C_{\text{per-failure}}$ 为单次故障代价（含重算浪费与恢复停机），$C_{\text{ft}}$ 为容错机制本身的总开销。在基础计算成本固定时，追加容错防护投入 $x$（如提高检查点频率或增加热备节点数）具备经济合理性的边际准则是：</p>
+<p>\[\frac{\partial C_{\text{ft}}}{\partial x} < -\frac{\partial \left(\mathbb{E}[N_{\text{failures}}] \times C_{\text{per-failure}}\right)}{\partial x}\]</p>
+<p>即<strong>新增防护的边际成本必须小于它所消除的预期故障损失边际收益</strong>；当两者相等时达到总成本最优解。</p>
+<p>用一个具体算例验证这一准则：假设为 10,000 卡集群额外配置一台 8 卡热备节点（$x = 1$），使故障节点无需等待调度器腾挪配额即可替换。该热备节点每日边际成本为 8 张 GPU 全天空转开销，约 $8 \times 24 \times 2 = 384$ 美元/天。而在全系统级联模型每日 6.2 次故障的频率下，全群 10,000 张卡每空等 1 分钟约浪费 333 美元，每天 6.2 次恢复每缩短 1 分钟即可节省约 <strong>2,100 美元/天</strong>。因此，只要这台热备节点能让每次恢复平均缩短区区 <strong>11 秒</strong>（前提是能在约 3.9 小时后的下一次故障到来前完成备机回填），它就完全值回票价！反观一台仅有 8 张 GPU 的小型作业（纯 GPU MTBF 高达 6,250 小时 / 260 天），常备一台 8 卡热备节点显然得不偿失。<strong>规模彻底逆转了同一件硬件的投资结论</strong>，这也印证了规模化故障的三条核心法则。</p>
+<div class="callout"><p><strong>视角：规模化故障三法则（Three Rules of Failure at Scale）</strong></p>
+<ol>
+<li><strong>规模之下，故障是常态而非例外</strong>：10,000 卡集群平均每 3.9 小时遭遇一次故障，系统必须按“故障持续发生”的常态前提来设计。</li>
+<li><strong>检查点周期存在数学最优解</strong>：在既定假设下，Young-Daly 公式根据写入耗时与系统 MTBF 给出最优检查点周期，且该周期仅随系统 MTBF 下降的<strong>平方根</strong>收缩。</li>
+<li><strong>训练与推理服务具有本质不同的容错需求</strong>：长周期训练作业可拿出分钟级预算用于状态恢复以保全累积进度；交互式推理请求距超时截止往往仅剩毫秒级余量，因此训练依赖检查点恢复，而服务依赖就绪冗余容量。</li>
+</ol>
+</div>
+<hr>
+<h2 id="检查点与进度保存">检查点与进度保存</h2>
+<p>当一台架顶交换机在 175B 参数模型训练进行到第二周时突然宕机，集群瞬间丢失 64 张 GPU。在常规化中断的万卡机群中，从头重启多周作业绝无可能。训练容错必须履行三项义务：<strong>状态保存</strong>、<strong>故障检测与分类</strong>，以及<strong>工作组重启或弹性重组</strong>。检查点正是第一项义务的核心基石。</p>
+<div class="callout"><p><strong>定义：检查点（Checkpointing）</strong></p>
+<p><strong>检查点</strong>是指在记录的特定训练步，将完整的训练状态（模型参数、优化器状态、数据加载器位置与随机数生成器状态）周期性序列化至持久化存储的过程。</p>
+<ol>
+<li><strong>核心意义</strong>：通过在检查点 I/O 开销与故障重算浪费之间取得平衡，最小化系统故障带来的进度损失。写得太频浪费算力与存储带宽，写得太疏则单次故障抹除大量已完成步骤。</li>
+<li><strong>关键辨析</strong>：一个可恢复检查点必须捕获一致的执行状态（含优化器动量、RNG 状态、数据游标与学习率调度进度），可采用全量或增量存储；若需严格逐比特复现，还需配合兼容的确定性执行环境。</li>
+<li><strong>常见陷阱</strong>：切勿将检查点简单视为“写文件到磁盘”。对于大模型，数千张 GPU 同时刷写会触发<strong>检查点风暴（Checkpoint Storm）</strong>，瞬间打满共享网络与存储带宽。</li>
+</ol>
+</div>
+<p>检查点唯有在能够一致地恢复至所记录训练步时才有效——在分布式训练中，所有分片必须属于同一个可恢复逻辑状态，来自不同步数的文件拼凑在一起毫无恢复价值。在工程契约层面，两项指标将有效重启的要求量化为硬约束：</p>
+<ul>
+<li><strong>恢复点目标（RPO，Recovery Point Objective）</strong>：限定单次故障允许丢失的最大训练进度，因此检查点生成间隔与异步复制滞后必须落在 RPO 之内；</li>
+<li><strong>恢复时间目标（RTO，Recovery Time Objective）</strong>：限定从故障发生到恢复有效训练的最大延迟，涵盖检测、资源替换、状态加载与预热全过程。</li>
+</ul>
+<p>例如，20 分钟的检查点周期不可能兑现低于 20 分钟的 RPO（异步刷盘甚至会使最新持久化代际更旧）；若加载检查点本身就需要 8 分钟，则 5 分钟的 RTO 绝无可能达成。同时，若静默损坏在连续保存多个检查点后才被发现，实际回滚跨度将超过最新持久化快照。Young-Daly 公式最小化的是期望时间浪费，而 RPO 与 RTO 则为这一期望最优解施加了必须满足的服务级别边界约束。</p>
+<h3 id="young-daly-最优检查点周期">Young-Daly 最优检查点周期</h3>
+<p>当作业期间必然发生故障时，核心决策在于如何设定检查点保存间隔 $T_{\text{ckpt}}$：间隔加倍可使单位时间内的保存次数减半，但故障发生时的平均重算损失也会翻倍。<strong>Young-Daly 公式</strong>给出了这一权衡的一阶最优解：</p>
+<p>\[T^\ast_{\text{ckpt}} = \sqrt{2 \cdot T_{\text{write}} \cdot \text{MTBF}_{\text{system}}}\]</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/vol2_fault_tolerance_margin_002.svg" alt="优化器状态（FP32 主权重与 Adam 一阶/二阶动量）而非 BF16 模型权重占据了可恢复检查点体积的绝大部分" loading="lazy" /><figcaption>优化器状态（FP32 主权重与 Adam 一阶/二阶动量）而非 BF16 模型权重占据了可恢复检查点体积的绝大部分</figcaption></figure>
+<p>在分布式 ML 训练中，单次写入耗时 $T_{\text{write}}$ 绝非微小的进程快照保存，而是将庞大的模型权重与优化器状态刷入持久化存储的时间。按本章基准格式（每参数 14 字节：2 字节 BF16 权重 + 4 字节 FP32 主权重 + 8 字节 Adam 一阶/二阶 FP32 动量），70B 模型单次可恢复检查点接近 1 TB，175B 参考模型则高达 <strong>2.45 TB</strong>（其中仅 Adam 两个动量张量就占 1.4 TB，加上 FP32 主权重后优化器侧状态占去全部 14 字节中的 12 字节）。因此，优化器状态而非模型权重决定了 $T_{\text{write}}$ 的主体，也是限制检查点加密频率的首要瓶颈。</p>
+<p>在恒定失效率与罕见故障一阶近似下，故障近似均匀落在一个检查点周期内，平均每次故障损失半个周期的进度（$T_{\text{ckpt}}/2$）。当 $T_{\text{write}} \ll T_{\text{ckpt}}$ 时，由保存写入与故障重算共同造成的时间浪费占比为：</p>
+<p>\[W(T_{\text{ckpt}}) \approx \frac{T_{\text{write}}}{T_{\text{ckpt}}} + \frac{T_{\text{ckpt}}}{2 \cdot \text{MTBF}_{\text{system}}}\]</p>
+<p>令一阶导数为零：</p>
+<p>\[\frac{dW}{dT_{\text{ckpt}}} = -\frac{T_{\text{write}}}{T_{\text{ckpt}}^2} + \frac{1}{2 \cdot \text{MTBF}_{\text{system}}} = 0\]</p>
+<p>即直接导出上述平方根最优解 $T^\ast_{\text{ckpt}} = \sqrt{2 \cdot T_{\text{write}} \cdot \text{MTBF}_{\text{system}}}$。将其代回浪费率公式，可得最优状态下的最小总浪费率：</p>
+<p>\[W^\ast = \sqrt{\frac{2 \cdot T_{\text{write}}}{\text{MTBF}_{\text{system}}}}\]</p>
+<p>这一平方根定律蕴含两项关键缩放特性：第一，集群规模翻倍使系统 MTBF 减半时，最优检查点周期仅需缩短 $\sqrt{2} \approx 1.41\times$（并非线性减半），因此无需在翻倍卡数时同步翻倍存储带宽；第二，由于 $\text{MTBF}_{\text{system}} \propto 1/N$，在 $T_{\text{write}}$ 固定时，即便检查点间隔已自动调整到最优值，总浪费率 $W^\ast$ 依然随 $\sqrt{N}$ 缓慢上升（卡数翻倍，最优开销上升约 $1.41\times$）。</p>
+<h3 id="基于故障分析的检查点周期计算">基于故障分析的检查点周期计算</h3>
+<p>将前文 10,000 卡全系统级联 MTBF（3.87 小时）与 175B 模型在 100 GB/s 持续聚合共享存储写入带宽下的写入耗时（$2.45\text{ TB} / 100\text{ GB/s} = 24.5\text{ s}$）代入公式，即可得出该集群的候选最优检查点周期：</p>
+<div class="callout"><p><strong>计算演练：Young-Daly 最优检查点周期</strong></p>
+<p><strong>问题</strong>：10,000 卡集群的全系统 MTBF 为 3.87 小时，一次完整模型检查点写入耗时 24.5 秒，求最优检查点间隔。</p>
+<ol>
+<li><strong>统一单位</strong>：$\text{MTBF}_{\text{system}} = 3.87 \times 3600 = 13{,}932\text{ 秒}$。</li>
+<li><strong>代入求解</strong>：</li>
+</ol>
+<p>\[T^\ast_{\text{ckpt}} = \sqrt{2 \times 24.5 \times 13{,}932} \approx 826.2\text{ 秒} \approx 13.8\text{ 分钟}\]</p>
+<p><strong>系统洞察</strong>：在此最优周期下，检查点保存与预期故障重算的合计浪费被压缩至约 <strong>5.9%</strong>（写入与重算各占约 2.95%）。倘若凭直觉改为每小时保存一次，单次故障的重算浪费将剧增，总时间浪费飙升至约 <strong>13.6%</strong>。</p>
+</div>
+<p>值得注意的是，总浪费曲线 $W(T_{\text{ckpt}})$ 在最优点附近呈“浅碗状”：写入开销呈双曲线下降，预期重算呈线性上升，二者之和在 14 分钟附近相当平缓。这意味着稍微偏离理论最优点（例如取 10 分钟或 20 分钟）代价很小，但偏离数倍（例如取 1 分钟或 2 小时）就会招致严重浪费。因此即便 MTBF 只是粗略估计值，Young-Daly 公式仍能给出极具实用价值的调度间隔。</p>
+<div class="callout"><p><strong>视角：Young-Daly 公式的五项核心假设与边界</strong></p>
+<p>一阶 Young-Daly 公式简洁直观，但其成立依赖五项前提（当写入时间相对于 MTBF 不可忽略时，需使用二阶 Daly 更新模型）：</p>
+<ol>
+<li><strong>指数分布故障</strong>：假设失效率恒定，而真实硬件遵循浴盆曲线（老化期与磨损期失效率更高）。</li>
+<li><strong>确定性写入耗时</strong>：假设 $T_{\text{write}}$ 恒定，实际会因存储争用、网络拥塞与内存压力产生波动。</li>
+<li><strong>恢复耗时独立于间隔</strong>：单次固定恢复延迟 $T_{\text{recovery}}$（含调度、拓扑重建、加载与预热）不改变一阶导数极值点，不会直接替代公式中的 $T_{\text{write}}$，但必须作为按次计费项计入总浪费预算与 SLO。</li>
+<li><strong>单一聚合中断过程</strong>：独立恒定故障源可叠加为单一作业中断率，但供电、制冷或交换机等相关性故障需单独建模事件频率与恢复代价。</li>
+<li><strong>无限时间视界</strong>：适用于长周期训练；总时长与 MTBF 相当的短作业需采用有限视界分析。</li>
+</ol>
+</div>
+<p>在真实执行时间线上，训练在有效计算（$T_{\text{ckpt}}$）与同步检查点写入（$T_{\text{write}}$）之间交替推进；一旦遭遇故障，系统要承受双重惩罚——自上次持久化检查点以来尚未保存的计算进度全部作废（重算损失），并且还必须支付完整的恢复延迟 $T_{\text{recovery}}$（作业重调度、加载检查点与流水线预热）后才能恢复有效计算。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/checkpoint-recovery-timeline.svg" alt="检查点与恢复时间线：蓝色为有效计算，绿色为持久化检查点写入；故障发生时，红色斜线区域表示自上次检查点以来丢失的进度，红色实心区域表示读取检查点与重启恢复耗时" loading="lazy" /><figcaption>检查点与恢复时间线：蓝色为有效计算，绿色为持久化检查点写入；故障发生时，红色斜线区域表示自上次检查点以来丢失的进度，红色实心区域表示读取检查点与重启恢复耗时</figcaption></figure>
+<h3 id="检查点开销分析">检查点开销分析</h3>
+<p>若计入除纯粹磁盘写入之外的额外训练暂停耗时 $T_{\text{pause}}$（如内存分配、同步协调与序列化开销），保存侧的纯检查点开销占比为：</p>
+<p>\[f_{\text{ckpt}} = \frac{T_{\text{write}}}{T_{\text{ckpt}}} + \frac{T_{\text{pause}}}{T_{\text{ckpt}}}\]</p>
+<p>总一阶浪费率则为 $W(T_{\text{ckpt}}) \approx f_{\text{ckpt}} + T_{\text{ckpt}} / (2 \cdot \text{MTBF}_{\text{system}})$。保存侧开销究竟有多大，首要取决于训练是否阻塞等待远端持久化完成。</p>
+<h4>同步与异步检查点</h4>
+<ul>
+<li><strong>同步检查点（Synchronous Checkpointing）</strong>：所有加速器完全暂停，直到每个工作节点的分片都刷入远端持久化存储才恢复训练。在慢速共享存储层上，这会让万卡长时间集体停摆。</li>
+<li><strong>异步检查点（Asynchronous Checkpointing）</strong>：加速器仅需暂停极短时间，将权重与优化器张量从 GPU 显存拷贝至宿主机内存（CPU RAM）或本地高速暂存区（此短暂停顿不可省略，否则下一步优化器原地更新会覆盖正在序列化的显存张量），随后立即恢复训练，由后台线程将暂存副本异步刷往远端持久存储。</li>
+</ul>
+<p>异步检查点将暴露在关键路径上的停顿从远端存储写入压缩至本地 PCIe 显存到内存拷贝，显著缩短了有效 $T_{\text{write}}$，使最优周期进一步缩短、保存开销进一步降低（前提是后台刷盘能在下一个周期到来前完成）。但从容错语义上必须严守底线：唯有当<strong>所有必需分片均抵达能熬过所建模故障的存储层且协调器正式发布完成标记</strong>后，该异步代际才可用于恢复；若后台刷盘中途节点宕机，必须回退到上一个已提交的完整代际。</p>
+<p>下表在统一基准（100 GB/s 共享写入带宽、10,000 卡 5 小时纯 GPU 基线 MTBF）下对比了不同模型的检查点保存开销。模型越大，写入越久，但同时获得的最优周期也越长，因此保存开销仅随写入时间的平方根增长。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">模型类型</th>
+<th style="text-align:center">检查点规模</th>
+<th style="text-align:center">写入耗时（100 GB/s）</th>
+<th style="text-align:center">最优周期（5 小时纯 GPU MTBF）</th>
+<th style="text-align:center">保存侧开销 $f_{\text{ckpt}}$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>原型 A（175B LLM）</strong></td>
+<td style="text-align:center">2.45 TB</td>
+<td style="text-align:center">24.5 s</td>
+<td style="text-align:center">15.7 min</td>
+<td style="text-align:center">2.6%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>20B 稠密 Transformer</strong></td>
+<td style="text-align:center">240 GB</td>
+<td style="text-align:center">2.4 s</td>
+<td style="text-align:center">4.9 min</td>
+<td style="text-align:center">0.8%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>BERT-Large（仅 FP32 权重）</strong></td>
+<td style="text-align:center">1.4 GB</td>
+<td style="text-align:center">0.014 s</td>
+<td style="text-align:center">22 s</td>
+<td style="text-align:center">0.06%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>嵌入密集型推荐模型</strong></td>
+<td style="text-align:center">4 TB</td>
+<td style="text-align:center">40 s</td>
+<td style="text-align:center">20 min</td>
+<td style="text-align:center">3.3%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ResNet-50（仅 FP32 权重）</strong></td>
+<td style="text-align:center">102.2 MB</td>
+<td style="text-align:center">0.001 s</td>
+<td style="text-align:center">6 s</td>
+<td style="text-align:center">0.02%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>视觉 Transformer（ViT）</strong></td>
+<td style="text-align:center">1.2 GB</td>
+<td style="text-align:center">0.012 s</td>
+<td style="text-align:center">21 s</td>
+<td style="text-align:center">0.06%</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：按模型类型划分的检查点开销对比。原型 A 为 14 字节/参数完整可恢复检查点；BERT-Large 与 ResNet-50 仅计入 FP32 权重作为下界参考；表中百分比仅列保存侧开销，最优点处预期重算将增加同等量级的另一半开销。</em></p>
+<h3 id="检查点存储与恢复路径">检查点存储与恢复路径</h3>
+<p>将检查点写入节点本地 NVMe 固态硬盘速度极快，但一旦该节点宕机，本地快照便随硬件一同蒸发；只写往远端分布式文件系统或对象存储虽能熬过节点损毁，但故障后从共享链路回拉多 TB 状态会显著拖慢恢复。因此，容错架构必须协同利用分层存储体系：本地 NVMe 充当高速暂存与存活节点快速回读层，分布式并行文件系统提供跨节点持久性，对象存储承担长期保留。</p>
+<p>以 128 节点（1,024 卡）原型 A 参考集群上的 2.45 TB（175B 模型）检查点为例：每台节点仅保存约 19.1 GB 分片。所有存活节点以单机 5 GB/s 并行读取本地 NVMe 仅需约 <strong>3.8 秒</strong>；而经由 100 GB/s 聚合带宽的共享存储全量拉取则需约 <strong>24.5 秒</strong>。健康的放置策略是：存活节点优先从本地快速恢复，仅让新替换上来的空白节点从跨故障域的远端持久化副本拉取缺失的那一小份分片。</p>
+<h3 id="检查点协调模式">检查点协调模式</h3>
+<p>仅仅把分片存入不同存储层级还不够，所有分片必须共同对应训练过程中的同一个逻辑时刻。如果在分片训练中各节点未加协调各自保存，当某一故障节点回滚至旧快照时，其余已消费其后续梯度的节点全部失效，引发连环回溯的经典<strong>多米诺效应（Domino Effect）</strong>。协调模式存在两个正交维度：是否同步捕获全局一致切割（<strong>协调式</strong> vs <strong>非协调式检查点</strong>），以及状态是否汇聚至单点写入（<strong>集中式</strong> vs <strong>分布式检查点</strong>）。由于分布式 ML 节点每步都强耦合交换梯度，生产训练普遍采用<strong>协调式检查点</strong>，在训练步边界或通过两阶段提交（2PC）确保所有分片落于同一条全局一致恢复线（Recovery Line）。</p>
+<h4>集中式检查点与分布式检查点</h4>
+<ul>
+<li><strong>集中式检查点（Centralized Checkpointing）</strong>：所有工作节点将状态发送至单一协调者进程汇总落盘。优点是文件自包含、管理简单，但结构性瓶颈致命——全部状态必须挤过单个节点的网络入口，写耗时随总状态体积线性膨胀，且协调者单点故障直接中断保存。128 节点汇总 2.45 TB 挤在单机网卡上，带宽差距高达两个数量级。</li>
+<li><strong>分布式检查点（Distributed Checkpointing）</strong>：彻底消除单点汇聚漏斗，每个工作节点直接将本地分片并行写入本地 NVMe 并由后台异步排空至远端对象存储；协调者仅负责触发信号与确认提交，数据流完全绕开协调者。在单节点分片大小固定且本地暂存带宽充足时，扩大集群规模几乎不会拉长本地阻塞暂停时间（仅受共享排空链路与完成协调约束）。</li>
+</ul>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/distributed-checkpoint-architecture.svg" alt="分布式检查点架构对比：左侧集中式方案将全群分片汇聚至单一协调者造成入口瓶颈与单点风险；右侧分布式分片方案由各工作节点并行写入本地 NVMe 并后台排空至远端对象存储，显著降低阻塞暂停" loading="lazy" /><figcaption>分布式检查点架构对比：左侧集中式方案将全群分片汇聚至单一协调者造成入口瓶颈与单点风险；右侧分布式分片方案由各工作节点并行写入本地 NVMe 并后台排空至远端对象存储，显著降低阻塞暂停</figcaption></figure>
+<p>同步分布式检查点协议通常包含六个严谨步骤：</p>
+<ol>
+<li>协调者广播携带检查点 ID 的保存请求；</li>
+<li>各工作节点到达一致步数边界（栅栏同步，注意：最慢节点导致的到达偏斜可能主导暂停时间）；</li>
+<li>各工作节点将不可变分片写入带代际前缀的暂存路径，并记录字节长度与加密摘要（Digest）；</li>
+<li>各工作节点向协调者确认持久化写入完成；</li>
+<li>协调者在收齐全部确认后，写入一份不可变的<strong>清单文件（Manifest）</strong>——载明训练步数、并行拓扑、模型与优化器格式、数据加载器位置、随机数状态以及每个分片的长度与摘要——随后原子性发布提交标记（Commit Marker）或更新原子指针指向该 Manifest；</li>
+<li>协调者广播检查点完成，恢复训练。</li>
+</ol>
+<p>上述第 3 至第 5 步本质上是将经典分布式事务的<strong>两阶段提交（2PC）</strong>应用于检查点：第 3–4 步为准备（Prepare）阶段，第 5 步原子发布 Manifest 为提交（Commit）阶段。<strong>唯有成功发布的 Manifest（而非某个目录下看似齐全的分片文件）才定义一个已提交的合法代际</strong>。恢复阶段只接受所有分片长度与摘要均与已发布 Manifest 严格匹配的代际，未发布的孤立暂存分片不可见且可安全回收。PyTorch Distributed Checkpoint（DCP）正是遵循此序：先由各 Rank 写完数据，最后由协调者执行 <code>finish()</code> 落盘元数据并标记成功。当然这也继承了 2PC 的经典边界：若协调者在准备完成、提交落盘前崩溃，必须由恢复后的协调者查明持久决策后才能清理未提交分片。</p>
+<p>需要区分<strong>原子发布</strong>与<strong>状态一致性</strong>：原子发布确保分片要么全生效要么全无效，而<strong>一致切割（Consistent Cut）</strong>要求所有分片属于同一合法执行瞬间（例如绝不能将 Rank 0 第 1000 步的分片与 Rank 1 第 1001 步的分片拼入同一代际）。</p>
+<div class="callout"><p><strong>视角：检查点一致性模型</strong></p>
+<ul>
+<li><strong>严格同步（Strict Synchronous）</strong>：所有工作节点在完全相同的训练步同步快照，一致性最强，但栅栏同步开销最高。</li>
+<li><strong>有界异步（Bounded Asynchronous）</strong>：允许工作节点进度存在有限步数偏差，检查点管理器追踪可构成一致恢复切割的版本组合（或利用异步刷盘在后台持久化单个同步瞬间），单靠限制步数偏斜还不够，必须保留兼容版本或重放日志以重建一致切割。</li>
+<li><strong>最终一致性（Eventual Consistency）</strong>：节点独立落盘，将版本协调与状态重建的复杂度与存储代价后移至恢复阶段。</li>
+</ul>
+</div>
+<h4>分片检查点</h4>
+<p>现代大模型训练普遍采用 ZeRO 与 FSDP 将参数、梯度与优化器状态切分在所有数据并行节点上，没有任何单卡持有完整模型。<strong>分片检查点（Sharded Checkpointing）</strong>顺势而为：每个节点仅持久化自己持有的局部分片，将单节点写入量除以分片总数。对于 1,024 卡上的 175B 参数模型（2.45 TB），每张 GPU 仅需写入约 <strong>2.4 GB</strong>，本地 NVMe 数秒即可完成。然而，当弹性扩缩容或硬件替换改变了恢复时的工作节点数与并行度时，恢复阶段必须执行<strong>状态重分片（Resharding）</strong>，将旧拓扑分片重新映射至新拓扑。</p>
+<div class="callout"><p><strong>自检清单：检查点开销推理</strong></p>
+<ul>
+<li><strong>Young-Daly 偏移</strong>：在 $T_{\text{write}}$ 不变时，若集群规模翻倍导致系统 MTBF 减半，最优间隔 $T^\ast_{\text{ckpt}}$ 是变长还是变短？变化倍数约是多少？（缩短至原来的 $1/\sqrt{2} \approx 0.707$ 倍）</li>
+<li><strong>双向开销</strong>：解释为何检查点写得太频和写得太疏都会推高总时间浪费。</li>
+<li><strong>写入提速红利</strong>：若分片检查点使 $T_{\text{write}}$ 降低一个数量级（$10\times$），最优间隔与单次故障预期重算损失各如何变化？（均缩小至原来的 $1/\sqrt{10} \approx 0.316$ 倍）</li>
+<li><strong>平方根缩放机制</strong>：为什么 $T^\ast_{\text{ckpt}}$ 随 MTBF 的平方根而非线性缩放？</li>
+<li><strong>规模递增开销</strong>：即便检查点间隔随集群翻倍自动重调至新最优点，为何优化后的总浪费率仍会上升？上升倍数约是多少？（上升 $\sqrt{2} \approx 1.414$ 倍）</li>
+</ul>
+</div>
+<hr>
+<h2 id="故障检测与恢复">故障检测与恢复</h2>
+<p>一张 GPU 悄然卡死，利用率跌至零，而其余同行全部停在 AllReduce 栅栏前无限期干等。在 10,000 卡集群上，系统每多花一分钟才发现这颗卡死节点并启动恢复，就会白白蒸发约 330 美元算力。在机群定律（Fleet Law）的核算中，这些空等时间归入同步损耗项 $T_{\text{sync}}(N)$；在有效吞吐（Goodput）核算中，则直接扣减<strong>运行时有效吞吐（Runtime Goodput）</strong>。</p>
+<p>单次故障的端到端恢复耗时 $T_{\text{recovery}}$ 可分解为四个明确阶段：</p>
+<p>\[T_{\text{recovery}} = T_{\text{detect}} + T_{\text{restart}} + T_{\text{load}} + T_{\text{warmup}}\]</p>
+<p>其中：$T_{\text{detect}}$ 为物理故障发生至系统确认分类的检测延迟；$T_{\text{restart}}$ 为调度器分配替换资源并启动进程与通信组的延迟；$T_{\text{load}}$ 为从持久化存储加载检查点到显存的 I/O 耗时；$T_{\text{warmup}}$ 为重新灌满数据流水线、完成即时编译（JIT）核函数并稳定训练吞吐的预热耗时。明确拆解这四项，才能把优化资金精准投向真正的主导瓶颈。</p>
+<h3 id="故障检测机制">故障检测机制</h3>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/fault_tolerance_detection_ladder.svg" alt="不同故障类型的检测延迟阶梯：从进程崩溃的秒级检测，经 GPU 卡死与网络分区的数十至数百秒，攀升至静默数据损坏（SDC）的数分钟乃至数小时" loading="lazy" /><figcaption>不同故障类型的检测延迟阶梯：从进程崩溃的秒级检测，经 GPU 卡死与网络分区的数十至数百秒，攀升至静默数据损坏（SDC）的数分钟乃至数小时</figcaption></figure>
+<p>在集群眼中，彻底死机的 Rank 与正在繁忙刷写数 GB 检查点分片的健康 Rank 在短时间内同样保持沉默。因此，所有故障检测器都面临一对昂贵的误判权衡：超时设得过短会误杀遭遇短暂抖动的健康节点（假阳性），设得过长则让万卡在栅栏前长时间空转（假阴性延迟）。检测体系同样分层构建：</p>
+<ol>
+<li><strong>心跳监控（Heartbeat Monitoring）</strong>：决定 $T_{\text{detect}}$ 的第一道防线。各 Rank 按周期 $H$ 秒向协调者汇报存活，结合网络延迟标准差 $\sigma_d$（秒）与安全系数 $k$（常见调优区间 3–5），超时经验公式为：
+\[T_{\text{timeout}} = H + k\sigma_d\]
+第一项等待一个完整心跳周期，第二项为网络尾延迟留出安全余量（若基线网络延迟或长尾显著，还需计入基线延迟与高分位尾延迟）。</li>
+<li><strong>集合通信超时</strong>：NCCL 提供传输与 RAS 级超时参数（如 <code>NCCL_IB_TIMEOUT</code> 与 <code>NCCL_RAS_TIMEOUT_FACTOR</code>），框架层也设有进程组操作超时。保守阈值虽能避免误杀大模型的慢速通信，却会直接拉长 $T_{\text{detect}}$。</li>
+<li><strong>编排层健康探针</strong>：Kubernetes 通过存活探针（Liveness Probe，验证进程持续推进而非仅存在）与就绪探针（Readiness Probe）监控容器；Slurm 批调度器则定期执行节点健康检查脚本，自动排水 GPU、互联或文件系统异常的节点。</li>
+<li><strong>训练指标与 Loss 尖峰检测</strong>：即便进程全部通过存活检查，损失曲线异常（正常下降、梯度爆炸、提前平台期、NaN 发散）也能暴露深层故障。需注意，随机训练本非严格单调下降，且 Loss 尖峰既可能源于硬件 SDC，也可能源于脏数据批次、优化器失稳或分布式状态错位。稳健的系统在可疑更新提交前暂停、保全输入与现场证据并在健康硬件上重放，仅当证据明确指向硬件时才隔离节点。</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">异常签名</th>
+<th style="text-align:left">可能的根因解读</th>
+<th style="text-align:left">优先恢复响应动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>尖峰后迅速恢复</strong></td>
+<td style="text-align:left">瞬态脏数据或数值扰动；单凭曲线不足以确诊</td>
+<td style="text-align:left">保留可疑批次与当前步现场证据，重放后再决定是否继续</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>尖峰后陷入平台期</strong></td>
+<td style="text-align:left">优化器失稳、状态已遭污染或持续性数据通路缺陷</td>
+<td style="text-align:left">暂停训练，从已知健康检查点重放，比对输入、优化器与节点证据</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>缓慢渐进发散</strong></td>
+<td style="text-align:left">数据漂移、数值失稳、状态损坏或节点不同步</td>
+<td style="text-align:left">比对逐 Rank 遥测与评估证据；仅在重放证实后隔离硬件</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>无报错彻底挂起</strong></td>
+<td style="text-align:left">集合通信死锁或崩溃节点阻塞同步栅栏</td>
+<td style="text-align:left">依靠超时检测触发重启或重建工作节点组</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：训练故障签名与首要响应映射表。损失曲线唯有映射到差异化的工程动作时才构成有效运维证据。</em></p>
+<div class="callout"><p><strong>视角：现实故障检测延迟规划区间</strong></p>
+<p>包含验证重试在内的实际检测延迟远不止单个心跳周期。多阶段策略常以较短的一级超时触发调查，再以较长的二级超时触发重启：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">故障类型</th>
+<th style="text-align:center">规划检测延迟范围</th>
+<th style="text-align:left">主导延迟原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>进程崩溃</strong></td>
+<td style="text-align:center">5–30 秒</td>
+<td style="text-align:left">心跳超时与确认重试</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GPU 卡死（Hang）</strong></td>
+<td style="text-align:center">30–120 秒</td>
+<td style="text-align:left">需与正常慢速核函数执行区分</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>网络分区</strong></td>
+<td style="text-align:center">60–180 秒</td>
+<td style="text-align:left">需与短暂网络拥塞区分</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>静默数据损坏（SDC）</strong></td>
+<td style="text-align:center">分钟至小时级</td>
+<td style="text-align:left">依赖统计异常检测与重放核验</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h3 id="恢复流程与纪元围栏">恢复流程与纪元围栏</h3>
+<p>故障确认后，标准的<strong>冷重启（Cold Restart）</strong>流程按六个协调步骤重建全局一致状态：</p>
+<ol>
+<li><strong>作业终止</strong>：向全部存活节点广播 <code>SIGTERM</code>，彻底销毁旧成员关系与半成品集合通信状态；</li>
+<li><strong>资源回收</strong>：调度器将故障节点标记为“排水（Draining）”避免重调度，并从备用池申请替换节点；</li>
+<li><strong>作业重启</strong>：启动新容器（利用本地镜像缓存）并在全节点重新初始化训练二进制进程；</li>
+<li><strong>检查点加载</strong>：各节点从分布式存储读取对应分片（若成员或并行度变化则重分片）；</li>
+<li><strong>状态同步</strong>：所有 Rank 握手重建新通信器（如 <code>ncclCommInitRank</code>）并校验处于同一训练步；</li>
+<li><strong>恢复训练</strong>：数据加载器恢复精确游标与采样状态，训练循环从检查点步数继续推进。</li>
+</ol>
+<p>自动化恢复系统通过 PyTorch <code>torchrun</code> 的<strong>会合（Rendezvous）机制</strong>等协议无人工干预地重组工作组。恢复完成后须立即执行验证：核对参数形状、数据类型与分片清单，运行简短重放或校验批次检查 Loss 与梯度统计量是否落在合理容差内；若立即发散，则需排查或回退至更早的已验证检查点代际。</p>
+<p>更为关键的是，恢复协议必须彻底阻断“复活的旧节点”回写污染新状态。为此，协调者为每次工作组重建颁发单调递增的<strong>纪元号（Epoch，成员代数计数器，与数据集遍历轮次无关）</strong>，并将所有权绑定至有过期时间的<strong>租约（Lease）</strong>。每次状态变更写入必须携带当前纪元作为<strong>围栏令牌（Fencing Token）</strong>。在替换节点获准写入前，恢复协议先推进检查点存储等受保护资源上的强制纪元阈值——此后，哪怕曾因网络分区或长时间 GC 暂停而“失联”的旧节点苏醒并尝试写入，存储边界也会因检测到其携带的旧令牌而果断拒收。租约本身只能改变协调者脑中的归属判定，唯有资源边界上的<strong>纪元围栏（Epoch Fencing）</strong>才能在分布式异步环境下强制执行该判定。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/epoch-fencing.svg" alt="恢复期间的纪元围栏（Epoch Fencing）：旧节点租约过期后，协调者开启第 8 纪元并先推高存储端强制阈值；替换节点携带令牌 8 的写入获准，而苏醒的旧节点携带过时令牌 7 的写入被存储层直接拦截" loading="lazy" /><figcaption>恢复期间的纪元围栏（Epoch Fencing）：旧节点租约过期后，协调者开启第 8 纪元并先推高存储端强制阈值；替换节点携带令牌 8 的写入获准，而苏醒的旧节点携带过时令牌 7 的写入被存储层直接拦截</figcaption></figure>
+<p>此外，恢复链路中的重试（如读检查点或会合请求）必须遵守严格的防御纪律：仅对<strong>幂等（Idempotent）</strong>或带稳定去重 ID 的操作自动重试；每次重试继承调用方的绝对截止时间而非重置超时；使用带随机抖动（Jitter）的指数退避分散请求；并将重试预算统一收归单一控制层管理，防止多层各自疯狂重试引发放大风暴。</p>
+<div class="callout"><p><strong>计算演练：恢复时间预算与线性扩展危机</strong></p>
+<p><strong>场景</strong>：1,024 卡集群训练 175B 模型（检查点 2.45 TB）。</p>
+<ul>
+<li><strong>$T_{\text{detect}}$</strong>：60 秒（保守心跳超时含确认重试）；</li>
+<li><strong>$T_{\text{restart}}$</strong>：3 分钟（调度排队 + 容器拉起 + Python 导入 + NCCL 初始化）；</li>
+<li><strong>$T_{\text{load}}$</strong>：24.5 秒（100 GB/s 共享存储全量读取；存活节点若读本地 NVMe 的 19.1 GB/节点分片仅需约 3.8 秒）；</li>
+<li><strong>$T_{\text{warmup}}$</strong>：2 分钟（JIT 核函数编译、数据流水线预灌、TCP 建连）。</li>
+</ul>
+<p><strong>单次总恢复耗时</strong>：$T_{\text{recovery}} \approx 6.4\text{ 分钟}$（即运营侧 MTTR）。</p>
+<p><strong>规模对比洞察</strong>（按纯 GPU 基线对比下界）：</p>
+<ul>
+<li>在 <strong>1,024 卡</strong>集群上，MTBF 约 49 小时（0.49 次/天），每日恢复停机约 3 分钟，占比仅 <strong>0.2%</strong>；</li>
+<li>扩展至 <strong>10,000 卡</strong>集群时，纯 GPU MTBF 降至 5 小时（4.8 次/天），每日恢复停机暴增至 <strong>31 分钟（2.1% 开销）</strong>，相当于每天直接蒸发 <strong>5,127 GPU-小时</strong>！</li>
+</ul>
+<p>由于故障频次随卡数 $N$ <strong>线性</strong>增长，当单次 $T_{\text{recovery}}$ 固定时，恢复停机开销随 $N$ <strong>线性</strong>恶化；而前文 Young-Daly 最优检查点开销仅随 $\sqrt{N}$ 增长。因此，随着集群迈向超大规模，缩短 $T_{\text{recovery}}$ 终将超越检查点优化成为首要矛盾。</p>
+</div>
+<h3 id="热重启与冷重启对比">热重启与冷重启对比</h3>
+<p>上述杀掉全部进程、从磁盘全量重载的流程称为<strong>冷重启（Cold Restart）</strong>——逻辑简单、状态干净，但在单卡故障时白白丢弃了其余上千张健康卡显存中完好无损的权重与优化器状态。<strong>热重启（Warm Restart）</strong>则在单节点故障时保留全部存活进程与显存状态，仅由调度器替换故障节点，新节点从同组数据并行对等副本（或最新检查点）获取缺失分片并动态重建通信器。需要严守一致边界：只有当替换节点的状态能精确重建至存活节点当前步数时，才能免去全群重载与预热；否则仍需整体回滚至共同检查点。成熟生产集群通常将热重启作为单节点故障的快速路径，将冷重启保留为兜底安全网。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">对比维度</th>
+<th style="text-align:left">冷重启（Cold Restart）</th>
+<th style="text-align:left">热重启（Warm Restart）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>规划恢复耗时</strong></td>
+<td style="text-align:left">4–10 分钟（全群重载与预热）</td>
+<td style="text-align:left">30–90 秒（仅单节点重载）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>状态保证</strong></td>
+<td style="text-align:left">全体 Rank 从同一已验证检查点恢复</td>
+<td style="text-align:left">假定存活节点显存状态未受污染</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>工程实现复杂度</strong></td>
+<td style="text-align:left">简单：全部终止、全部重载</td>
+<td style="text-align:left">复杂：需无泄漏的动态成员与通信器重建</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>恢复中途再次故障</strong></td>
+<td style="text-align:left">重试冷重启</td>
+<td style="text-align:left">自动降级回退至冷重启</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>最佳适用场景</strong></td>
+<td style="text-align:left">相关性多节点故障、SDC 回滚至历史快照</td>
+<td style="text-align:left">常规单节点/单 GPU 硬件故障</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：冷重启与热重启的工程权衡。热重启将单节点故障恢复从分钟级压缩至数十秒，但依赖复杂的动态成员管理，仍需冷重启兜底。</em></p>
+<h3 id="恢复自动化流水线">恢复自动化流水线</h3>
+<p>在每天爆发多次故障的万卡集群上，恢复路径绝不能等待人工响应，必须由集群控制面运行四阶段自治闭环：</p>
+<ol>
+<li><strong>健康监控守护进程（Sidecar）</strong>：持续采集 GPU 硬件遥测（ECC 计数、温度、风扇、NVLink 状态）与训练应用指标（Loss、步耗时）；</li>
+<li><strong>故障分类器</strong>：精准区分致命硬件错误（如 NVIDIA Xid 48 双比特不可纠正 ECC 错误）、瞬态拥塞与热降频等性能退化；</li>
+<li><strong>动作选择器</strong>：选择与受影响状态及通信组匹配的最小代价动作——单 Rank 挂起通常需重建整个通信组，确认硬件损坏需排水并拉起热备，网络分区可短时等待并在超时后启用围栏替换；</li>
+<li><strong>验证阶段</strong>：运行录制好的“金丝雀批次（Canary Batch）”检验恢复后的 Loss 与梯度统计量，异常则回退更早快照。</li>
+</ol>
+<div class="callout"><p><strong>实战案例（2024）：每隔几小时就故障一次的万卡预训练（Meta Llama 3 405B）</strong></p>
+<ul>
+<li><strong>背景</strong>：Meta 在 16,384 张 H100 GPU 上对 Llama 3 405B 进行预训练，在 54 天快照期内记录了 419 次非预期中断（平均每 <strong>3.1 小时</strong>一次）。</li>
+<li><strong>成果</strong>：尽管高频中断，Meta 依然实现了 <strong>90% 以上</strong>的有效训练时间（Useful Training Time / Elapsed Time），整个周期内需要人工深度介入的事故仅有 <strong>3 次</strong>。</li>
+<li><strong>关键手段</strong>：大幅压缩作业启动与检查点保存耗时，研发全自动故障诊断与恢复工具链，并借助通信追踪（Communication Traces）精准定位卡死的集合通信与慢速节点。</li>
+<li><strong>系统教训</strong>：在机群规模下，<strong>高可靠性是恢复系统的属性，而非底层硬件的属性</strong>。自动化闭环而非运维人力守住了万卡集群的有效算力产出。</li>
+</ul>
+</div>
+<h3 id="掉队者与停机故障的区分">掉队者与停机故障的区分</h3>
+<p>并非所有恢复决策都始于进程崩溃。当同步训练中的某一张 GPU 未死机却大幅降速时，所有健康节点都会被死死卡在 AllReduce 栅栏前。</p>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/vol2_fault_tolerance_margin_003.svg" alt="单个掉队节点（Straggler）将整个同步集群的全部健康节点拖死在 AllReduce 栅栏前" loading="lazy" /><figcaption>单个掉队节点（Straggler）将整个同步集群的全部健康节点拖死在 AllReduce 栅栏前</figcaption></figure>
+<div class="callout"><p><strong>视角：掉队者还是故障？</strong></p>
+<p>在简化的无重叠同步模型下，整群单步耗时取决于最慢的那个 Rank：</p>
+<p>\[T_{\text{step,straggler}}(N) = \max\left(T_{\text{rank}_0}, T_{\text{rank}_1}, \dots, T_{\text{rank}_{N-1}}\right) + T_{\text{comm}}(N)\]</p>
+<p>单台节点慢 10%，就能让上千台节点白白损失 10% 的算力。然而掉队者算出的结果往往完全正确，诱因多为热降频、退化线缆、操作系统后台任务（内存巡检、日志轮转）或存储拥塞等<strong>灰故障</strong>或系统抖动。容错策略必须在“<strong>缓解</strong>（保留作业继续运行并消除慢点）”与“<strong>恢复</strong>（将慢节点视作故障强行替换重启）”之间抉择：留着慢节点会持续扣减每步的<strong>程序有效吞吐（Program Goodput）</strong>，强行替换则会一次性消耗<strong>运行时有效吞吐（Runtime Goodput）</strong>。</p>
+</div>
+<p>因此，系统必须在存活心跳之外加入<strong>进度监测</strong>：记录各 Rank 的步耗时或到达集合通信的时间，与全局中位数持续对比；若某节点连续多步超出中位数一定容差即触发告警。常见掉队者缓解手段包括：动态负载均衡、支持有界陈旧度的算法、备份工作节点（Backup Workers，冗余派发并先到先得但不重复计入梯度），以及基于温度与可纠正 ECC 增速趋势的<strong>主动预防性替换（Proactive Replacement）</strong>。何时值得“止损换卡”，可通过损益平衡不等式定量判定：</p>
+<div class="callout"><p><strong>计算演练：掉队者税与替换盈亏平衡条件</strong></p>
+<p><strong>问题</strong>：1,024 卡集群正常单步耗时 1 秒。单张 GPU 因热降频降速至 50%，单步耗时变为 2 秒，迫使另外 1,023 张健康卡全部空等。求吞吐与资金损失。</p>
+<ul>
+<li><strong>吞吐损失</strong>：有效速度降至 0.5 步/秒——<strong>仅 0.1% 的硬件退化，直接摧毁全群 50% 的算力！</strong></li>
+<li><strong>每小时浪费</strong>：$1{,}024 \times 50\% \times 2\text{ 美元/GPU-小时} = 1{,}024\text{ 美元/小时}$。</li>
+</ul>
+<p><strong>替换盈亏平衡准则</strong>：假设该降速预计还会持续 $K$ 个有效更新步，退化步耗时为 $T_{\text{slow}}$，健康步耗时为 $T_{\text{healthy}}$。检测耗时 $T_{\text{detect}}$ 已成沉没成本，仅当替换后节省的时间超过后续恢复与重算代价时，替换才划算：</p>
+<p>\[K(T_{\text{slow}} - T_{\text{healthy}}) > T_{\text{restart}} + T_{\text{load}} + T_{\text{warmup}} + T_{\text{replay}}\]</p>
+<p>若在排水慢节点前先优雅写入一次检查点，则用 $T_{\text{write}}$ 替换重算时间 $T_{\text{replay}}$。需注意，MTBF 刻画的是故障复发间隔，而非当前这次降速会持续多久。</p>
+</div>
+<p>要维持原有卡数替换慢节点，必须具备可用备机（$N+1$ 热备池降低分配等待但需承担常驻空置成本）。而当集群已无任何备用节点时，固定规模重启只能停机干等——这就引出了<strong>弹性恢复</strong>。</p>
+<div class="callout"><p><strong>自检清单：检测与恢复调优</strong></p>
+<ul>
+<li><strong>超时系数权衡</strong>：在心跳超时公式 $T_{\text{timeout}} = H + k\sigma_d$ 中，将 $k$ 从 5 降至 3 会改善哪类延迟，又会恶化哪类误判？</li>
+<li><strong>冷/热重启选型</strong>：1,000 卡作业单卡故障且存活状态完好时应选热重启还是冷重启？哪两种条件会迫使系统退回冷重启？</li>
+<li><strong>热备经济学</strong>：解释热备节点如何压缩恢复延迟，以及集群为此支付的常驻代价。</li>
+<li><strong>掉队者决策</strong>：决定“忍受慢节点”还是“击杀替换”的核心量化不等式是什么？</li>
+</ul>
+</div>
+<hr>
+<h2 id="弹性恢复">弹性恢复</h2>
+<p>假设一场 1,024 卡训练作业因硬件故障损失了一台 8 卡节点，而集群备用池恰好见底。固定规模策略会让剩下的 1,016 张 GPU 彻底停摆，苦等配额释放；<strong>弹性恢复（Elastic Recovery）</strong>则允许作业在剩余算力仍能承载模型状态与并行切分的前提下，动态缩容并继续推进训练。</p>
+<div class="callout"><p><strong>定义：弹性训练（Elastic Training）</strong></p>
+<p><strong>弹性训练</strong>是指分布式训练作业在节点成员数量发生变化时（通常经由协调的工作组重启），动态调整活跃工作节点规模的能力。</p>
+<ol>
+<li><strong>核心意义</strong>：将永久性容量损失转化为短暂中断叠加吞吐小幅下调。纯数据并行的 1,024 卡作业丢失 8 卡后仍保留 99.2% 的算力；张量并行（TP）与流水线并行（PP）作业则还需满足合法切分约束，且保留的设备比例不必然等同于保留的吞吐比例。恢复策略必须通过增加梯度累积步数保持有效全局批大小（Global Batch Size），或重新校验缩批后的优化超参。</li>
+<li><strong>关键辨析</strong>：不同于苦等替换硬件以凑齐原规模的固定重启，弹性恢复允许以变化后的卡数续训（重建成员、重新编排 Rank 与状态期间训练仍会短暂暂停）。</li>
+<li><strong>常见陷阱</strong>：切勿以为弹性是“自动生效的魔法”。训练框架、数据加载器与编排器必须严密协同，确保缩容过程中既不漏掉样本也不重复计算样本。</li>
+</ol>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/elastic-flow.svg" alt="弹性训练三阶段流程：第一阶段 4 节点满载运行 AllReduce 环；第二阶段 Node 3 宕机，存活节点在会合点暂停并加载一致检查点；第三阶段重组为 3 节点环，各节点分片增加 33%，以约 75% 吞吐无缝续训" loading="lazy" /><figcaption>弹性训练三阶段流程：第一阶段 4 节点满载运行 AllReduce 环；第二阶段 Node 3 宕机，存活节点在会合点暂停并加载一致检查点；第三阶段重组为 3 节点环，各节点分片增加 33%，以约 75% 吞吐无缝续训</figcaption></figure>
+<h3 id="恢复自适应机制">恢复自适应机制</h3>
+<p>当故障导致活跃工作节点减少时，弹性恢复必须在恢复计算前完成四项一致性自适应调整：</p>
+<ol>
+<li><strong>批大小与学习率调整</strong>：节点减少后，若维持单卡微批与累积步数不变，全局批大小将随之缩小，改变了优化动力学；此时可采用线性或平方根学习率缩放规则（缩容时平方根规则对学习率的下调更温和，但均需针对具体优化器与调度器实证验证）。</li>
+<li><strong>梯度累积保批（Gradient Accumulation）</strong>：更稳妥的替代方案是让每个存活节点在同步前多跑若干微批以维持原有的全局有效批大小（例如卡数减半则累积步数翻倍），从而保留原有学习率曲线（注：批大小相等不保证逐比特更新完全一致，也不保证依赖微批统计量的 BatchNorm 行为完全等价）。</li>
+<li><strong>数据加载器重分配</strong>：按恢复后的训练步数与新成员数重新切分逻辑输入流，保证扩缩容本身既不丢样本也不重复计入样本（回滚检查点重放被丢弃的步数是正常行为，但在恢复后的同一轮流中重复采样则是严重 Bug）。</li>
+<li><strong>ZeRO/FSDP 状态重分片</strong>：若参数与优化器状态无冗余地单份切分在全群上，丢节点即丢失内存唯一副本，必须先从持久化检查点重载完整代际再按新节点数重新切分；若采用混合分片（Hybrid Sharding）在多个数据并行组间保留内存副本，则可直接从存活对等副本组经网络拉取缺失分片而无需触碰磁盘，随后再重分配归属权。</li>
+</ol>
+<h4>竞价实例抢占作为一类故障</h4>
+<p>云端<strong>竞价/可抢占实例（Spot / Preemptible Instances）</strong>价格远低于按需实例（例如参考价 0.70 美元/GPU-小时 vs 2 美元/GPU-小时），但随时可能被云厂商回收。一旦节点被抢占，恢复面临与硬件宕机完全相同的状态缺失与成员重组难题（若提供提前抢占通知，则可抢先触发优雅保存与排水）。固定规模作业在被抢占后只能干等配额凑齐，而弹性作业能以缩减规模迅速续训；但若抢占过于频繁，反复检测、重载与重建的停机开销也会吞噬掉低价红利。</p>
+<div class="callout"><p><strong>灯塔案例 · 原型 C（联邦 MobileNet）：节点掉线即常态</strong></p>
+<p>边缘与移动端联邦学习将节点流失推向极致。训练按“轮次（Round）”进行：协调者将当前模型下发给一批处于充电、闲置与联网状态的手机客户端，并汇总返回的更新。设备在轮次中途断电、断网或退出完全是常态而非待修故障。因此协调者每轮会<strong>超额招募</strong>客户端并设立轮次截止时间：只要兼容更新数达标即关闭本轮，否则放弃本轮。模型版本核验（联邦版的“纪元围栏”）阻止基于旧版本算出的滞后更新污染新聚合，但版本核验与加权聚合无法消除设备掉线带来的参与偏差；协调者检查点必须完整保存模型、轮次位置以及持久化优化器与采样状态。</p>
+</div>
+<h4>弹性恢复框架支持对比</h4>
+<p>不同分布式框架对弹性恢复链条（成员探测、进程重启、状态重分片、批大小调整）的自动化程度差异显著：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">框架</th>
+<th style="text-align:center">故障检测机制</th>
+<th style="text-align:center">自动重启恢复</th>
+<th style="text-align:center">状态重分片</th>
+<th style="text-align:center">集群编排集成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>PyTorch Elastic</strong></td>
+<td style="text-align:center">会合（Rendezvous）超时</td>
+<td style="text-align:center">是</td>
+<td style="text-align:center">手动（用户代码）</td>
+<td style="text-align:center">Slurm、Kubernetes、独立模式</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>DeepSpeed</strong></td>
+<td style="text-align:center">外部监控</td>
+<td style="text-align:center">基于检查点</td>
+<td style="text-align:center">视部署配置而定（含通用检查点）</td>
+<td style="text-align:center">外部调度器</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Ray Train</strong></td>
+<td style="text-align:center">Actor 监管树</td>
+<td style="text-align:center">检查点重试路径</td>
+<td style="text-align:center">检查点重载</td>
+<td style="text-align:center">Ray Cluster</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Horovod Elastic</strong></td>
+<td style="text-align:center">Driver 心跳</td>
+<td style="text-align:center">是</td>
+<td style="text-align:center">手动（用户代码）</td>
+<td style="text-align:center">Slurm、Kubernetes</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：主流弹性恢复框架能力对比。多数框架已自动化成员重组与重启，但状态重分片及批大小/学习率策略仍高度依赖应用层或检查点重载。</em></p>
+<h3 id="面向特定模型的训练容错">面向特定模型的训练容错</h3>
+<p>正因为框架将应用级状态交由用户脚本管理，仅恢复模型权重绝不等于有效重启：丢失课程学习（Curriculum）文档游标的 LLM 会重复训练同一批语料，回滚了嵌入表的在线推荐系统会瞬间输出过时的用户偏好。设计模型专属容错必须从<strong>“丢了哪项状态会让重启在数学或经济上失效”</strong>出发：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">工作负载</th>
+<th style="text-align:left">面临风险的关键状态</th>
+<th style="text-align:left">检查点与恢复工程含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>大语言模型（LLM）</strong></td>
+<td style="text-align:left">优化器状态、课程学习位置、文档游标、长上下文调度</td>
+<td style="text-align:left">保留关键 FP32 优化器状态，通过 ZeRO/FSDP 分片异步写入，并保存精确数据调度游标以延续优化轨迹</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>在线推荐系统</strong></td>
+<td style="text-align:left">嵌入表新鲜度、特征存储版本</td>
+<td style="text-align:left">采用增量检查点、分层检查点与嵌入表版本控制以保鲜；接受陈旧或近似状态需另立质量契约</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>视觉模型（Vision）</strong></td>
+<td style="text-align:left">数据增强随机种子、打乱顺序、BatchNorm 统计量、渐进分辨率调度</td>
+<td style="text-align:left">完整捕获控制输入流与归一化的随机状态，仅存权重无法复现训练轨迹</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>科学计算 ML</strong></td>
+<td style="text-align:left">物理模拟器状态、搜索前沿、已探索配置集、验证种子</td>
+<td style="text-align:left">将模型、模拟器、搜索进度与随机态视为同一一致性单元，防止重复探索或对比失效</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：面向不同工作负载的训练恢复状态不变量。</em></p>
+<p>一旦训练完成的模型部署上线面向真实用户，容错的工程算盘就会发生根本反转——从保护<strong>数周的离线批算进度</strong>，转向守护<strong>毫秒级的在线响应延迟</strong>。</p>
+<hr>
+<h2 id="推理服务容错">推理服务容错</h2>
+<p>当用户对语音助手说“关灯”时，他们绝不会容忍推理服务器花五分钟从检查点慢慢重启。在线推理服务必须在底层 GPU 宕机时依然保持毫秒级响应。$\text{C}^3$ 预算随之转向：训练投入协调时间以防止故障抹除已完成算力，而服务投入<strong>常驻冗余算力与路由协调</strong>以守住在线延迟契约。</p>
+<p>一个<strong>服务副本（Serving Replica）</strong>是可接收请求的完整模型实例；路由层选定副本，就绪探针确认其具备服务能力。副本既可能共享外部状态存储，也可能将请求状态缓存在加速器显存中——因此替换了算力节点，未必替换了请求所必需的上下文状态。</p>
+<h3 id="无状态与有状态推理服务">无状态与有状态推理服务</h3>
+<p>推理服务容错的首要架构分野在于<strong>请求状态存放于何处</strong>，它决定了故障转移是简单的“换机重试”还是昂贵的“状态重建”：</p>
+<ul>
+<li><strong>无状态推理服务（Stateless Serving）</strong>：模型工作节点在请求之间不保留任何必需的会话状态（如单图分类、单帧目标检测、单轮文本分类、单条向量嵌入），全部上下文随请求传入或存于外部持久存储（注意：外部存储本身仍是可靠性依赖）。故障转移极为轻快：负载均衡将流量剔除出不健康副本，在途请求直接重试至其他就绪副本即可，零会话状态丢失。</li>
+<li><strong>有状态推理服务（Stateful Serving）</strong>：后续计算强依赖工作节点本地留存的会话状态——最典型的是 Transformer 多轮对话中的 <strong>KV Cache</strong>（缓存先前所有 Token 的注意力键/值投影，属<strong>派生状态</strong>：只要权威对话文本历史与兼容模型版本尚存，新节点即可通过重算重建，但若连原始文本历史也一并丢失则无法重建）；流式语音识别上下文、推荐会话状态与交互式文档编辑亦属此类。副本宕机不仅损失算力，还损失了承载质量的上下文状态。</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">维度</th>
+<th style="text-align:center">无状态服务</th>
+<th style="text-align:center">有状态服务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>请求路由</strong></td>
+<td style="text-align:center">任意健康副本</td>
+<td style="text-align:center">会话亲和（Session-Affine）指定副本</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>故障影响</strong></td>
+<td style="text-align:center">在其他副本直接重试</td>
+<td style="text-align:center">面临潜在会话状态丢失</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>恢复复杂度</strong></td>
+<td style="text-align:center">重启并加载模型权重</td>
+<td style="text-align:center">需重载状态并重建上下文</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>冗余模式</strong></td>
+<td style="text-align:center">双活/多活（Active-Active）副本</td>
+<td style="text-align:center">状态复制 + 备用副本</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>检测后动作</strong></td>
+<td style="text-align:center">直接路由或重试至就绪节点</td>
+<td style="text-align:center">先恢复必需状态，再路由或重试</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：无状态与有状态推理服务容错对比。有状态恢复在检测之后额外引入了状态重建工作；端到端故障转移耗时还需叠加探针超时、路由切换与重试。</em></p>
+<h3 id="冗余与副本复制">冗余与副本复制</h3>
+<h4>可用性计算</h4>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/vol2_fault_tolerance_margin_004.svg" alt="冗余副本数从 1 增至 3，可将单副本 99% 可用性对应的年停机 3.65 天骤降至 31.5 秒" loading="lazy" /><figcaption>冗余副本数从 1 增至 3，可将单副本 99% 可用性对应的年停机 3.65 天骤降至 31.5 秒</figcaption></figure>
+<p>推理服务冗余正是前文并联可靠性模型在可用性上的应用。若单副本可用性为 $A_{\text{single}}$，部署 $k$ 个相互独立的等价副本后，系统理论可用性为：</p>
+<p>\[A_{\text{system}} = 1 - (1 - A_{\text{single}})^k\]</p>
+<p>单副本 99% 可用性意味着每年停机 <strong>3.65 天</strong>；2 个独立副本即跃升至 99.99%（年停机 <strong>52.6 分钟</strong>）；3 个独立副本可达 99.9999%（年停机仅 <strong>31.5 秒</strong>）。务必警惕前提假设：各副本故障必须严格独立，且存活副本具备承接全部流量的容量余量；共享供电、共享网络或相同的软件 Bug 会将实际可用性大幅拉低。</p>
+<h4>复制拓扑与故障域放置</h4>
+<p>在流量切分拓扑上，两种经典架构做出了相反押注：</p>
+<ul>
+<li><strong>多活复制（Active-Active）</strong>：入口流量均匀分摊给全部在线副本（例如三副本各承接约 1/3 流量），充分利用每一张加速卡，但每个副本必须预留足够负载余量，以确保任一副本宕机时存活副本能平滑接管其流量而不被压垮。</li>
+<li><strong>主备复制（Active-Passive）</strong>：全部流量由主副本处理，热备副本预先将模型权重常驻显存处于待命状态；故障切换极其迅速简单，代价是主副本健康期间热备算力完全空置。</li>
+</ul>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/serving-redundancy.svg" alt="推理服务冗余拓扑对比：左侧多活（Active-Active）均分流量但要求存活副本预留接管余量；右侧主备（Active-Passive）以常驻闲置热备换取最简洁快速的故障切换" loading="lazy" /><figcaption>推理服务冗余拓扑对比：左侧多活（Active-Active）均分流量但要求存活副本预留接管余量；右侧主备（Active-Passive）以常驻闲置热备换取最简洁快速的故障切换</figcaption></figure>
+<p><strong>跨地域多活复制（Geographic Replication）</strong>将同一权衡延伸至区域级灾备：跨区路由增加网络延迟，单区宕机时存活区域需承接洪峰并重建会话；当故障区域恢复上线时，流量必须<strong>渐进回切</strong>，否则冰冷的空缓存与冷副本会瞬间被突发流量再度打垮。无论采用何种拓扑，副本放置必须跨越对应的物理故障域边界（跨机、跨机架、跨可用区 AZ、跨地域 Region）。</p>
+<h3 id="故障转移机制">故障转移机制</h3>
+<h4>健康检查</h4>
+<p>服务侧健康检查在存活探针与就绪探针（确认权重已加载、加速器已初始化、预热完成且特征存储等下游可达）之上，还应叠加<strong>推理正确性探针（Inference Check）</strong>——向模型发送固定已知输入并核对输出是否符合预期，专门拦截“进程存活却吐出乱码”的静默失效。</p>
+<p>探针参数直接划定了故障切换窗口。例如：检测间隔 5 秒、单次超时 2 秒、连续失败阈值 3 次，则故障副本从宕机到被移出负载均衡列表需要 <strong>12–17 秒</strong>。在此窗口内路由到该副本的请求只能靠客户端在剩余毫秒级截止时间内快速重试到其他就绪副本自救；探针剔除保护的是后续新流量。缩短间隔虽加快剔除，却会在高负载瞬时抖动时误杀健康副本，造成雪上加霜；相应地，设置恢复成功阈值（如连续 2 次探针通过）可防止反复震荡的不稳定副本过早接回流量。</p>
+<h4>会话亲和与有状态故障转移</h4>
+<p>有状态服务通过 Cookie、请求头或 IP 哈希将同一会话固定路由至同一副本（<strong>会话亲和</strong>），但这只保局部性，不提供故障备份。一旦绑定副本宕机，系统须在四种状态处理策略间权衡：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">方案</th>
+<th style="text-align:center">恢复延迟</th>
+<th style="text-align:center">状态保障强度</th>
+<th style="text-align:center">运维复杂度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>接受状态丢失</strong></td>
+<td style="text-align:center">快</td>
+<td style="text-align:center">无（仅在可重建或允许降级上下文时有效）</td>
+<td style="text-align:center">低</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>会话状态检查点</strong></td>
+<td style="text-align:center">中</td>
+<td style="text-align:center">一致快照；快照之后的最新更新可能丢失</td>
+<td style="text-align:center">中</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>同步状态复制</strong></td>
+<td style="text-align:center">快</td>
+<td style="text-align:center">强一致（在声明的确认与故障模型下）</td>
+<td style="text-align:center">高</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>外部分布式存储（如 Redis）</strong></td>
+<td style="text-align:center">快</td>
+<td style="text-align:center">可配置（依赖外部存储自身的持久与可用契约）</td>
+<td style="text-align:center">中</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：有状态服务故障转移方案对比。</em></p>
+<h3 id="面向特定模型的服务容错">面向特定模型的服务容错</h3>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/fault_tolerance_kv_live_state_ladder.svg" alt="状态损失悬殊对比：重试一张图像分类请求零状态损失，而丢失一场 128K 上下文的 Llama-70B 对话会瞬间蒸发约 43 GB 活跃 KV Cache" loading="lazy" /><figcaption>状态损失悬殊对比：重试一张图像分类请求零状态损失，而丢失一场 128K 上下文的 Llama-70B 对话会瞬间蒸发约 43 GB 活跃 KV Cache</figcaption></figure>
+<p>不同在线推理负载面临的核心状态风险截然不同，因此服务容错策略必须与各自的状态损失预算精准对齐：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">服务负载</th>
+<th style="text-align:left">丢失代价高昂的状态</th>
+<th style="text-align:left">核心容错策略</th>
+<th style="text-align:left">降级路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>LLM 多轮对话</strong></td>
+<td style="text-align:left">KV Cache、对话上下文、前缀状态</td>
+<td style="text-align:left">对高价值会话复制或保存 KV 快照；仅在延迟预算允许时重算</td>
+<td style="text-align:left">从文本历史重算、复用缓存前缀，或提示重试</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>在线推荐服务</strong></td>
+<td style="text-align:left">实时用户特征、物品特征、嵌入向量</td>
+<td style="text-align:left">跨区复制特征存储、缓存热点特征、将新鲜度纳入可靠性监控</td>
+<td style="text-align:left">以可测量的质量损失为代价返回陈旧或默认特征</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>视觉推理服务</strong></td>
+<td style="text-align:left">预处理状态、设备健康、端侧输入</td>
+<td style="text-align:left">无状态请求直接跨副本重试；预处理或硬件异常时<strong>故障关闭（Fail Closed）</strong></td>
+<td style="text-align:left">切换轻量本地模型、延迟推理或返回低置信度拒答</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：面向典型推理工作负载的服务恢复状态不变量。</em></p>
+<p>在长上下文 LLM 对话中，KV Cache 体量惊人——以 Llama 70B 模型在 128K 上下文长度、BF16 精度下为例，单场对话的 KV Cache 就高达约 <strong>43 GB</strong>。丢失它意味着重跑整段上下文预填充（Prefill），耗时动辄数秒至数分钟，极易击穿在线 SLO；对于正在流式吐字的在途响应，恢复逻辑还必须清楚客户端已收到哪些 Token，避免重试造成重复或覆盖。工程上需在“无冗余重算”、“周期性 KV 检查点”、“热备 KV 复制”与“共享前缀缓存（Prefix/Prompt Caching）”之间权衡。推荐服务则以<strong>特征新鲜度</strong>为生命线，通过跨区特征库、本地热缓存与新鲜度监控防止“服务在线但推荐全靠过时特征”的语义失效。视觉服务虽然无状态易重试，但在发现预处理畸变或显存不可纠正错误时必须果断<strong>故障关闭（Fail Closed）</strong>，宁可拒答也不吐出不可信结果。</p>
+<p>当所有冗余与状态重建手段都无法在截止时间内交付完整服务时，系统就必须启动预先设计好的<strong>优雅降级</strong>。</p>
+<hr>
+<h2 id="优雅降级">优雅降级</h2>
+<p>某大型电商平台在遭遇区域性网络中断时，瞬间失去了访问重型 GPU 推荐集群的链路。平台并未向用户展示空白报错页，而是毫秒级切换至预计算的热门商品兜底列表。前文服务容错致力于保住 100% 的完整能力，而<strong>优雅降级（Graceful Degradation）</strong>规定了当所有冗余防线都被击穿时，系统应如何有尊严地活下去。</p>
+<div class="callout"><p><strong>定义：优雅降级（Graceful Degradation）</strong></p>
+<p><strong>优雅降级</strong>是一种容错策略：当系统遭遇资源耗尽或组件故障时，主动以受控方式削减部分服务质量（如回退至更小模型、返回缓存结果或截断部分输出），而非彻底宕机，从而在降级能力下维持可度量的服务可用性。</p>
+<ol>
+<li><strong>核心意义</strong>：将彻底停服风险转化为受控的质量折损（如重排大模型回退至协同过滤）。工程权衡须同时计入保住的请求量与降级期间损失的业务效用。</li>
+<li><strong>关键辨析</strong>：区别于全盘报错的硬崩溃，优雅降级沿着预先定义的<strong>能力阶梯</strong>逐级平滑过渡，每一档回退都具备事先验证过的精度、延迟与资源画像。</li>
+<li><strong>常见陷阱</strong>：优雅降级绝不是系统天生自带的属性，必须事前显式预工程化——回退模型须预加载、预计算结果须常备、切换条件须自动化且每一档降级路径须经上线前压测验证。</li>
+</ol>
+</div>
+<h3 id="降级维度">降级维度</h3>
+<p>降级预案必须在事故爆发前明确指出“优先牺牲哪一项服务属性”：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">降级维度</th>
+<th style="text-align:left">系统牺牲的属性</th>
+<th style="text-align:left">典型回退手段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>质量（Quality）</strong></td>
+<td style="text-align:left">模型精度或排序效果</td>
+<td style="text-align:left">切换更轻量模型（如多塔深度学习推荐回退至协同过滤）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>延迟（Latency）</strong></td>
+<td style="text-align:left">响应速度</td>
+<td style="text-align:left">加大批处理规模，在高负载下优先保吞吐与模型精度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>覆盖率（Coverage）</strong></td>
+<td style="text-align:left">结果完备度</td>
+<td style="text-align:left">搜索仅返回 Top-10 而非 Top-100 结果</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>新鲜度（Freshness）</strong></td>
+<td style="text-align:left">计算结果时效性</td>
+<td style="text-align:left">故障期间提供一小时前的缓存新闻或推荐候选集</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>特征完备度</strong></td>
+<td style="text-align:left">输入信息丰富度</td>
+<td style="text-align:left">实时用户历史不可用时，仅凭静态内容特征打分</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：优雅降级五大预设维度。不同业务不可互换：搜索常舍覆盖率保新鲜度，推荐常舍新鲜度保延迟，交互助手则常舍部分模型质量保会话不断线。</em></p>
+<h3 id="优雅降级策略">优雅降级策略</h3>
+<p>将上述维度落地的操作阶梯依次为：<strong>模型回退 $\to$ 特征回退 $\to$ 负载削减</strong>。</p>
+<h4>模型回退与特征回退</h4>
+<p><strong>模型回退（Model Fallback）</strong>维护多档资源消耗递减的模型梯队。例如图像分类服务可构建四级阶梯：主力模型 ViT-Large（3.07 亿参数，88% ImageNet Top-1）$\to$ 次级模型 EfficientNet-B4（1,900 万参数，83%）$\to$ 三级模型 MobileNet-V3-Large（540 万参数，75%）$\to$ 静态兜底（缓存标签、粗粒度类目或明确不可用提示）。深度学习推荐系统常借助简单线性排序器或热门榜兜底，因为重型模型往往只在最后几个百分点的精度上发力，而轻量启发式即可贡献绝大部分基础效用。</p>
+<p><strong>特征回退（Feature Fallback）</strong>按特征对预测质量的实测贡献划分四级策略（注意：替代默认值或缓存向量必须在训练或评估阶段验证过与模型输入分布兼容，不可随意塞入异构编码器向量）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">特征等级</th>
+<th style="text-align:center">典型示例</th>
+<th style="text-align:center">缺失处置动作</th>
+<th style="text-align:center">示例质量折损预算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>关键（Critical）</strong></td>
+<td style="text-align:center">用户 ID、物品 ID</td>
+<td style="text-align:center">直接拦截请求</td>
+<td style="text-align:center">无法提供服务</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>重要（Important）</strong></td>
+<td style="text-align:center">用户历史、物品属性</td>
+<td style="text-align:center">填充群体默认值</td>
+<td style="text-align:center">5%–10% 质量损失</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>有用（Useful）</strong></td>
+<td style="text-align:center">实时上下文信号</td>
+<td style="text-align:center">使用最近缓存值</td>
+<td style="text-align:center">2%–5% 质量损失</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>可选（Optional）</strong></td>
+<td style="text-align:center">次要辅助信号</td>
+<td style="text-align:center">直接省略</td>
+<td style="text-align:center">$< 2\%$ 质量损失</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：特征优雅降级四级阶梯，将二元的“特征可用与否”转化为可控的质量预算。</em></p>
+<h4>负载削减、准入控制与熔断器</h4>
+<p>当模型与特征降级仍无法抵挡过载时，必须启动<strong>负载削减（Load Shedding）</strong>，主动丢弃部分请求以保全系统不致全面雪崩。相比一视同仁的随机丢弃，<strong>基于优先级的负载削减</strong>按预设商业契约保护核心流量（付费用户优先于免费用户、创收请求优先于离线分析、交互流量优先于后台批处理）。入口处的<strong>准入控制（Admission Control）</strong>在队列溢出前拒收超额负载；面向下游依赖的<strong>熔断器（Circuit Breaker）</strong>在模型副本或特征库故障时快速失败（Fail Fast），防止单点慢依赖耗尽全群连接池。</p>
+<h4>渐进式触发实现与滞回控制</h4>
+<p>优雅降级需转化为闭环控制逻辑，根据尾延迟、错误率与特征库耗时激活对应回退，并采用<strong>渐进式比例放量</strong>与<strong>滞回控制（Hysteresis）</strong>（要求健康度持续稳定回升后再切回主力路径），避免系统在阈值边缘剧烈震荡：</p>
+<pre><code class="hljs language-python"><span class="hljs-comment"># 监控尾延迟以保护终端用户体验</span>
+<span class="hljs-keyword">if</span> p99_latency &gt; threshold:
+    activate_model_fallback()  <span class="hljs-comment"># 切换至更轻量快速的模型</span>
+
+<span class="hljs-comment"># 追踪下游错误率防止故障蔓延</span>
+<span class="hljs-keyword">if</span> error_rate &gt; threshold:
+    activate_circuit_breaker()  <span class="hljs-comment"># 快速失败，阻断级联雪崩</span>
+
+<span class="hljs-comment"># 特征库变慢影响推荐质量时触发特征降级</span>
+<span class="hljs-keyword">if</span> feature_store_latency &gt; threshold:
+    activate_feature_fallback()  <span class="hljs-comment"># 启用缓存或默认特征</span>
+</code></pre>
+<h3 id="降级监控与告警">降级监控与告警</h3>
+<p>由于优雅降级是以<strong>质量换可用性</strong>，监控系统必须将这一交换彻底透明化，绝不能让仪表盘一片绿灯却悄然向用户喂送低质结果：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">监控信号</th>
+<th style="text-align:left">所暴露的质量折损</th>
+<th style="text-align:left">升级告警规则示例</th>
+<th style="text-align:left">事后复盘核心问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>回退模型请求占比</strong></td>
+<td style="text-align:left">主动降低模型能力以保服务在线</td>
+<td style="text-align:left">持续触发超过 5 分钟升级为警告（Warning）</td>
+<td style="text-align:left">回退路径是否仍保留了足够的用户价值？</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>默认特征请求占比</strong></td>
+<td style="text-align:left">依赖滞后导致输入信息丰富度下降</td>
+<td style="text-align:left">影响超过 50% 请求升级为严重告警（Critical）</td>
+<td style="text-align:left">哪个特征依赖需要追加副本或缓存？</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>负载削减丢弃率</strong></td>
+<td style="text-align:left">牺牲部分覆盖率以保全系统存活</td>
+<td style="text-align:left">熔断开启后丢弃率仍上升立即触发容量排查</td>
+<td style="text-align:left">准入控制是否足够早以阻断级联过载？</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>主力与回退质量差</strong></td>
+<td style="text-align:left">事故期间真实损失的产品效果</td>
+<td style="text-align:left">降级超过 1 小时即便可用率达标也强制升级</td>
+<td style="text-align:left">当前回退体验是否仍符合产品底线？</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：优雅降级监控与告警行动映射表。</em></p>
+<hr>
+<h2 id="分布式调试与可观测性">分布式调试与可观测性</h2>
+<p>凌晨两点，旗舰生成式 API 的延迟突然从 200 ms 飙升至 5 秒，而 CPU、内存与网络监控曲线却一片风平浪静。延迟违约足以触发预设的降级缓解，但要实施精准修复，工程师必须在数百个微服务与海量学习状态中揪出真正的卡顿根源。</p>
+<h3 id="分布式-ml-系统的诊断挑战">分布式 ML 系统的诊断挑战</h3>
+<p>分布式 ML 故障之所以极难定位，源自四重叠加难题：</p>
+<ol>
+<li><strong>非确定性与海森堡 Bug（Heisenbug）</strong>：网络时序抖动、线程调度、GPU 核函数执行顺序与浮点累加顺序均存在非确定性；插入诊断日志或采样探针本身就会扰动集合通信时序，令原本引发竞态或损坏的 Bug 在观测瞬间“凭空消失”。</li>
+<li><strong>部分故障的语义模糊</strong>：独立推进的节点与异步网络让对等节点无法分辨目标究竟是死机、过慢还是短暂失联。</li>
+<li><strong>机群规模压垮人工排查</strong>：成千上万组件涌出的海量遥测数据必须靠自动化工具过滤聚合。</li>
+<li><strong>模型行为维度</strong>：静默精度退化、NaN/Inf 算术传播、特定输入触发的数据依赖 Bug，以及模型正常学习带来的分布演化，都与传统系统报错迥异。</li>
+</ol>
+<h3 id="可观测性三大支柱">可观测性三大支柱</h3>
+<figure class="book-figure"><img src="../assets/images/vol2-07-fault-tolerance/observability-three-pillars.svg" alt="可观测性三大支柱协同诊断：指标（Metrics）定位“何时何地”出现异常，日志（Logs）揭示“发生了什么”具体事件上下文，链路追踪（Traces）串联端到端“请求路径”，通过共享标识符关联归因" loading="lazy" /><figcaption>可观测性三大支柱协同诊断：指标（Metrics）定位“何时何地”出现异常，日志（Logs）揭示“发生了什么”具体事件上下文，链路追踪（Traces）串联端到端“请求路径”，通过共享标识符关联归因</figcaption></figure>
+<ol>
+<li><strong>指标（Metrics）</strong>：将机群状态压缩为时间序列，最快触发自动响应（如 P99 延迟飙升触发负载削减、缓存命中率骤降触发特征回退、预测分布突变阻断发布）。</li>
+<li><strong>日志（Logs）</strong>：保留指标刻意丢弃的局部事件上下文。必须采用带统一关联字段（<code>trace_id</code>、<code>span_id</code>、服务名、模型版本、GPU ID 等）的结构化 JSON 日志：</li>
+</ol>
+<pre><code class="hljs language-json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;timestamp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2024-01-15T10:23:45.123Z&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;level&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ERROR&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;service&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;inference-server&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;trace_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;abc123&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;span_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;def456&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;GPU memory allocation failed&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;gpu_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;requested_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4294967296</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;available_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2147483648</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+<ol start="3">
+<li><strong>分布式链路追踪（Traces）</strong>：以 Trace 表示请求全旅程，以 Span 表示内部单个操作，经由 OpenTelemetry 等标准跨服务传递上下文，直观暴露延迟归属（如下所示，特征服务内部的用户/物品查询并发重叠，而 40 ms 集中在模型推理）：</li>
+</ol>
+<pre><code class="hljs language-text">Trace: user-request-12345
+|-- Span: api-gateway (5 ms)
+|   `-- Span: auth-service (2 ms)
+|-- Span: feature-service (15 ms)
+|   |-- Span: user-feature-lookup (8 ms)
+|   `-- Span: item-feature-lookup (12 ms)
+|-- Span: inference-service (45 ms)
+|   |-- Span: preprocessing (3 ms)
+|   |-- Span: model-inference (40 ms)
+|   `-- Span: postprocessing (2 ms)
+`-- Span: response-formatting (1 ms)
+Total: 66 ms
+</code></pre>
+<p>分布式训练作业同样适用这三大支柱，只是共享关联键从请求 ID 变为<strong>作业 ID + 训练步数 + Rank</strong>：指标追踪逐 Rank 步耗时、梯度范数与 Loss；日志记录错误、重启与集合通信超时；追踪记录各 Rank 进入与离开每次集合通信的时间戳（正是 Meta 在 Llama 3 预训练中揪出卡死通信与慢节点的利器）。</p>
+<h3 id="面向-ml-的专用调试">面向 ML 的专用调试</h3>
+<p>常规系统遥测之外，ML 系统还需在三个专属表面建立深度调试能力：</p>
+<h4>数值调试</h4>
+<p>IEEE 754 算术会沿数据依赖将 NaN（如 $0/0$ 或负数取对数）与 Inf（溢出或非零除以零）静默向下游传播而不触发进程崩溃。因此须在关键输出边界显式检测 NaN 并阻断发布，同时保留可重放输入引用：</p>
+<pre><code class="hljs language-python"><span class="hljs-comment"># 检测输出张量是否包含 NaN（防止损坏计算继续向下游传播）</span>
+<span class="hljs-keyword">if</span> torch.isnan(output).<span class="hljs-built_in">any</span>():
+    log.error(<span class="hljs-string">&quot;NaN detected in output&quot;</span>, request_id=request_id)
+    <span class="hljs-comment"># 调用方必须保留可重放输入引用，并阻断或替换该异常输出</span>
+</code></pre>
+<p>训练期应持续监控全局梯度范数、梯度分布直方图与逐层梯度范数，以便在失稳初现时迅速定位首个失稳网络层。在 FP16 混合精度训练中，由于其指数动态范围远窄于 FP32/BF16，动态损失缩放器（Dynamic Loss Scaler）会在捕获非有限梯度后下调缩放因子并跳过该步更新；结合梯度幅值、跳过步数与高精度重放，可将动态范围溢出与真正的硬件或算法缺陷清晰区分。</p>
+<h4>数据调试与校验</h4>
+<p>数据管道边界需叠加静态契约检验（格式、形状、取值范围、必填字段与编码）与动态分布监控（特征漂移、空值率突变、离群值比例以及中间变换统计快照），迅速剥离脏输入与模型内部数值缺陷。</p>
+<h4>掉队者分析与 GPU 异步计时陷阱</h4>
+<p>在推理服务中，慢副本或并发分支中的慢路径同样会拉爆端到端尾延迟。跨副本对比同类 Span 的 P50 与 P99 分位数可揪出异常慢节点，但必须避开 GPU 异步执行的经典计时陷阱：</p>
+<pre><code class="hljs language-python"><span class="hljs-comment"># 用计时上下文管理器归因各流水线阶段延迟</span>
+<span class="hljs-keyword">with</span> timer(<span class="hljs-string">&quot;feature_lookup&quot;</span>):
+    features = feature_store.lookup(ids)  <span class="hljs-comment"># 常见在线延迟瓶颈</span>
+<span class="hljs-keyword">with</span> timer(<span class="hljs-string">&quot;model_inference&quot;</span>):
+    predictions = model(features)  <span class="hljs-comment"># 注意：对异步 GPU 仅测得了主机提交核函数的时间！</span>
+</code></pre>
+<p>由于 GPU 核函数发射是异步的，宿主 CPU 上的普通 <code>timer</code> 仅记录了将算子排入 GPU 流的极短提交耗时，即便 GPU 严重热降频，该 Span 仍可能显得飞快，而真实延迟会被错误归咎到后续首个触发流同步或将结果拷回 CPU 的阶段！准确度量设备真实执行时间，必须在 GPU 流上于前向传播前后插入硬件事件（CUDA Events），待流同步完成后再读取事件间隔。</p>
+<h3 id="服务故障模式">服务故障模式</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left">故障症状</th>
+<th style="text-align:left">常见根因解读</th>
+<th style="text-align:left">首要应急响应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>延迟尖峰</strong></td>
+<td style="text-align:left">资源争用、GC 停顿、冷缓存或模型重载</td>
+<td style="text-align:left">核查部署位置与容量余量；反复尖峰说明已非瞬态抖动</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>错误率攀升</strong></td>
+<td style="text-align:left">下游依赖故障、数据格式变更或模型代码 Bug</td>
+<td style="text-align:left">立即排查，因为错误会在依赖链路上级联放大</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>静默质量退化</strong></td>
+<td style="text-align:left">模型漂移、特征降级或数据管道暗病</td>
+<td style="text-align:left">依赖超越常规运维指标的业务质量监控</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>级联雪崩</strong></td>
+<td style="text-align:left">超时耗尽、资源枯竭或单点依赖故障向外蔓延</td>
+<td style="text-align:left">果断触发熔断器，守住隔离边界阻止扩散</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>表：在线推理服务常见故障模式与首要响应映射。</em></p>
+<div class="callout"><p><strong>示例：借助三大支柱诊断级联故障</strong></p>
+<ul>
+<li><strong>现象</strong>：某推荐系统突发剧烈延迟抖动。</li>
+<li><strong>诊断</strong>：<strong>指标</strong>先报出症状——14:32 时 P99 延迟从 45 ms 骤升至 800 ms，错误率从 0.1% 飙升至 15%；<strong>链路追踪</strong>瞬间定位——模型推理仍稳居 40 ms，而特征服务 Span 从正常 12 ms 膨胀至 700 ms；<strong>日志</strong>补齐真相——14:31 起用户嵌入缓存反复连接超时，导致请求绕过缓存直接击穿至底层嵌入数据库。</li>
+<li><strong>系统教训</strong>：缓存不可用引发的流量穿刺足以压垮后端数据库。熔断器叠加经验证的默认嵌入回退路径能在排障期间及时止血，但回退逻辑绝不可将拒收流量再转嫁给另一个已饱和依赖。</li>
+</ul>
+</div>
+<hr>
+<h2 id="故障注入工具与框架">故障注入工具与框架</h2>
+<p>被动遥测只能事后观察已经爆发的事故，永远无法提前验证那些从未执行过的超时阈值、熔断器或检查点恢复逻辑是否真能按预期工作。<strong>故障注入（Fault Injection）</strong>将“主动破坏验证”转化为一门工程学科：在受控环境中刻意引入故障，实证检验系统的容错防线。</p>
+<p>注入实验要产出有效证据，注入层级必须与目标生产故障严格匹配：<strong>故障模型（Fault Model）</strong>定义原始物理或系统扰动（如瞬态单比特翻转 vs 永久多比特缺陷），<strong>错误模型（Error Model）</strong>定义由此产生的损坏状态。此外还存在显著的<strong>抽象鸿沟（Abstraction Gap）</strong>：底层硬件会自然屏蔽大量未触及有效路径的物理扰动（如闲置单元、被覆盖寄存器与死指令）。基于 FPGA 仿真或粒子束辐照的硬件注入包含这层物理屏蔽；而 PyTorchFI、TensorFI 等软件张量注入工具直接篡改权重、激活与梯度，虽覆盖极快但因跳过了硬件屏蔽，容易高估物理故障实际污染模型的频率。Fidelity 等框架则通过建立硬件缺陷到软件可见错误的映射模型来弥合这一鸿沟。</p>
+<p>对机群容错而言，最高价值的实验是在<strong>做出恢复决策的系统边界</strong>实施注入：在集合通信中途强杀 Rank 或延迟心跳以验证检测层；将节点与会合服务网络隔离以验证成员交接与纪元围栏；刻意破坏单个检查点分片以验证 Manifest 摘要拦截。在预发环境持续自动化演练（并在严格控制爆炸半径的前提下于生产环境演练），才能防止极少执行的恢复代码在两次真实事故之间悄然腐化——<strong>从未在对应故障模型下演练过的恢复路径，只是文档而非容错能力</strong>。</p>
+<hr>
+<h2 id="生产案例研究">生产案例研究</h2>
+<p>来自 Meta、Google 与 Netflix 的公开运维报告，揭示了顶尖生产机群如何将检测、状态保存、拓扑重构与混沌测试编织成防线：</p>
+<h3 id="meta-opt-175b-大规模-llm-训练容错">Meta OPT-175B 大规模 LLM 训练容错</h3>
+<p>在 992 张 NVIDIA A100 GPU 上持续两个月训练 OPT-175B 期间，Meta 团队记录了至少 35 次人工重启与超过 70 次自动重启（诱因涵盖 ECC 显存错、NCCL/InfiniBand 网络故障与丢卡），累计更换流转超过 100 台宿主机。团队通过检查训练日志新鲜度监控静默挂起——公开日志显示初期阈值为 15 分钟，后放宽至 1 小时，生动体现了检测延迟 $T_{\text{detect}}$ 与误杀敏感度之间的经典权衡。此外，OPT-175B 频发由数值不稳定引起的 Loss 尖峰：不同于坏卡导致的停机，此类故障令近期模型状态不再可信却未指明故障硬件，团队只能回滚至更早历史检查点并调低学习率续训。该案例还警示我们：单卡 147 TFLOP/s（47% 稠密 FP16 峰值）的瞬时算力指标并不等同于扣除中断与重算后的端到端有效吞吐；同时，保留多代历史检查点是应对数值发散回滚的必要前提。</p>
+<h3 id="google-tpu-v4-pod-拓扑级韧性">Google TPU v4 Pod 拓扑级韧性</h3>
+<p>与 Meta 在固定网络织物上依赖换机与检查点回滚不同，Google TPU v4 Pod（4,096 芯片组成 64 个 $4 \times 4 \times 4$ 立方体）通过光路交换机（OCS）配合 <code>libtpunet</code> 与 <code>healthd</code> 软件栈，将硬件恢复升级为拓扑级自治闭环。公开运维数据显示，尽管每日仍有 0.08% 的 TPU 主机、0.005% 的 ICI 线缆与 0.04% 的 OCS 单元发生故障，依靠备用立方体动态重组与容错路由，整个超算依然实现了 <strong>99.98% 的系统可用性</strong>，硬件故障仅影响约 <strong>1% 的训练作业</strong>。这证明将故障域边界与物理重构单元精准匹配可极大收敛故障爆炸半径。</p>
+<h3 id="netflix-面向服务依赖的混沌工程">Netflix 面向服务依赖的混沌工程</h3>
+<p>在推理与在线服务侧，Netflix 开创的<strong>混沌工程（Chaos Engineering）</strong>将故障注入推向生产常态：主动向特征存储、缓存与依赖服务注入延迟、强杀实例或强制切入回退链路，验证深层推荐模型超时能否无缝降级至轻量模型、缓存响应或热门兜底列表。其核心信条同样适用于所有 ML 服务系统：<strong>从未演练过的降级预案只是纸面文档，绝非真正的容错</strong>。</p>
+<p>横跨三大案例，三条共性架构规律反复浮现：第一，<strong>检测速度属于恢复预算的核心组成部分</strong>；第二，<strong>故障的原子边界决定架构形态</strong>（立方体重构 vs 节点重启 vs 依赖回退）；第三，<strong>容错是一段连续光谱而非二元开关</strong>，在正常开销、进度损失、恢复时间与可控质量降级之间进行显式工程交换。</p>
+<hr>
+<h2 id="谬误与陷阱">谬误与陷阱</h2>
+<p>分布式 ML 容错充斥着反直觉的数学规律，传统数据中心经验往往在此失灵。以下十条常见谬误与陷阱值得高度警惕：</p>
+<div class="callout"><p><strong>谬误 1：只要堆足硬件冗余，训练作业就高枕无忧。</strong></p>
+<p>尽管硬件确实主导了 Llama 3 的中断次数，但长周期、有状态的 ML 作业暴露出大量硬件冗余根本无力覆盖的软件与配置杀手：错误的检查点路径令恢复彻底失效、版本错配的集合通信库导致全群死锁、过小的共享内存上限击溃数据加载器、过时的特征模式静默污染训练。忽视软件健壮性、输入校验与灰度发布的纯硬件冗余方案，无法保住多日训练心血。</p>
+</div>
+<div class="callout"><p><strong>陷阱 2：凭工程直觉拍脑袋设定检查点周期。</strong></p>
+<p>团队常凭感觉设定“每小时存一次”或“每 1,000 步存一次”，而 Young-Daly 公式证明直觉屡屡失准。以 1,000 卡集群（纯 GPU MTBF = 50 小时 = 3,000 分钟）、单次写入耗时 5 分钟为例：</p>
+<p>\[T^\ast_{\text{ckpt}} = \sqrt{2 \times 5 \times 3000} = \sqrt{30000} \approx 173\text{ 分钟}\]</p>
+<p>“每小时存一次”比期望浪费最优点频繁了近三倍（仅在有严格 RPO 契约约束时才合理）；反之，在 10,000 卡全系统 MTBF 为 3.87 小时、写入仅 24.5 秒的场景下，“每小时存一次”又过于稀疏（最优点仅 13.8 分钟）。若写入延长至 15 分钟，最优点更拉长至 300 分钟。间隔必须由公式与恢复契约共同决定，不存在放之四海而皆准的经验常数。</p>
+</div>
+<div class="callout"><p><strong>谬误 3：器件 MTTF 可以预测单张卡何时损坏。</strong></p>
+<p>看到 50,000 小时的 GPU MTTF 就按“每张卡稳定服役五年”排更换计划是严重误解。MTTF 是群体统计均值而非单卡寿命配额——一张 GPU 可能在第 200 小时就报废，另一张可能撑过 100,000 小时。在恒定失效率模型下，10,000 卡聚合失效率为每 5 小时一次；该模型用于规划备机池与恢复带宽，但绝不能替代针对温度、错误历史与异常趋势的单卡健康监控。</p>
+</div>
+<div class="callout"><p><strong>谬误 4：把独立性 MTBF 公式直接套用于存在强相关的机群。</strong></p>
+<p>$\text{MTBF}_{\text{system}} = \text{MTTF}_{\text{component}}/N$ 严格假定组件独立，却掩盖了共享供电、交换机、制冷与软件 Bug 引发的<strong>事故频次剧增</strong>与<strong>多卡连坐爆炸半径</strong>。若共享风险带来的中断率是独立 GPU 故障率的 10 倍，1,000 卡集群的有效 MTBF 会从 50 小时骤降至约 5 小时，且单次事故连坐十余张卡大幅推高恢复代价。必须依靠多路供电、多路径网络与灰度发布构建异构多样性。</p>
+</div>
+<div class="callout"><p><strong>谬误 5：所有故障都该一刀切地执行全群重启。</strong></p>
+<p>短暂网络拥塞可在状态与通信组仍有效时通过有界等待或安全重试渡过，盲目全群重启只会白白丢弃宝贵进度；永久丢卡需要替换或弹性缩容；静默损坏需要回滚至更早的未污染历史快照；而持续性 OOM 或显存碎片若不修改配置就盲目重启，作业只会瞬间再次崩溃。误诊故障类型必将付出沉重代价。</p>
+</div>
+<div class="callout"><p><strong>陷阱 6：假定框架自动保存的检查点天然一致而不做校验。</strong></p>
+<p>透明检查点接口容易制造“绝对一致”的错觉。分布式保存极易暗藏隐患：Rank 步数不同步（Rank 0 存第 1000 步而 Rank 1 存第 1001 步）、存储抖动留下截断分片、异步捕获导致优化器状态滞后于权重，或在途未完成 AllReduce 造成规约边界模糊。生产系统必须强制校验分片完整性、步数一致与摘要匹配，否则等到真出事故才发现最新检查点已损坏，只能被迫回滚到遥远的过去。</p>
+</div>
+<div class="callout"><p><strong>谬误 7：把容错与并行开销预算当成不可改变的固定百分比。</strong></p>
+<p>容量规划表里常见的“流水线气泡 10%、检查点开销 5%、故障恢复 3%”只是工程目标而非物理定律——流水线气泡取决于微批数与交错调度，检查点开销取决于存储带宽与同步/异步模式，恢复停机取决于热备池与热重启机制。将其视为固定常数只会让人被动接受本可优化掉的巨大浪费。</p>
+</div>
+<div class="callout"><p><strong>谬误 8：认为弹性训练可以取代检查点。</strong></p>
+<p>弹性训练虽能在丢节点后缩容续训，但重分片与数据重分配依然依赖一致的恢复状态（通常需加载检查点）；当卡数跌破最低可行规模时仍须等待配额；且若故障源于特定数据触发的软件 Bug，缩容后剩余节点照样会踩坑。弹性训练与检查点是<strong>互补关系而非替代关系</strong>，绝不能因支持弹性就肆意拉长检查点周期。</p>
+</div>
+<div class="callout"><p><strong>谬误 9：硬件已有 ECC 和 CRC，静默数据损坏可以忽略不计。</strong></p>
+<p>ECC 与链路 CRC 仅保护覆盖范围内的存储与传输比特，无法覆盖算术逻辑单元（ALU）的错误计算或超出纠错码能力的多比特翻转。在万卡集群海量的浮点运算下，即便极低的单卡算术出错率也会累积为常规运行条件，因此必须在硬件保护之上构建端到端软件核验防线。</p>
+</div>
+<div class="callout"><p><strong>陷阱 10：盲目堆砌 GPU 规模却忽略通信与恢复开销的反向拐点。</strong></p>
+<p>传统扩展规划往往只看 Amdahl 定律与 AllReduce 通信，却把可靠性当成静态背景。在超大规模下，每多加一张 GPU 都会抬升全局失效率并拉高预期恢复与重算时间；超过某一临界集群规模后，新增故障恢复消耗的时间会反超新增算力节省的时间，令端到端训练墙钟时间<strong>不降反增</strong>！这种“可靠性维度的边际收益递减”叠加在 Amdahl 天花板之上，要求必须以计入恢复停机的全周期有效吞吐（Goodput）统筹规划集群规模。</p>
+</div>
+<hr>
+<h2 id="本章小结">本章小结</h2>
+<p>容错工程将硬件故障的统计必然性转化为可控的常态化运维流程。单器件数万小时的可靠性在数千至数万张卡的复合作用下迅速坍缩至数小时级别，迫使大规模 ML 系统通过自动化、低延迟且最小干扰的恢复机制严格框定丢失进度与停机时间。</p>
+<p>在<strong>分布式训练</strong>中，进度的安全性取决于机群能证明自己可无损恢复的最新状态。Young-Daly 公式以平方根法则平衡保存开销与预期重算损失，但即使在最优周期下，独立故障下的总浪费仍随 $\sqrt{N}$ 增长，且单次固定恢复耗时带来的停机开销更随 $N$ 线性膨胀。RPO 与 RTO 将期望最优解转化为工程契约；最后原子发布的 Manifest 定义合法代际，资源边界的纪元围栏挡住陈旧节点回写，幂等与有界退避预算保障重试不放大雪崩，而弹性恢复则在守住数据、批大小与优化器不变量的前提下以小幅降速换取连续性。</p>
+<p>在<strong>在线推理服务</strong>中，预算彻底反转：毫秒级延迟约束要求通过跨故障域冗余副本预购可用性，并事前明确派生状态（如高达数十 GB 的 LLM KV Cache）究竟采用重算、检查点还是热备复制。当冗余与重建均无法在截止时间前完成时，经事前验证的优雅降级策略（模型回退、特征回退、优先级削载）配合透明的质量折损监控，将彻底停服转化为可控的能力下降。贯穿训练与服务的共同前提是<strong>基于证据的验证</strong>：借助可观测性三大支柱、重放核验与持续故障注入，使每一条容错路径在真实事故降临前都经过实战淬火。</p>
+<div class="callout"><p><strong>核心要点：故障即常态运行（Failure Is Normal Operation）</strong></p>
+<ul>
+<li><strong>规模令故障常态化</strong>：万卡集群每隔数小时必遇硬件故障，软件栈必须将故障处理作为主干常规路径设计。</li>
+<li><strong>存活不等于正确</strong>：灰故障在回复心跳的同时拖垮全群，SDC 在通过 ECC 的同时向 AllReduce 喂入错误梯度；检测必须将存活探针、进度对比与语义核验三者结合。</li>
+<li><strong>恢复是一份严谨契约</strong>：RPO 界定进度损失上限，RTO 界定恢复延迟上限，MTTR 与 MTBF 共同决定稳态可用性，Manifest 界定已提交代际，纪元围栏杜绝过期节点回写。</li>
+<li><strong>检查点节奏服从平方根权衡</strong>：一阶最优周期 $T^\ast_{\text{ckpt}} = \sqrt{2 \cdot T_{\text{write}} \cdot \text{MTBF}_{\text{system}}}$ 平衡写入与重算（10,000 卡 175B 场景约 13.8 分钟），并需同时满足 RPO 与独立恢复预算。</li>
+<li><strong>弹性赋予作业韧性</strong>：动态重建通信组与重分片可减少等卡空转，但必须严守数据覆盖、批大小与优化器状态一致性，且无法取代检查点。</li>
+<li><strong>服务恢复由状态预算驱动</strong>：保住权威历史后，按延迟契约决定派生状态的重建、快照或复制策略；空有就绪副本却缺失上下文同样无法交付有效服务。</li>
+<li><strong>降级是预设计运行模式</strong>：经事前验证的轻量模型、缓存、默认特征与优先级削载，配合对质量折损的显式告警，方能构建真正安全的优雅降级。</li>
+</ul>
+</div>
+<p>从 $\text{C}^3$ 协同视角回望全章，容错将<strong>协调代价（$C_3$）</strong>显式纳入执行预算：在机群定律中，检查点暂停、检测超时与重启均归入同步开销 $T_{\text{sync}}(N)$，而异步检查点与热重启则通过将部分协调开销转入重叠隐藏（$T_{\text{overlap}}$）或直接削减其体积来赚取高额回报。</p>
+<div class="callout"><p><strong>章节衔接：从系统韧性迈向机群资源编排</strong></p>
+<p>让机群在必然故障中稳健运转依赖三道防线：检查点保全进度、弹性吸收节点流失、冗余守护有状态服务。然而，这三道防线都默认了一项单个作业无法自我赋予的前提——<strong>可用容量</strong>：无论是预留的替换节点、常驻热备池、随时可能被回收的竞价算力，还是跨越独立故障域部署的多副本。当成百上千个从数月预训练到小时级实验的作业同场竞争同一片机群时，由谁决定作业落位、何时抢占以及如何公平分配备用容量？这正是下一章<strong>机群编排与作业调度（Fleet Orchestration）</strong>要解决的核心命题。</p>
+</div>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol2-06-distributed-training/"><span class="pager-dir">← 上一章 (V2·C6)</span><span class="pager-title">分布式训练 5D 并行</span></a>
+        <a class="pager-card next" href="../vol2-08-fleet-orchestration/"><span class="pager-dir">下一章 (V2·C8) →</span><span class="pager-title">机群编排与作业调度</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章导言与学习目标">本章导言与学习目标</a></li><li class="toc-h2"><a href="#规模化环境下的故障分析">规模化环境下的故障分析</a></li><li class="toc-h2"><a href="#必然故障的数学规律">必然故障的数学规律</a></li><li class="toc-h3"><a href="#组件可靠性的组合规律">组件可靠性的组合规律</a></li><li class="toc-h3"><a href="#集群-mtbf-计算实例">集群 MTBF 计算实例</a></li><li class="toc-h2"><a href="#故障分类学">故障分类学</a></li><li class="toc-h3"><a href="#瞬态故障">瞬态故障</a></li><li class="toc-h3"><a href="#停机故障">停机故障</a></li><li class="toc-h3"><a href="#拜占庭故障">拜占庭故障</a></li><li class="toc-h3"><a href="#相关性故障">相关性故障</a></li><li class="toc-h2"><a href="#机群规模下的硬件故障">机群规模下的硬件故障</a></li><li class="toc-h3"><a href="#故障持久性与机群响应">故障持久性与机群响应</a></li><li class="toc-h3"><a href="#硬件生命周期与失效率曲线">硬件生命周期与失效率曲线</a></li><li class="toc-h3"><a href="#机群级检测与缓解">机群级检测与缓解</a></li><li class="toc-h2"><a href="#针对静默数据损坏的核验防御">针对静默数据损坏的核验防御</a></li><li class="toc-h3"><a href="#静默损坏的物理成因">静默损坏的物理成因</a></li><li class="toc-h3"><a href="#机群规模下的验证机制">机群规模下的验证机制</a></li><li class="toc-h2"><a href="#软件故障">软件故障</a></li><li class="toc-h3"><a href="#软件故障特性与传播路径">软件故障特性与传播路径</a></li><li class="toc-h3"><a href="#软件故障检测与预防">软件故障检测与预防</a></li><li class="toc-h2"><a href="#故障的经济学代价">故障的经济学代价</a></li><li class="toc-h3"><a href="#不同工作负载的故障代价">不同工作负载的故障代价</a></li><li class="toc-h3"><a href="#容错防护的投资决策">容错防护的投资决策</a></li><li class="toc-h2"><a href="#检查点与进度保存">检查点与进度保存</a></li><li class="toc-h3"><a href="#young-daly-最优检查点周期">Young-Daly 最优检查点周期</a></li><li class="toc-h3"><a href="#基于故障分析的检查点周期计算">基于故障分析的检查点周期计算</a></li><li class="toc-h3"><a href="#检查点开销分析">检查点开销分析</a></li><li class="toc-h3"><a href="#检查点存储与恢复路径">检查点存储与恢复路径</a></li><li class="toc-h3"><a href="#检查点协调模式">检查点协调模式</a></li><li class="toc-h2"><a href="#故障检测与恢复">故障检测与恢复</a></li><li class="toc-h3"><a href="#故障检测机制">故障检测机制</a></li><li class="toc-h3"><a href="#恢复流程与纪元围栏">恢复流程与纪元围栏</a></li><li class="toc-h3"><a href="#热重启与冷重启对比">热重启与冷重启对比</a></li><li class="toc-h3"><a href="#恢复自动化流水线">恢复自动化流水线</a></li><li class="toc-h3"><a href="#掉队者与停机故障的区分">掉队者与停机故障的区分</a></li><li class="toc-h2"><a href="#弹性恢复">弹性恢复</a></li><li class="toc-h3"><a href="#恢复自适应机制">恢复自适应机制</a></li><li class="toc-h3"><a href="#面向特定模型的训练容错">面向特定模型的训练容错</a></li><li class="toc-h2"><a href="#推理服务容错">推理服务容错</a></li><li class="toc-h3"><a href="#无状态与有状态推理服务">无状态与有状态推理服务</a></li><li class="toc-h3"><a href="#冗余与副本复制">冗余与副本复制</a></li><li class="toc-h3"><a href="#故障转移机制">故障转移机制</a></li><li class="toc-h3"><a href="#面向特定模型的服务容错">面向特定模型的服务容错</a></li><li class="toc-h2"><a href="#优雅降级">优雅降级</a></li><li class="toc-h3"><a href="#降级维度">降级维度</a></li><li class="toc-h3"><a href="#优雅降级策略">优雅降级策略</a></li><li class="toc-h3"><a href="#降级监控与告警">降级监控与告警</a></li><li class="toc-h2"><a href="#分布式调试与可观测性">分布式调试与可观测性</a></li><li class="toc-h3"><a href="#分布式-ml-系统的诊断挑战">分布式 ML 系统的诊断挑战</a></li><li class="toc-h3"><a href="#可观测性三大支柱">可观测性三大支柱</a></li><li class="toc-h3"><a href="#面向-ml-的专用调试">面向 ML 的专用调试</a></li><li class="toc-h3"><a href="#服务故障模式">服务故障模式</a></li><li class="toc-h2"><a href="#故障注入工具与框架">故障注入工具与框架</a></li><li class="toc-h2"><a href="#生产案例研究">生产案例研究</a></li><li class="toc-h3"><a href="#meta-opt-175b-大规模-llm-训练容错">Meta OPT-175B 大规模 LLM 训练容错</a></li><li class="toc-h3"><a href="#google-tpu-v4-pod-拓扑级韧性">Google TPU v4 Pod 拓扑级韧性</a></li><li class="toc-h3"><a href="#netflix-面向服务依赖的混沌工程">Netflix 面向服务依赖的混沌工程</a></li><li class="toc-h2"><a href="#谬误与陷阱">谬误与陷阱</a></li><li class="toc-h2"><a href="#本章小结">本章小结</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>

@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vol I · 第 13 章：模型服务、动态批处理与在线延迟 SLA · 完整译文版 · Harvard MLSysBook</title>
+  <meta name="description" content="延迟-吞吐帕累托边界、动态 Batching、模型编排与多租户资源隔离" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true, tags: 'ams' },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="progress-bar" id="readProgress"></div>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" id="menuToggle" aria-label="打开章节目录">☰</button>
+      <a class="brand" href="../index.html">Harvard MLSysBook<span>完整译文版</span></a>
+    </div>
+    <div class="header-right">
+      <nav class="version-switch" aria-label="切换阅读版本">
+        <a href="../guide/vol1-13-model-serving/" class="">交互精学版</a>
+        <a href="./" class="active">完整译文版</a>
+      </nav>
+      <a class="icon-btn" href="https://mlsysbook.ai/" target="_blank" rel="noopener">原著官网 ↗</a>
+      <a class="icon-btn" href="https://github.com/Seanium/harvard-mlsysbook-cn" target="_blank" rel="noopener" aria-label="GitHub 仓库" title="查看 GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button type="button" class="icon-btn" id="themeToggle">☾ 深色</button>
+    </div>
+  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebarNav" aria-label="全书章节导航"><div class="sidebar-group-title">全书导览</div>
+<a class="nav-link" href="../index.html"><span class="nav-part">Overview</span><span>全书导览与 C³ 框架</span></a>
+<div class="sidebar-group-title">Volume I · 系统基础（1–8）</div>
+<a class="nav-link" href="../vol1-01-introduction/"><span class="nav-part">V1·C1</span><span>引言与 ML 系统铁律</span></a>
+<a class="nav-link" href="../vol1-02-system-paradigms/"><span class="nav-part">V1·C2</span><span>系统范式与演化</span></a>
+<a class="nav-link" href="../vol1-03-ml-lifecycle/"><span class="nav-part">V1·C3</span><span>ML 生命周期与闭环</span></a>
+<a class="nav-link" href="../vol1-04-data-engineering/"><span class="nav-part">V1·C4</span><span>数据工程与流水线</span></a>
+<a class="nav-link" href="../vol1-05-nn-computation/"><span class="nav-part">V1·C5</span><span>神经网络计算本质</span></a>
+<a class="nav-link" href="../vol1-06-nn-architectures/"><span class="nav-part">V1·C6</span><span>网络架构系统剖析</span></a>
+<a class="nav-link" href="../vol1-07-frameworks/"><span class="nav-part">V1·C7</span><span>ML 框架与编译栈</span></a>
+<a class="nav-link" href="../vol1-08-training/"><span class="nav-part">V1·C8</span><span>模型训练系统 mechanics</span></a>
+<div class="sidebar-group-title">Volume I · 优化与部署（9–16）</div>
+<a class="nav-link" href="../vol1-09-data-selection/"><span class="nav-part">V1·C9</span><span>数据筛选与策展</span></a>
+<a class="nav-link" href="../vol1-10-model-compression/"><span class="nav-part">V1·C10</span><span>模型压缩与量化</span></a>
+<a class="nav-link" href="../vol1-11-hw-acceleration/"><span class="nav-part">V1·C11</span><span>硬件加速微架构</span></a>
+<a class="nav-link" href="../vol1-12-benchmarking/"><span class="nav-part">V1·C12</span><span>基准测试与性能度量</span></a>
+<a class="nav-link active" href="../vol1-13-model-serving/"><span class="nav-part">V1·C13</span><span>模型推理服务系统</span></a>
+<a class="nav-link" href="../vol1-14-ml-ops/"><span class="nav-part">V1·C14</span><span>MLOps 自动化运维</span></a>
+<a class="nav-link" href="../vol1-15-responsible-engr/"><span class="nav-part">V1·C15</span><span>负责任系统工程</span></a>
+<a class="nav-link" href="../vol1-16-conclusion/"><span class="nav-part">V1·C16</span><span>Vol I 总结与衔接</span></a>
+<div class="sidebar-group-title">Volume II · 基础设施底座（1–8）</div>
+<a class="nav-link" href="../vol2-01-introduction/"><span class="nav-part">V2·C1</span><span>规模化导论与 C³ 模型</span></a>
+<a class="nav-link" href="../vol2-02-compute-infrastructure/"><span class="nav-part">V2·C2</span><span>计算基础设施与四堵墙</span></a>
+<a class="nav-link" href="../vol2-03-network-fabrics/"><span class="nav-part">V2·C3</span><span>高速互联与网络拓扑</span></a>
+<a class="nav-link" href="../vol2-04-data-storage/"><span class="nav-part">V2·C4</span><span>大规模存储与 Checkpoint</span></a>
+<a class="nav-link" href="../vol2-05-collective-communication/"><span class="nav-part">V2·C5</span><span>集合通信算法与数学</span></a>
+<a class="nav-link" href="../vol2-06-distributed-training/"><span class="nav-part">V2·C6</span><span>分布式训练 5D 并行</span></a>
+<a class="nav-link" href="../vol2-07-fault-tolerance/"><span class="nav-part">V2·C7</span><span>万卡容错与 Goodput</span></a>
+<a class="nav-link" href="../vol2-08-fleet-orchestration/"><span class="nav-part">V2·C8</span><span>机群编排与作业调度</span></a>
+<div class="sidebar-group-title">Volume II · 规模推理与治理（9–17）</div>
+<a class="nav-link" href="../vol2-09-performance-engineering/"><span class="nav-part">V2·C9</span><span>机群性能工程与 MFU</span></a>
+<a class="nav-link" href="../vol2-10-inference/"><span class="nav-part">V2·C10</span><span>大规模 LLM 推理架构</span></a>
+<a class="nav-link" href="../vol2-11-edge-intelligence/"><span class="nav-part">V2·C11</span><span>边缘智能与端云协同</span></a>
+<a class="nav-link" href="../vol2-12-ops-scale/"><span class="nav-part">V2·C12</span><span>规模化 ML 运维与成本</span></a>
+<a class="nav-link" href="../vol2-13-security-privacy/"><span class="nav-part">V2·C13</span><span>安全与隐私保护系统</span></a>
+<a class="nav-link" href="../vol2-14-robust-ai/"><span class="nav-part">V2·C14</span><span>鲁棒 AI 与抗分布偏移</span></a>
+<a class="nav-link" href="../vol2-15-sustainable-ai/"><span class="nav-part">V2·C15</span><span>可持续 AI 与碳足迹</span></a>
+<a class="nav-link" href="../vol2-16-responsible-ai/"><span class="nav-part">V2·C16</span><span>规模化负责任 AI 治理</span></a>
+<a class="nav-link" href="../vol2-17-conclusion/"><span class="nav-part">V2·C17</span><span>Vol II 总结与系统展望</span></a></aside>
+    <main class="article-wrap">
+      <header class="chapter-header">
+        <div class="chapter-kicker">V1·C13 · 完整译文版</div>
+        <h1 class="chapter-title">Vol I · 第 13 章：模型服务、动态批处理与在线延迟 SLA</h1>
+        <p class="chapter-subtitle">延迟-吞吐帕累托边界、动态 Batching、模型编排与多租户资源隔离</p>
+        <div class="chapter-meta">
+          <span>原著：<a href="https://github.com/harvard-edge/cs249r_book" target="_blank" rel="noopener">Harvard CS249r · Prof. Vijay Janapa Reddi ↗</a></span>
+          <span>·</span>
+          <a href="../guide/vol1-13-model-serving/">切换至交互精学版 →</a>
+        </div>
+      </header>
+      <article class="prose"><figure class="book-figure"><img src="../assets/images/vol1-13-model-serving/cover_model_serving_blueprint_labeled.webp" alt="模型服务系统架构蓝图：展示在线推理服务从客户端请求接入、动态批处理、编译执行到尾部延迟控制的全栈架构" loading="lazy" /><figcaption>模型服务系统架构蓝图：展示在线推理服务从客户端请求接入、动态批处理、编译执行到尾部延迟控制的全栈架构</figcaption></figure>
+<h2 id="本章导读">本章导读</h2>
+<p><em>为何在推理服务阶段，原本在模型训练中行之有效的优化优先级会发生彻底反转？</em></p>
+<p>模型训练与模型服务（Model Serving）追求截然相反的运行目标。训练阶段致力于在预先编排的大批量数据和长时间运行中最大化总体吞吐量；而在线服务阶段必须在严格的延迟截止期限（Deadline）内响应独立且异构的实时请求。训练可以将硬件初始化开销与权重读取流平摊到数百万个样本之上；服务却必须为每一次查询支付完整的固定成本，微小的低效都会在大规模请求下累积为必须预置的算力成本。对于一个日均处理 10 亿次请求的系统，每次请求哪怕节省 1 毫秒，每天就能挽回超过 11 天的机器计算时间。</p>
+<p>此外，每个请求都运行在一个固定的端到端延迟预算（Latency Budget）之内——网络接入、序列化、预处理、排队与后处理都会消耗模型本身无法使用的宝贵时间。当这些非模型阶段占据了大部分预算时，单纯优化计算内核（Kernel）几乎无法让终端用户感知到加速；而一个在客户端超时之后才抵达的预测结果，无论其准确率多高，在工程上都毫无价值。因此，模型服务既是一个延迟问题，也是一个在不可控流量下的容量规划问题。请求到达率在日间高峰与夜间低谷之间剧烈波动：按平均流量配置的容量会在峰值时瞬间崩溃，而按峰值配置的容量在一天其余时间则会大量闲置并造成高昂浪费。服务系统真正要回答的问题，不是模型在孤立环境中能否算出正确结果，而是它能否在生产环境的高度波动中持续维持可靠、低延迟的执行。从 D·A·M（数据-算法-机器）框架来看，模型服务正是训练好的算法在机器延迟预算内直面不可预测实时数据的交汇点，三层约束在每一个请求上同时生效。</p>
+<div class="callout"><p><strong>学习目标</strong></p>
+<ul>
+<li>解释从训练吞吐量到单请求延迟、容量裕度（Headroom）与尾部行为的<strong>服务范式倒置（Serving Inversion）</strong></li>
+<li>跨序列化、预处理、模型推理、排队、后处理与网络开销全链路拆解请求延迟</li>
+<li>应用排队论定律与基础排队模型，针对百分位延迟目标（如 p99）进行容量规划与准入控制（Admission Control）</li>
+<li>在延迟预算内合理选择批处理窗口（Batching Window）与推理运行时，权衡组批延迟、数值精度与吞吐量</li>
+<li>诊断模型加载过程中由权重传输、运行时初始化、计算图编译与预热（Warmup）导致的冷启动延迟</li>
+<li>基于 Token 延迟（TTFT/TPOT）、KV 缓存显存与连续批处理（Continuous Batching）约束评估大语言模型（LLM）的服务瓶颈</li>
+<li>结合数值精度、硬件利用率、副本数量与运行时吞吐量计算单次推理成本（Cost per Inference）</li>
+</ul>
+</div>
+<hr>
+<h2 id="服务范式倒置">服务范式倒置</h2>
+<p>当用户上传一张照片等待分类标签，或在对话界面发送提示词等待回复的第一个词时，请求抵达的时刻并非由调度器安排，却必须在数十至数百毫秒的服务水平目标（SLO）内返回结果。生产级<strong>模型服务（Model Serving）</strong>面向的是此类实时客户端，而离线基准测试通常由负载生成器主动控制请求到达节奏。因此，从离线训练迁移到实时在线流量会触发<strong>服务范式倒置（Serving Inversion）</strong>——工程优化优先级的彻底翻转。离线训练通过打包大批量（Large Batch）数据来平摊从高带宽显存（HBM）读取权重的开销，追求单位小时内完成的总体工作量；在线服务则以每一个独立请求能否在截止期限前完成作为评判标准，同时实时流量在不断试探系统的运行边界。</p>
+<p>这一优先级翻转重构了机器学习系统铁律（Iron Law of ML Systems）中各项的平衡关系，无论是 D·A·M 乘积形式还是展开的时间加和形式：</p>
+<p>\[T = \frac{D_{\text{vol}}}{\text{BW}} + \frac{O}{R_{\text{peak}} \cdot \eta_{\text{hw}}} + L_{\text{lat}}\]</p>
+<p>将任务从大训练批次缩减为小批次乃至单样本（$B=1$），会大幅削减数据项（每任务样本数）并推高机器项（每 FLOP 耗时），因为过小的批次无法填满矩阵计算单元，导致硬件效率 $\eta_{\text{hw}}$ 骤降。对于权重主导型算子，小批次会拉低算术强度，使执行从算力受限（Compute-Bound）的矩阵乘法滑向显存带宽受限（Memory-Bandwidth-Bound）的数据搬运（$D_{\text{vol}}/\text{BW}$）。小批次由此暴露了原本可被大批量分摊的两类固定成本：<strong>权重读取开销</strong>与<strong>单内核启动开销（Per-Kernel Launch Overhead）</strong>，究竟哪一项占主导取决于具体工作负载与运行时。本章贯穿始终的两个核心服务案例分别呈现了这两种典型情形：在即时执行（Eager）框架下发射算子内核的 ResNet-50 服务受限于内核启动开销；而在引擎将单步解码捕获为完整计算图后，大语言模型服务的每步解码则受限于权重读取带宽。与此同时，固定延迟项 $L_{\text{lat}}$ 从微秒级的加速器内核启动急剧膨胀为涵盖网络传输、请求序列化与宿主机编排的综合开销，往往成为端到端响应时间的决定性瓶颈。</p>
+<p>服务倒置同时重塑了 D·A·M 的三个层次：</p>
+<ol>
+<li><strong>数据层（Data）</strong>：核心约束从离线数据集总容量转变为实时查询的到达率、载荷新鲜度以及动态变化的输入维度（如序列长度或图像分辨率）。</li>
+<li><strong>算法层（Algorithm）</strong>：执行变为纯前向传播（Forward-Only），反向传播的中间激活状态与优化器状态从加速器显存中消失，但多变的输入尺寸使不同请求的执行时间出现显著差异。</li>
+<li><strong>机器层（Machine）</strong>：运行目标从追求极致硬件利用率转向预留<strong>容量裕度（Headroom）</strong>。离线训练将空闲的加速器视为资本浪费；而在线服务将接近满载视为运维险情——在随机到达的流量下，一旦利用率逼近 100%，队列长度与排队等待时间将呈非线性发散。维持充足的裕度可以保留吸收瞬时流量尖峰的缓冲空间，防止尾部延迟百分位崩溃。因此，服务系统优化的是“在严格延迟截止期限内成功完成的请求数”，而非稳态硬件占用率。</li>
+</ol>
+<p>满足延迟截止期限决定了工程团队如何切分端到端服务栈。从网络套接字到返回响应之间的每一个环节都在消耗同一份时间配额，未优化的特征检索、宿主机序列化或排队等待多耗费 1 毫秒，留给神经网络本身执行的时间就少 1 毫秒。因此，模型服务的核心工程任务在于界定哪些操作必须留在同步请求路径上、哪些任务可以剥离至异步后台流水线，以及系统在尾部延迟保障失效前必须保留多大裕度。有三个特征将真正的模型服务与基准测试中的孤立前向传播区分开来：<strong>单请求截止期限</strong>、<strong>调度器无法控制的随机到达流量</strong>，以及<strong>模型仅作为全链路中一个环节的系统栈</strong>。</p>
+<div class="callout"><p><strong>定义：模型服务（Model Serving）</strong></p>
+<p><strong>模型服务</strong>是在延迟、吞吐量、可用性与成本约束下，向终端用户或下游系统提供模型预测能力的运维执行阶段。</p>
+<ol>
+<li><strong>核心意义</strong>：在线服务将训练阶段对持续硬件效率（$\eta_{\text{hw}}$）的追求转化为单请求总延迟约束（$L_{\text{lat,total}}$），要求围绕 SLO 指定的延迟百分位来设计整个软件栈。</li>
+<li><strong>关键区分</strong>：与通常处理预排批次的模型训练不同，服务可能面对随机在线请求、同步传感器流或离线批量作业。</li>
+<li><strong>常见误区</strong>：将服务视为“仅仅运行一次前向传播”。实际上它是一个典型的系统工程问题——模型执行只是包含请求路由、负载均衡与数据变换的完整系统栈中的一个组件。</li>
+</ol>
+</div>
+<p>SLO（服务水平目标，作为内部工程指标，区别于具有法律合同约束力的 SLA；在 ML 服务中任务精度与推理延迟可共同构成多维 SLO，提升模型规模以提高准确率往往会直接触碰延迟红线）将上述三个条件收敛为跨越端到端推理流水线的单一时间预算。完整的推理流水线依次经历三个串联阶段：<strong>预处理（Pre-processing）</strong>（含原始数据接收、网络终结、载荷反序列化、分词或图像特征变换）、<strong>深度学习模型执行（Neural Network）</strong>（在加速器上完成前向计算）以及<strong>后处理（Post-processing）</strong>（将原始输出转化为最终结果并进行安全校验与格式化）。这三个阶段中的任意一个都可能成为延迟瓶颈，后续请求生命周期剖析将展示仅宿主机预处理一项就可能比神经网络前向传播耗时更长。</p>
+<p>本章由两大核心“灯塔”服务贯穿前后半程，分别代表截然不同的系统瓶颈域：</p>
+<ul>
+<li><strong>前半程（计算受限型灯塔）：ResNet-50 图像分类服务</strong>，部署在单加速器节点上。该节点托管一个<strong>副本（Replica）</strong>——即模型及其推理服务器的单个运行实例，服务通过增加副本数来水平扩展。ResNet-50 每次前向传播在 102.2 MB FP32 权重上执行约 8.2 GFLOP 计算，在大批量训练时能充分打满矩阵计算单元。但当实时请求以 $B=1$ 单独抵达时，同一次前向传播的大部分时间却消耗在内核启动等固定开销上，而非有效算术运算。如何在不打破延迟期限的前提下挽回训练时的硬件效率，正是前半程的核心命题。</li>
+<li><strong>后半程（带宽受限型灯塔）：GPT-2 XL 与 Llama 3 8B 大语言模型对话服务</strong>。GPT-2 XL 每生成一个 Token 都必须从显存完整读取 3 GB 的 FP16 权重，在参考 H100 GPU 上耗时约 0.9 ms，因此显存带宽决定了 Token 生成延迟下界，而每个会话占用的显存决定了并发上限。更大规模的 Llama 3 8B 进一步揭示了当单会话 KV 缓存增长到足以限制同卡并发请求数时的显存容量墙。此外，容量受限型灯塔 <strong>DLRM</strong> 将作为对照案例出现（其瓶颈在于嵌入表查找而非稠密计算），而 <strong>MobileNetV2</strong> 将出现在目标设备根本无法容纳 ResNet-50 的边缘场景中。</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>章节模块</strong></th>
+<th style="text-align:left"><strong>核心工程决策</strong></th>
+<th style="text-align:left"><strong>贯穿案例</strong></th>
+<th style="text-align:left"><strong>主攻铁律项或系统资源</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>服务模式与部署位置</strong></td>
+<td style="text-align:left">离线预计算还是按需实时推理；部署在何种硬件层级</td>
+<td style="text-align:left">ResNet-50 离线图库 vs. 在线 API；全栈设备光谱</td>
+<td style="text-align:left">批大小 $B$、设备内存与网络延迟 $L_{\text{lat}}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>服务系统架构</strong></td>
+<td style="text-align:left">单个副本如何将到达的请求转化为加速器计算任务</td>
+<td style="text-align:left">ResNet-50 推理服务</td>
+<td style="text-align:left">固定开销 $L_{\text{lat}}$（协议、序列化、内存拷贝）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>请求生命周期</strong></td>
+<td style="text-align:left">单次请求的延迟预算究竟消耗在何处</td>
+<td style="text-align:left">ResNet-50 单请求剖析；DLRM 对照</td>
+<td style="text-align:left">逐阶段拆解铁律全部项</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>排队论与尾部延迟</strong></td>
+<td style="text-align:left">高并发随机流量下系统需要保留多大裕度</td>
+<td style="text-align:left">ResNet-50 容量规划</td>
+<td style="text-align:left">叠加于 $L_{\text{lat}}$ 的排队等待延迟</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>吞吐量优化</strong></td>
+<td style="text-align:left">多少个请求共同分摊一次权重读取与内核启动</td>
+<td style="text-align:left">ResNet-50 批处理参数扫描</td>
+<td style="text-align:left">单请求平摊 $D_{\text{vol}}/\text{BW}$ 与 $L_{\text{lat}}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>推理运行时选择</strong></td>
+<td style="text-align:left">使用何种推理引擎与数值精度执行一个批次</td>
+<td style="text-align:left">ResNet-50 多运行时与多精度对比</td>
+<td style="text-align:left">硬件效率 $\eta_{\text{hw}}$ 与访存字节量 $D_{\text{vol}}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>节点级优化</strong></td>
+<td style="text-align:left">是什么阻塞了网络套接字到加速器之间的数据通路</td>
+<td style="text-align:left">ResNet-50 单节点性能画像</td>
+<td style="text-align:left">宿主机侧固定开销 $L_{\text{lat}}$</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型加载与版本管理</strong></td>
+<td style="text-align:left">新副本多快能对外服务；如何保证计算与训练完全一致</td>
+<td style="text-align:left">ResNet-50 冷启动与预处理偏差</td>
+<td style="text-align:left">启动延迟与线上预测准确性</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>大语言模型服务</strong></td>
+<td style="text-align:left">多个 Token 生成流如何共享显存带宽与显存容量</td>
+<td style="text-align:left">GPT-2 XL 解码下界；Llama 3 8B 缓存预算</td>
+<td style="text-align:left">单 Token 的 $D_{\text{vol}}/\text{BW}$ 与 HBM 显存容量</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>服务经济学与规划</strong></td>
+<td style="text-align:left">需要配置多少加速器，以及满足 SLO 的单次请求成本</td>
+<td style="text-align:left">ResNet-50 集群；Llama 3 8B Token 经济账</td>
+<td style="text-align:left">满足 SLO 前提下的单请求/单百万 Token 成本</td>
+</tr>
+</tbody>
+</table></div>
+<p>贯穿上表，每一项服务决策本质上都是在硬件利用率、显存驻留率或宿主机开销与单请求延迟截止期限之间进行权衡。能否稳定兑现线上 SLO，取决于从预测执行位置到副本调度、运行时编译与成本核算的整条请求链路。</p>
+<hr>
+<h2 id="服务模式与部署位置">服务模式与部署位置</h2>
+<p>在设计推理服务器或调优运行时之前，有两个前置部署决策将锁定系统的运行域：<strong>时间维度的选择</strong>（提前预计算还是按需实时计算）与<strong>空间维度的选择</strong>（模型在何种物理设备上运行）。二者共同决定了模型是在离线大批量集群中运行、隐藏在具备尾部延迟 SLO 的云端网络 API 之后、嵌入移动应用进程内部，还是直接从微控制器的片上闪存中执行。</p>
+<h3 id="静态推理与动态推理">静态推理与动态推理</h3>
+<p>夜间定时任务可以为所有存量用户提前批量计算商品推荐列表，每次向加速器塞入数千条样本；而实时内容审核 API 必须在用户上传图片后的几十毫秒内给出审核分数。决定在用户请求到来之前还是到来之时生成预测，确立了离线硬件效率与在线实时响应之间的根本权衡。</p>
+<h4>静态推理（Static Inference）</h4>
+<p><strong>静态推理</strong>（又称离线推理或批量推理）会针对可预见的输入预先计算好预测结果，并将其持久化到检索存储（如键值数据库或缓存）中。将模型执行完全移出用户请求路径后，底层的硬件约束会发生质变：由于离线批处理作业没有毫秒级截止期限，加速器可以在显存允许范围内选用极大批次（$B \gg 1$）以追求极致吞吐。大批量让每个权重在大量样本间充分复用，大幅提升了权重主导算子的算术强度，通过批大小扫描即可找到吞吐饱和点。</p>
+<p>当客户端发起查询（例如用户打开夜间生成的推荐榜单）时，服务系统只需执行一次低延迟的键值查找，而无需调用加速器进行前向计算。系统的主要瓶颈随之从加速器计算延迟转移到了<strong>存储容量</strong>与<strong>数据新鲜度</strong>。对整个输入空间进行穷举预计算会产生组合爆炸（对于 $N_{\text{users}}$ 个用户和 $N_{\text{items}}$ 个物品的推荐系统，计算复杂度为 $\mathcal{O}(N_{\text{users}} \times N_{\text{items}})$），并且在下一次批量刷新前，过期的预测结果会持续存在。</p>
+<h4>动态推理（Dynamic Inference）</h4>
+<p><strong>动态推理</strong>（又称在线推理或实时推理）在请求到达时按需实时评估输入。按需执行能够处理符合输入规范的任意未知新样本，并且在新版模型权重上线后立即生效，无需漫长的离线重算。然而，将模型直接置于同步请求路径上，使其必须受制于 SLO 规定的端到端延迟预算。由于用户请求随机到达，推理运行时无法无限期等待以攒够大批量；以单条或极小批量（$B=1$ 至 $B=4$）执行会直接暴露大批量本可平摊的权重搬运与内核启动开销，导致单设备单位时间完成的查询数骤降，单次查询的硬件分摊成本成倍攀升。</p>
+<p>以 ResNet-50 图像分类器的两种典型场景为例：</p>
+<ul>
+<li><strong>静态批量场景</strong>：相册管理应用在夜间对用户图库中的 10,000 张照片进行离线分类。若在参考 H100 GPU 上以 batch-1（每次前向 3.5 ms）逐张推理，需要耗时 35 秒；而在同一张 H100 上使用编译后的 INT8 引擎执行大批量推理，MLPerf Inference 实测吞吐可达 89,500 张/秒，处理整个图库仅需 0.11 秒——提速约 <strong>320 倍</strong>，且用户次日浏览相册时可获得近乎瞬时的检索响应。</li>
+<li><strong>动态在线场景</strong>：内容审核服务必须实时评估用户刚上传的媒体文件，每张图片必须在 100 ms 的端到端 SLO 内走完预处理、加速器推理与后处理全链路。</li>
+</ul>
+<p>生产级架构常常将两种模式组合为分层混合设计：利用静态预计算为高频头部查询（如热门商品目录或爆款内容）填充键值缓存，同时由动态推理集群实时处理长尾的新颖或高度个性化请求。</p>
+<h3 id="服务架构光谱">服务架构光谱</h3>
+<p>云端服务器可以将大量加速器池化在 HTTP 端点之后，但需付出网络往返与数秒级冷启动的代价；而助听器或工业传感器中的微控制器连一次网络跳转甚至操作系统都负担不起。虽然“模型服务”一词常让人联想到处理 API 请求的网络服务器，但云（Cloud）、边缘（Edge）、移动端（Mobile）与微型机器学习（TinyML）这四大部署范式，在光速壁垒、功耗墙与内存墙的物理约束下，将服务栈塑造成了三种形态连续演进的架构：</p>
+<ol>
+<li><strong>云端集中式网络微服务（Networked Serving）</strong>：将模型作为独立服务运行在 HTTP/gRPC 接口之后，通过池化数据中心加速器优化吞吐与单次查询成本。其代价是网络传输与序列化成为潜在瓶颈，且新副本的容器启动、模型加载与预热会导致长达数秒至数分钟的冷启动延迟。</li>
+<li><strong>端侧应用内嵌服务（Application-Embedded Serving）</strong>：将模型直接运行在手机或嵌入式板卡的客户端应用进程内部，通过本地函数调用触发推理，彻底消除了网络延迟并保护用户数据隐私。由于没有共享服务端可做跨用户批处理，优化目标转向单流模式（MLPerf SingleStream）下的能效与响应速度，且被动散热下仅数瓦的功耗包络一旦触发机身温升便会引发热节流（Thermal Throttling）。</li>
+<li><strong>微控制器裸机固件执行（Bare-Metal Firmware Serving）</strong>：直接将模型编译进无操作系统、无动态内存分配器的微控制器固件中。权重直接从片上 Flash 就地执行，中间激活值全部装入预先静态分配的几百 KB SRAM <strong>张量竞技场（Tensor Arena）</strong>中；面对单一传感器流，批处理完全不可行。</li>
+</ol>
+<p>端侧嵌入式执行还解锁了一项关键优化——<strong>零拷贝推理（Zero-Copy Inference）</strong>。在云端服务中，物理隔离的内存空间迫使数据经历多次冗余拷贝：相机帧先进入网络套接字缓冲区，再拷至用户空间，经预处理缓冲区进入页锁定宿主机 DRAM，最后跨 PCIe 总线拷入加速器显存。而在采用统一内存架构（Unified Memory SoC，如 Apple A/M 系列或高通骁龙芯片）的移动设备上，相机、图像信号处理器（ISP）、CPU 与 NPU 共享同一块物理 DRAM 池。各计算引擎只需传递共享缓冲区描述符（Buffer Handle）而非复制字节本身，既降低了推理延迟，又显著减少了内存总线功耗（尽管格式转换有时仍需 CPU 或 ISP 介入）。</p>
+<p>将云端（采用 NVIDIA 提前编译引擎 TensorRT 针对特定 GPU 微架构执行算子融合、Tensor Core 路径选择与内存布局特化）、移动端（采用 TensorFlow Lite 运行时）与 TinyML 三个层级的物理包络应用于同一图像分类任务，下表直观展现了硬件边界如何改变部署形态——云端与移动端可以通过调整精度和运行时复用 ResNet-50 计算图，而 TinyML 因 SRAM 上限根本无法容纳 ResNet-50，只能替换为 MobileNetV2：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>对比维度</strong></th>
+<th style="text-align:center"><strong>云端（Cloud）</strong></th>
+<th style="text-align:center"><strong>移动端（Mobile）</strong></th>
+<th style="text-align:center"><strong>微型机器学习（TinyML）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>模型格式</strong></td>
+<td style="text-align:center">TensorRT FP16 引擎（51.1 MB）</td>
+<td style="text-align:center">TensorFlow Lite INT8（25.6 MB）</td>
+<td style="text-align:center">ResNet-50 不可行（25.6 MB）；替代方案：MobileNetV2 INT8（3.5 MB）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单样本推理延迟（Batch-1）</strong></td>
+<td style="text-align:center">0.33 ms（Batch-16：0.83 ms）</td>
+<td style="text-align:center">12 ms（NPU），45 ms（CPU）</td>
+<td style="text-align:center">120 ms</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>吞吐量</strong></td>
+<td style="text-align:center">30,400 张/秒（批处理）</td>
+<td style="text-align:center">约 80 张/秒（单流）</td>
+<td style="text-align:center">约 8 张/秒</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>内存占用</strong></td>
+<td style="text-align:center">2 GB 显存（Batch-32）</td>
+<td style="text-align:center">峰值 150 MB（与应用共享）</td>
+<td style="text-align:center">320 KB 张量竞技场（适配 512 KB SRAM）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单次推理能耗</strong></td>
+<td style="text-align:center">—</td>
+<td style="text-align:center">0.8 mJ（NPU），4.2 mJ（CPU）</td>
+<td style="text-align:center">12 mJ</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="服务系统架构">服务系统架构</h2>
+<p>在单个网络服务副本内部，用户请求以极不规则的突发节奏到达（有时相隔数毫秒，有时沉寂数秒），而加速器计算引擎却渴望源源不断的均匀稠密批次以饱和显存带宽和算术单元。要在系统边界弥合这两种截然不同的节奏，服务架构必须将<strong>网络接入</strong>与<strong>执行调度</strong>彻底解耦，在不破坏延迟 SLO 的前提下吸收流量突发，并将零散输入高效打包成稠密批次。</p>
+<h3 id="内部架构与请求流转">内部架构与请求流转</h3>
+<p>如果 Web 服务器每次完成套接字读取就直接同步调用加速器，慢速的客户端上传会直接阻塞 GPU，大量并发连接还会激烈争抢设备显存。现代<strong>推理服务器（Inference Server）</strong>（如 Google TensorFlow Serving 或 NVIDIA Triton）通过充当专用的运行时调度器来规避这一问题，统一管理并发、设备显存以及宿主机 CPU 与加速器之间的数据搬运。推理服务器将请求流水化地推过六个解耦的子系统阶段：</p>
+<ol>
+<li><strong>客户端请求（Client Request）</strong> →</li>
+<li><strong>网络接入层（Network Ingress，HTTP/gRPC）</strong>：利用异步事件循环（如 <code>epoll</code> 或 <code>kqueue</code>）与工作线程池同时维持数千个并发 TCP 连接，防止慢速网络 I/O 饿死后端计算流水线；</li>
+<li><strong>请求缓冲队列（Request Queue）</strong>：平滑吸收突发流量，解耦到达节奏与执行节奏；</li>
+<li><strong>动态批处理器（Dynamic Batcher）</strong>：吞吐优化核心，按时间窗口或批量上限动态组装批次；</li>
+<li><strong>推理执行器（Inference Runner，TensorRT/ONNX Runtime 等）</strong>：负责计算图编排、张量内存布局转换与执行优化；</li>
+<li><strong>硬件加速器（Accelerator，GPU/TPU）</strong>：执行编译后的高性能矩阵与张量算子内核。</li>
+</ol>
+<p>在这六级流水线中，推理服务器需要协同完成四项关键职责：</p>
+<ul>
+<li><strong>张量变换与内存布局物化</strong>：将反序列化后的网络字节流解码为连续、内存对齐的张量缓冲区，匹配后端引擎要求的布局。4D 视觉张量通常采用 <strong>NCHW</strong>（按通道平面连续存储）或 <strong>NHWC</strong>（按同一空间位置的通道相邻存储，更受 Tensor Core 等矩阵单元青睐）。若输入布局与内核所需布局不一致，仅修改维度元数据视图不会移动任何字节，必须通过显式内存拷贝或转置内核进行物理重排。此类物化操作的算术强度几乎为零（$I \approx 0$ FLOP/byte），完全受限于访存带宽与内核启动开销——在设备端转换消耗 HBM 带宽，跨主客边界转换则消耗 PCIe 带宽。</li>
+<li><strong>本地模型生命周期管理</strong>：在接纳真实流量前，运行时需创建 CUDA 上下文、分配显存（VRAM）并加载权重，同时为直接内存访问（DMA）固定宿主机页锁定内存（Pinned Memory），并运行代表性预热（Warmup）请求以触发延迟编译与显存池初始化。企业级模型仓库、金丝雀发布与回滚策略属于集群级运维（MLOps），而推理引擎负责守护本地副本的就绪状态。</li>
+<li><strong>执行调度与批处理窗口（Batching Window）</strong>：对于 $B=1$ 的权重主导型推理，从 HBM 读取参数往往在算术单元吃饱前就成为瓶颈；将 $B$ 个请求打包执行可把权重读取平摊到 $B$ 份输入上，直接提升算术强度 $I = O/D_{\text{vol}}$。调度器通过配置<strong>批处理窗口（超时阈值）</strong>平衡单请求延迟与计算效率：窗口设为 0 可消除刻意等待（但请求仍需等待忙碌的计算单元），而设置有限窗口（如 2–5 ms）允许调度器缓冲请求直至凑齐目标批大小或窗口超时。需严格区分两类等待：批处理窗口只约束刻意的<strong>组批形成延迟（Formation Delay）</strong>，而等待忙碌加速器释放则属于独立的<strong>资源排队延迟</strong>。</li>
+</ul>
+<h3 id="接口协议与序列化">接口协议与序列化</h3>
+<p>在进入内部队列之前，每个请求必须先跨越网络接入边界。随着 TensorRT、TorchDynamo 等编译器将设备端前向传播压缩到不足 1 毫秒，网络载荷的线上传输格式（序列化）与传输层协议选择，往往决定了宿主机接入路径是停留在微秒级，还是在推理开始前就耗尽大部分延迟预算。</p>
+<h4>序列化瓶颈</h4>
+<p>机器学习的请求载荷与传统 Web API 截然不同——其主体是多维浮点数数组（图像张量、稠密嵌入向量或词表 Logits）。虽然文本格式的 JSON 在 Web 服务中无处不在，但将稠密数值数组序列化为 JSON 会带来惨重的 CPU 与内存开销：解析器必须逐字节扫描、校验语法、在堆上分配节点并反复调用字符串转浮点函数（如 <code>strtod</code>）。每个 4 字节的 FP32 浮点数在文本中会膨胀为 7–15 个 ASCII 字符（含标点）；若传输 JPEG 等原始二进制图像，还需经 Base64 编码，在解析前就额外造成 33% 的体积膨胀。</p>
+<p>二进制序列化格式如 <strong>Protocol Buffers（Protobuf）</strong> 与 <strong>FlatBuffers</strong> 彻底绕过了文本转换开销。浮点数组直接以紧凑的 IEEE 754 原始字节流传输，无需 ASCII 编解码与 Base64 封装。Protobuf 基于预定义 Schema 省去了重复的字段名，但线格式与 C++ 内存对象布局仍不完全一致，故仍需一步解析；而 <strong>FlatBuffers</strong> 通过在二进制缓冲区内部组织相对偏移量，使序列化后的缓冲本身即可直接作为数据结构读取，实现了真正的<strong>零拷贝反序列化（Zero-Copy Deserialization）</strong>——服务程序无需在堆上构造中间对象图，即可直接从网络接收缓冲区读取张量形状、数据类型与字节偏移。</p>
+<h4>REST 与 gRPC 的权衡</h4>
+<p>传统 REST API 通常采用 <strong>HTTP/1.1 + JSON</strong>。HTTP/1.1 虽可通过多条持久 TCP 连接和 Keep-Alive 平摊握手与 TLS 成本，但在同一连接上必须按请求顺序返回响应（队头阻塞，Head-of-Line Blocking），一个慢响应会卡住其后所有响应；再叠加 JSON 文本解析，在高吞吐张量服务下极易引发套接字开销与 CPU 解析争用。</p>
+<p>相比之下，<strong>gRPC</strong> 将 <strong>HTTP/2</strong> 传输层与 <strong>Protobuf</strong> 强类型二进制序列化相结合。HTTP/2 在单条长连接上使用二进制分帧多路复用数百条并发请求/响应流，消除了 HTTP 层的队头阻塞，并且原生支持双向流式传输（非常契合 LLM 的逐 Token 流式输出）。</p>
+<div class="callout"><p><strong>计算实例：JSON 与 Protobuf 序列化开销对比</strong></p>
+<p>假设单个请求携带一个包含 1,000 个浮点数的嵌入向量：</p>
+<ul>
+<li><strong>JSON</strong>：线上体积约 9 KB，宿主机解析耗时约 50 μs。</li>
+<li><strong>Protobuf</strong>：线上体积约 4 KB，宿主机解析耗时约 5 μs。</li>
+</ul>
+<p><strong>定量账本</strong>：切换为二进制协议后，单请求解析耗时节省 $50\,\text{µs} - 5\,\text{µs} = 45\,\text{µs}$。在 10,000 QPS 的服务规模下，每秒钟可挽回 $10{,}000 \times 45\,\text{µs} = 0.45\text{ s}$ 的 CPU 时间——仅序列化一项就释放了 <strong>45% 的单核 CPU 算力</strong>。</p>
+<p><strong>系统启示</strong>：这 10 倍的解析性能差距，使得 gRPC/Protobuf 或 FlatBuffers 成为集群内部高吞吐微服务的默认标准；而 REST/HTTP/1.1 则更适合强调广泛客户端兼容性与人工可读调试性的公网边缘网关。</p>
+</div>
+<h3 id="负载均衡层">负载均衡层</h3>
+<p>当流量超过单机处理能力时，单纯增加模型副本并不能消除尾部延迟尖峰——如果请求仍然被派发到正在处理大批量任务或尚未完成显存权重加载的副本上，用户依然会遭遇超时。因此，云端与数据中心部署必须在客户端与模型服务器之间引入<strong>负载均衡层（Load Balancer）</strong>，将请求分发策略（如轮询、最少连接数路由）与<strong>健康及就绪探针（Readiness Probes）</strong>深度耦合：探针不仅检查进程存活状态，更验证模型权重是否已驻留显存且预热全部完成，确保未就绪的副本绝不接纳实时查询。同时，负载均衡层的流量切分能力也是灰度（Canary）、影子（Shadow）与蓝绿发布的基础设施。单机多实例（如多个 ONNX Runtime 会话）可由服务框架与操作系统直接排队调度；一旦副本跨越多台机器，专用负载均衡层即不可或缺。本章后续的容量分析以单节点的持续有效吞吐为基本容量单元，通过排队论精确判定单节点何时触及延迟红线并需要横向扩容。</p>
+<hr>
+<h2 id="请求生命周期">请求生命周期</h2>
+<p>当一个携带 $224 \times 224$ JPEG 图像的 HTTP 请求抵达推理服务器时，客户端截止期限的倒计时在第一个字节进入网络协议栈的瞬间即已启动，直到分类响应完全发出才会停止。在这两个时间边界之间，请求需在宿主机解码、跨互连总线拷贝、在加速器上执行前向推理并格式化输出——每一环都在瓜分同一份毫秒级配额。</p>
+<h3 id="延迟预算">延迟预算</h3>
+<p>一个每秒能处理数千张图片的视觉服务，如果仍有 1% 的请求耗时 2 秒导致客户端超时，对交互式业务而言依然是不合格的。服务范式倒置要求我们在全链路视角下关注完整的<strong>延迟分布</strong>而非仅盯住平均值：均值与 p50 刻画分布中心，而 <strong>p95 与 p99</strong> 才真正暴露由缓存未命中、垃圾回收暂停或队列抖动引发的慢尾体验。若均值 50 ms 而 p99 高达 2 秒（均值的 40 倍），意味着每 100 个请求就有 1 个陷入严重卡顿。管理百分位约束的核心工具，就是将允许的总响应时间拆解为各阶段串行共享的<strong>延迟预算（Latency Budget）</strong>。</p>
+<div class="callout"><p><strong>定义：延迟预算（Latency Budget）</strong></p>
+<p><strong>延迟预算</strong>是在端到端截止期限约束下分配给请求链路各阶段的时间配额；而 SLO 进一步指定必须满足该截止期限的请求完成百分位。</p>
+<ol>
+<li><strong>核心意义</strong>：它构成一个零和约束体系——序列化或网络开销多占用的每一毫秒，都会直接压缩留给模型推理的时间份额（$L_{\text{lat,total}}$）。</li>
+<li><strong>概念区分</strong>：延迟预算负责跨阶段分配时间；<strong>延迟 SLO</strong> 将截止期限（如 $<50\text{ ms}$）与分位点（如 p99 或 p99.9）绑定；<strong>SLI（服务水平指标）</strong> 则是用于衡量 SLO 是否达成的实测监控指标。</li>
+<li><strong>常见误区</strong>：误以为“模型拥有整个预算”。在实际视觉服务中，宿主机预处理（JPEG 解码、缩放、归一化）与 PCIe 搬运往往消耗一半以上的总时间，上游网络与序列化还会进一步挤压余量。</li>
+</ol>
+</div>
+<figure class="book-figure"><img src="../assets/images/vol1-13-model-serving/model_serving_latency_budget_bar.svg" alt="单请求延迟预算条形图：展示模型推理仅占端到端延迟预算的一部分，宿主机预处理耗时足以与模型前向传播分庭抗礼" loading="lazy" /><figcaption>单请求延迟预算条形图：展示模型推理仅占端到端延迟预算的一部分，宿主机预处理耗时足以与模型前向传播分庭抗礼</figcaption></figure>
+<p>从全链路看，单次请求的完整预算被串行消耗在<strong>网络接入、反序列化、预处理、排队、数据传至加速器、模型推理、后处理以及响应回传</strong>之上。这直接体现了<strong>阿姆达尔定律（Amdahl's Law）</strong>在服务系统中的刚性约束：当宿主机预处理与数据搬运占据了过半时间，单方面把加速器内核优化到亚毫秒级，端到端收益也会迅速边际递减。</p>
+<h3 id="逐阶段延迟拆解">逐阶段延迟拆解</h3>
+<p>如果工程师只监控端到端总耗时，很容易陷入误区——耗费数周把 GPU 内核压榨到极致，却发现它只占总延迟的不到一半。因此，优化前必须独立测量每个流水线边界的耗时。</p>
+<p>本章的 ResNet-50 参考画像基于铁律各项建模而成：假设使用即时执行（Eager）框架在参考 H100 上以 FP16 运行 batch-1 前向传播，总计 <strong>3.5 ms</strong>（精确建模值 3.53 ms）。框架逐算子发射 174 个内核，每个内核支付 10 μs Python 调度开销与 5 μs 驱动启动开销（共 15 μs/内核，累计 2.6 ms），且每个内核至少占用加速器 5 μs；而实际的卷积算术计算（按 H100 峰值 25% 持续效率计）仅需约 <strong>33 μs/张</strong>。作为对比，MLPerf Inference 实测编译后的 INT8 引擎在单张 H100 上大批量吞吐可达 89,500 张/秒。</p>
+<div class="callout"><p><strong>示例：ResNet-50 单请求延迟预算拆解（参考 H100，Batch-1）</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>阶段</strong></th>
+<th style="text-align:left"><strong>具体操作</strong></th>
+<th style="text-align:center"><strong>耗时</strong></th>
+<th style="text-align:center"><strong>占比</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>预处理</strong></td>
+<td style="text-align:left">JPEG 解码（CPU）</td>
+<td style="text-align:center">3.0 ms</td>
+<td style="text-align:center">35%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>预处理</strong></td>
+<td style="text-align:left">图像缩放至 $224 \times 224$（CPU）</td>
+<td style="text-align:center">1.0 ms</td>
+<td style="text-align:center">12%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>预处理</strong></td>
+<td style="text-align:left">均值/方差归一化（CPU）</td>
+<td style="text-align:center">0.5 ms</td>
+<td style="text-align:center">6%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>数据传输</strong></td>
+<td style="text-align:left">CPU → GPU（PCIe 拷贝）</td>
+<td style="text-align:center">0.5 ms</td>
+<td style="text-align:center">6%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型推理</strong></td>
+<td style="text-align:left">ResNet-50 前向传播（GPU）</td>
+<td style="text-align:center">3.5 ms</td>
+<td style="text-align:center">41%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>后处理</strong></td>
+<td style="text-align:left">Softmax + Top-5 提取</td>
+<td style="text-align:center">0.1 ms</td>
+<td style="text-align:center">~1%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>总计</strong></td>
+<td style="text-align:left"><strong>单节点内部全流程</strong></td>
+<td style="text-align:center"><strong>8.6 ms</strong></td>
+<td style="text-align:center"><strong>100%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>系统洞察</strong>：尽管前向传播完成了几乎全部浮点算术运算，但宿主机预处理（4.5 ms）就吃掉了 <strong>52%</strong> 的延迟（各阶段百分比四舍五入后总和略有出入）。一旦通过 TensorRT 编译将前向传播压缩至 0.33 ms，预处理占比将飙升至 <strong>83%</strong>！按阿姆达尔定律计算，预处理（4.5 ms）加 PCIe 传输（0.5 ms）合计占 58%，即便把模型加速 <strong>10 倍</strong>（3.5 ms → 0.35 ms），端到端延迟也仅从 8.6 ms 降至 5.5 ms，整体提速仅 <strong>1.6 倍</strong>。而且随着每一代领域专用加速器不断压低模型耗时，留在通用 CPU 与 I/O 总线上的宿主机阶段占比只会越来越大。因此，<strong>务必先做性能剖析（Profile）再动手优化</strong>——当预处理成为瓶颈时，采用 NVIDIA DALI 等 GPU 加速预处理流水线将解码与变换迁至加速器侧，其端到端收益可能远超模型量化。</p>
+</div>
+<p>将上述 8.6 ms 映射到单节点的三个物理资源（宿主机 CPU、PCIe 总线、GPU）上可以发现：在串行执行下，CPU 忙于 JPEG 解码、缩放和归一化期间，昂贵的 GPU 完全处于空闲等待状态，整条请求周期内 GPU 活跃时间仅占 <strong>41%</strong>（且在 3.5 ms 的前向阶段内，又有 74% 即 2.6 ms 耗在内核发射开销上，属于典型的开销受限而非算力受限）。</p>
+<p>当模型架构改变时，核心瓶颈会彻底离开稠密计算。以推荐系统灯塔模型 <strong>DLRM</strong> 为例：</p>
+<div class="callout"><p><strong>灯塔案例：DLRM 推荐服务的内存带宽与容量瓶颈（10 ms p99 预算）</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>阶段</strong></th>
+<th style="text-align:left"><strong>具体操作</strong></th>
+<th style="text-align:center"><strong>耗时</strong></th>
+<th style="text-align:center"><strong>核心瓶颈</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>输入解析</strong></td>
+<td style="text-align:left">请求解析</td>
+<td style="text-align:center">0.5 ms</td>
+<td style="text-align:center">CPU</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>嵌入查找</strong></td>
+<td style="text-align:left">检索 100+ 个稠密嵌入向量</td>
+<td style="text-align:center">6.0 ms</td>
+<td style="text-align:center">内存带宽</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>模型推理</strong></td>
+<td style="text-align:left">MLP 前向传播</td>
+<td style="text-align:center">1.5 ms</td>
+<td style="text-align:center">计算算力</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>后处理</strong></td>
+<td style="text-align:left">排序与业务过滤</td>
+<td style="text-align:center">1.0 ms</td>
+<td style="text-align:center">CPU</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>总计</strong></td>
+<td style="text-align:left"><strong>单请求内部全流程</strong></td>
+<td style="text-align:center"><strong>9.0 ms</strong></td>
+<td style="text-align:center">—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>系统洞察</strong>：在 DLRM 中，神经网络 MLP“推理”阶段仅占总延迟的约 <strong>17%</strong>，绝大部分时间（6 ms）耗费在从高达百 GB 乃至生产环境数 TB 的庞大嵌入表中随机检索 128 维向量的操作上。这是一个典型的内存带宽与容量双受限负载——只要嵌入表访问速率上不去，堆再多矩阵算力也无济于事。</p>
+</div>
+<h4>模型之外的单请求固定开销（Serving Tax）</h4>
+<p>除了上述节点内部阶段，每个线上请求还必须向宿主机与网络协议栈缴纳一笔固定“服务税”，且响应回传时会二次支付网络开销：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>非推理开销项</strong></th>
+<th style="text-align:center"><strong>典型耗时</strong></th>
+<th style="text-align:left"><strong>缩放规律</strong></th>
+<th style="text-align:left"><strong>工程削减策略</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>网络 I/O</strong></td>
+<td style="text-align:center">1–5 ms</td>
+<td style="text-align:left">随载荷大小线性增长</td>
+<td style="text-align:left">数据压缩、同区域就近部署</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>序列化/反序列化</strong></td>
+<td style="text-align:center">50–500 μs</td>
+<td style="text-align:left">随载荷大小线性增长</td>
+<td style="text-align:left">采用 gRPC/Protobuf 或 FlatBuffers 替代 JSON</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>队列等待</strong></td>
+<td style="text-align:center">0.1–10 ms</td>
+<td style="text-align:left">接近满载时非线性发散</td>
+<td style="text-align:left">动态批处理、自动扩缩容与容量裕度</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>内核调度发射</strong></td>
+<td style="text-align:center">10–50 μs</td>
+<td style="text-align:left">每批次基本恒定</td>
+<td style="text-align:left">算子融合、CUDA Graph 捕获以减少发射次数</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>数据内存拷贝</strong></td>
+<td style="text-align:center">100–500 μs</td>
+<td style="text-align:left">随张量体积线性增长</td>
+<td style="text-align:left">零拷贝、共享内存、页锁定内存与异步拷贝流</td>
+</tr>
+</tbody>
+</table></div>
+<h4>杀手微秒问题（The Killer Microseconds Problem）</h4>
+<p>上述多数宿主机开销恰好落在了 Barroso、Patterson 等人指出的计算机系统延迟断层——<strong>“杀手微秒（Killer Microseconds）”</strong>区间（1–100 μs）。纳秒级停顿（如缓存未命中）可由处理器乱序执行在硬件层掩盖；毫秒级延迟（如磁盘 I/O 或跨机 RPC）可由操作系统线程上下文切换掩盖。但 1–100 μs 级别的停顿处于尴尬的中间地带：在 CPU 核心上自旋等待（Spin-Wait）会浪费大量算力与功耗，而让操作系统执行上下文切换的调度开销本身又超过了等待时间。</p>
+<p>推理基础设施正运行在杀手微秒区间的正中央：序列化（50–500 μs）、调度发射（10–50 μs）与数据拷贝（100–500 μs）单看微不足道，叠加起来却在尚未计入网络和排队前就为 3.5 ms 的前向传播额外增加了 <strong>5%–30%</strong> 的耗时。孤立地优化其中某个函数收效甚微，高性能服务运行时必须从软硬接口处<strong>直接拆除边界</strong>：在网络层与推理运行时之间共享零拷贝缓冲区、维护持久 CUDA 流规避驱动发射延迟，并将预处理算子直接迁入加速器以消除中间主客搬运。</p>
+<h3 id="分辨率与输入尺寸权衡">分辨率与输入尺寸权衡</h3>
+<p>将输入图像的边长从 $224 \times 224$ 翻倍到 $448 \times 448$，宿主机需解码的像素数与卷积层的浮点运算量均会增至 <strong>4 倍</strong>（$\mathcal{O}(H \cdot W)$），而权重读取量与内核启动开销保持不变。因此，调整输入分辨率会直接改变操作在屋顶线（Roofline）模型上的位置：算力受限阶段的耗时随像素数（边长平方）成比例增长；访存受限阶段仅激活值字节随像素数增长，权重字节则固定不变。对于卷积主导的算力受限模型，两种输入分辨率 $r_1$ 与 $r_2$ 的吞吐量满足一阶平方反比近似：</p>
+<p>\[\frac{\text{Throughput}(r_2)}{\text{Throughput}(r_1)} = \left(\frac{r_1}{r_2}\right)^2\]</p>
+<p>实际测量中，将分辨率从 224 翻倍至 448 的放缓倍率约为 3.6 倍而非理论的 4 倍，原因在于更高分辨率让固定权重在更多像素上得到复用，推高了算术强度并稀释了固定开销。下表以 $224 \times 224$ 下 12.5 MB 基准激活占用（按像素数等比缩放，计一次写入与一次读取）为例，展示了分辨率对建模算术强度的拉升趋势（实际执行内核是否触及算力拐点仍需由性能剖析器判定）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>输入分辨率</strong></th>
+<th style="text-align:center"><strong>假设单次激活占用</strong></th>
+<th style="text-align:center"><strong>建模算术强度</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>$224 \times 224$</strong></td>
+<td style="text-align:center">12.5 MB</td>
+<td style="text-align:center">64.5 FLOP/byte</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>$384 \times 384$</strong></td>
+<td style="text-align:center">36.7 MB</td>
+<td style="text-align:center">137.2 FLOP/byte</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>$512 \times 512$</strong></td>
+<td style="text-align:center">65.3 MB</td>
+<td style="text-align:center">184.0 FLOP/byte</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>$640 \times 640$</strong></td>
+<td style="text-align:center">102.0 MB</td>
+<td style="text-align:center">218.5 FLOP/byte</td>
+</tr>
+</tbody>
+</table></div>
+<p>生产环境需按主导约束定制分辨率策略：移动应用因延迟与续航通常采用 $224 \times 224$；医学影像因诊断细节需要 $512 \times 512$ 甚至更高；感知流水线常先在低分辨率做广域检测，再对目标区域做高分辨率裁剪识别。更进一步，<strong>自适应分辨率（Adaptive Resolution）</strong>可先用极轻量的 $128 \times 128$ 分类器识别内容类别，再动态路由至对应分辨率（如文档 $512 \times 512$、人脸 $384 \times 384$、风景 $224 \times 224$）。在典型场景中，该策略用极小的轻量路由开销换取了相较固定高分辨率 <strong>1.4 倍的吞吐提升</strong>，同时保留了 <strong>99.2%</strong> 的准确率。</p>
+<h3 id="后处理">后处理</h3>
+<p>前向传播结束后，原始输出 Logits 驻留在客户端无法直接读取的加速器显存中。如果直接将上千个未归约的浮点数跨 PCIe 拷回 CPU 并拼接字符串，极易阻塞工作线程。<strong>后处理（Postprocessing）</strong>负责完成从原始 Logits 到结构化预测的归约（Argmax 或 Top-$k$）、置信度概率校准（如温度缩放，确保置信度反映真实经验准确率）与置信度阈值过滤。</p>
+<p>将 Softmax 与 Top-$k$ 归约下沉到 GPU 显存内执行，可以极大压缩跨 PCIe 回传的数据体积——例如在 ResNet-50 分类中，将 1,000 个 FP32 Logits（4,000 字节）直接裁剪为 5 个概率值与 5 个整数索引（仅数十字节）：</p>
+<pre><code class="hljs language-python"><span class="hljs-comment"># 在 GPU 上将原始 Logits（形状 1×1000）归一化为概率分布</span>
+probs = torch.softmax(logits, dim=-<span class="hljs-number">1</span>)
+
+<span class="hljs-comment"># 在 GPU 上提取 Top-5 预测结果，大幅削减跨 PCIe 回传数据量</span>
+top5_probs, top5_indices = probs.topk(<span class="hljs-number">5</span>)
+top5_probs = top5_probs.squeeze(<span class="hljs-number">0</span>).tolist()      <span class="hljs-comment"># 触发设备到宿主机同步拷贝</span>
+top5_indices = top5_indices.squeeze(<span class="hljs-number">0</span>).tolist()
+
+<span class="hljs-comment"># 在 CPU 上将类别索引映射为可读标签</span>
+labels = [imagenet_labels[i] <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> top5_indices]
+
+<span class="hljs-comment"># 按 API 契约组装包含可观测性元数据的响应载荷</span>
+response = {
+    <span class="hljs-string">&quot;predictions&quot;</span>: [
+        {<span class="hljs-string">&quot;label&quot;</span>: label, <span class="hljs-string">&quot;confidence&quot;</span>: <span class="hljs-built_in">float</span>(prob)}
+        <span class="hljs-keyword">for</span> label, prob <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(labels, top5_probs)
+    ],
+    <span class="hljs-string">&quot;model_version&quot;</span>: <span class="hljs-string">&quot;resnet50-v2.1&quot;</span>,
+    <span class="hljs-string">&quot;inference_time_ms&quot;</span>: <span class="hljs-number">3.5</span>,
+}
+</code></pre>
+<p>将 Softmax 与 Top-5 置于 GPU 可使后处理整体保持在 0.1 ms 左右，但需警惕 <code>.tolist()</code> 会触发同步的设备到宿主机拷贝，阻塞 CPU 线程直至 GPU 流完成；在高吞吐流水线服务器中必须谨慎安排同步屏障，以免拖慢后续请求的投喂。同时，在 Python 运行时下，高频 JSON 序列化与字符串分配会在高并发时演变为意料之外的 CPU 瓶颈，生产系统通常将其下沉至原生 C++ 运行时或 Protobuf 二进制输出，并附带模型版本与推理耗时元数据以支持线上可观测性。</p>
+<h3 id="硬件利用率与请求流水化">硬件利用率与请求流水化</h3>
+<p>严格串行地一次处理完一个请求再开始下一个，会令昂贵的加速器陷入大量空闲气泡——因为网络接入、宿主机预处理、PCIe 传输与 GPU 计算分别运行在独立的物理子系统上。服务运行时的核心目标之一，是在不打破尾部延迟期限的前提下最大化加速器的<strong>硬件占空比（Hardware Duty Cycle）</strong>。其核心手段是<strong>请求流水化（Request Pipelining）</strong>：借助非阻塞硬件队列与异步执行流，宿主机 CPU 线程在把请求 1 的内存拷贝与内核启动推入异步流后，立即转而预处理请求 2；加速器的 DMA 引擎与计算核心同步执行请求 1，从而实现 CPU 预处理、I/O 传输与 GPU 计算的重叠并行。</p>
+<h4>系统级指标：硬件占空比（System Efficiency）</h4>
+<p>此处的<strong>系统效率（硬件占空比）</strong>衡量的是加速器处于有效内核活跃状态的时间比例，区别于铁律中衡量运行内核距峰值算力多近的硬件效率 $\eta_{\text{hw}}$：</p>
+<p>\[\text{System Efficiency} = \frac{\sum T_{\text{compute}}}{\text{Wall Clock Time} \times \text{Resource Count}}\]</p>
+<p>其中分子为各计算设备上有效内核活跃区间的并集总时长（单卡并发重叠的内核不重复计算）。回顾 ResNet-50 单请求参考画像（CPU 预处理 4.5 ms，GPU 阶段 3.5 ms，总计 8.6 ms）：</p>
+<ul>
+<li><strong>严格串行</strong>：加速器阶段仅占单请求周期的 <strong>41%</strong>（这还是占空比上界，因为内核发射与驱动延迟占据了该阶段大部分时间）。</li>
+<li><strong>单 CPU 线程流水化</strong>：当至少有 2 个请求在途持续流入时，GPU 处理前一个请求的同时 CPU 预处理下一个请求，流水线填满后 GPU 阶段占用率提升至 $3.5 / 4.5 \approx \mathbf{78\%}$。</li>
+<li><strong>CPU 成为吞吐天花板</strong>：单预处理工作线程下 GPU 占用率永远无法达到 100%，因为宿主机 4.5 ms 慢于 GPU 3.5 ms——此时系统转为 <strong>CPU 受限（CPU-Bound）</strong>，必须增加第二个预处理线程才能打破瓶颈。更值得注意的是，由于加速器算力的跨代演进速度远超 CPU 单核性能，一套在旧卡上原本算力受限的服务，升级到新 GPU 后极易反转为 CPU 预处理受限。</li>
+</ul>
+<div class="callout"><p><strong>核心自检：延迟预算</strong></p>
+<ul>
+<li><strong>阿姆达尔天花板</strong>：在参考 ResNet-50 请求中，为何模型提速 10 倍远无法带来 10 倍的端到端提速？为何更快的加速器反而让该天花板收得更紧？</li>
+<li><strong>均值 vs. 尾延迟</strong>：为什么平均延迟达标无法证明系统满足 p99 SLO？</li>
+<li><strong>预算分配</strong>：若总截止期限为 50 ms，网络、预处理、传输与后处理的合并上界为 18 ms，留给推理与排队的时间还剩 32 ms；为何用 18 ms 的实测均值来替代上界无法认证 p99 SLO？</li>
+<li><strong>请求流水化</strong>：当 CPU 预处理慢于 GPU 推理时，增加流水线深度能否让 GPU 达到 100% 占空比？</li>
+</ul>
+</div>
+<hr>
+<h2 id="排队论与尾部延迟">排队论与尾部延迟</h2>
+<p>一个在中等负载下只需几毫秒就能响应的推理服务，当流量爬升至接近系统容量上限时，即使没有任何硬件故障且单次模型前向耗时分毫未变，也可能突然遭遇十倍以上的延迟暴涨。这是因为随机突发到达的请求会在共享加速器队列、PCIe 总线与内存总线上发生激烈争用。<strong>排队论（Queuing Theory）</strong>精确刻画了等待时间如何随利用率攀升而呈非线性爆炸。</p>
+<h3 id="利特尔法则littles-law">利特尔法则（Little's Law）</h3>
+<p>在规划需要采购多少台加速器之前，工程师必须先确定系统内平均会同时驻留多少个在途（In-Flight）请求，以免宿主机请求缓冲区、工作线程或设备激活显存在高负载下耗尽。由 John D. C. Little 提出的<strong>利特尔法则</strong>揭示了任意稳态排队系统中三个宏观指标之间的严格恒等关系：</p>
+<p>\[Q_{\text{req}} = \lambda_{\text{arr}} \cdot T_{\text{lat}}\]</p>
+<p>其中 $Q_{\text{req}}$ 是系统内平均在途请求数（含排队与正在执行），$\lambda_{\text{arr}}$ 是稳态到达率（等同于吞吐量，请求/秒），$T_{\text{lat}}$ 是单请求从到达至完成的平均系统停留时间（响应时间；纯排队等待时间记为 $W_q$；单服务器服务率记为 $\mu$，服务利用率记为 $\rho_{\text{serv}} = \lambda_{\text{arr}}/\mu$。本书采用带下标符号以区别于损失函数 $\mathcal{L}$、铁律固定延迟 $L_{\text{lat}}$ 与其他比例量）。</p>
+<p>利特尔法则不依赖于任何具体的到达分布、服务时间分布或调度策略，只要求系统处于稳态且内部不凭空产生或丢弃请求。三者确定其二即可严格锁定第三项。</p>
+<div class="callout"><p><strong>计算实例：利用利特尔法则评估在途并发规模</strong></p>
+<ul>
+<li><strong>已知条件</strong>：稳态到达率 $\lambda_{\text{arr}} = 1{,}000\text{ QPS}$，平均端到端响应时间 $T_{\text{lat}} = 50\text{ ms} = 0.05\text{ s}$。</li>
+<li><strong>计算</strong>：$Q_{\text{req}} = 1{,}000 \times 0.05 = \mathbf{50}$ 个平均并发在途请求。</li>
+<li><strong>系统洞察</strong>：这 50 个在途请求同时分布在执行批次与等待队列中，代表的是宿主机内存与并发状态的管理需求，而非 GPU 的单批上限。一台单批最多执行 32 个请求的 GPU 服务器完全可以承载该负载，多出的请求在宿主机队列中等待即可；系统能否稳定运行取决于服务率 $\mu$、排队行为与尾部延迟分布，而非在途数量本身。反过来，若宿主机内存将平均并发锁死在 10 个请求且平均响应时间为 10 ms，则不丢请求的前提下系统吞吐绝不可能超过 $10 / 0.01 = 1{,}000\text{ QPS}$。</li>
+</ul>
+</div>
+<h3 id="利用率-延迟非线性关系">利用率-延迟非线性关系</h3>
+<p>利特尔法则刻画了稳态存量，但未解释响应时间为何会在接近满载时雪崩。借助 Kendall 记法中的 <strong>M/M/1 排队模型</strong>（泊松到达过程、指数分布服务时间、单服务台），我们可以得到平均系统响应时间的闭式解：</p>
+<p>\[T_{\text{lat}} = \frac{1}{\mu - \lambda_{\text{arr}}} = \frac{\text{service time}}{1 - \rho_{\text{serv}}}\]</p>
+<p>分母中的 $(1 - \rho_{\text{serv}})$ 决定了响应时间随利用率 $\rho_{\text{serv}} = \lambda_{\text{arr}}/\mu$ 逼近 1 而<strong>非线性发散</strong>。尽管编译后固定张量尺寸的神经网络服务时间接近恒定（更贴近 M/D/1 模型，其平均排队等待仅为 M/M/1 的一半），但生产环境中的可变输入长度、动态组批、CPU 预处理抖动与 KV 缓存查找很快就会打破确定性假设；采用 M/M/1 既能获得简洁闭式解，又提供了更保守的规划安全边界。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>服务利用率（$\rho_{\text{serv}}$）</strong></th>
+<th style="text-align:center"><strong>平均响应时间倍率</strong></th>
+<th style="text-align:center"><strong>参考示例（3.5 ms 服务时间）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>50%</strong></td>
+<td style="text-align:center">2.0×</td>
+<td style="text-align:center">7.1 ms</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>70%</strong></td>
+<td style="text-align:center">3.3×</td>
+<td style="text-align:center">11.8 ms</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>80%</strong></td>
+<td style="text-align:center">5.0×</td>
+<td style="text-align:center">17.6 ms</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>90%</strong></td>
+<td style="text-align:center">10.0×</td>
+<td style="text-align:center">35.3 ms</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>95%</strong></td>
+<td style="text-align:center">20.0×</td>
+<td style="text-align:center">70.6 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>从 80% 到 90% 仅仅增加 10 个百分点的利用率，平均延迟就瞬间翻倍。在延迟-利用率曲线中，低负载区曲线近乎平坦，越过规划拐点（工程上常以 50%–70% 作为参考警戒带，但这属于规划策略而非通用物理断点）后曲线急剧陡升，直趋无穷。这正是延迟敏感型在线服务宁愿闲置部分算力保留裕度、绝不追求 100% 满载的数学根源。</p>
+<h3 id="尾部延迟与容量规划">尾部延迟与容量规划</h3>
+<p>一台运行在 70% 利用率下的推理集群，平均延迟看似舒适，其最慢 1% 的请求耗时却超过均值的 4.6 倍。在 M/M/1 模型下，总响应时间服从指数分布，其累积分布函数为 $F(t) = 1 - e^{-t/T_{\text{lat}}}$。令 $F(t_{99}) = 0.99$，可解得 99 分位尾部延迟（p99）：</p>
+<p>\[1 - e^{-t_{99}/T_{\text{lat}}} = 0.99 \implies \frac{t_{99}}{T_{\text{lat}}} = \ln(100) \approx 4.605\]</p>
+<p>代入平均响应时间即得 p99 尾部延迟控制方程：</p>
+<p>\[T_{\text{lat,p99}} \approx \frac{\text{service time}}{1 - \rho_{\text{serv}}} \cdot \ln\left(\frac{1}{1 - 0.99}\right) \approx \frac{4.6 \cdot \text{service time}}{1 - \rho_{\text{serv}}}\]</p>
+<p>在 70% 利用率下，平均延迟仅为单次服务时间的 3.3 倍，但 p99 延迟已飙升至 $4.6 / 0.3 \approx \mathbf{15.3}$ 倍！将这套公式代入 ResNet-50 集群规划，可以清晰地完成从 SLO 到 GPU 卡数的定量换算。</p>
+<div class="callout"><p><strong>工程推演：ResNet-50 容量规划五步法（Batch-1 M/M/1 基准）</strong></p>
+<p><strong>需求设定</strong>：排队+GPU 推理子预算 $\text{p99} \le 50\text{ ms}$（网络、序列化、预处理、传输与后处理另行分配 18 ms 合并上界）；峰值流量 5,000 QPS；参考单卡 batch-1 GPU 服务时间 3.53 ms（单卡速率 283.4 req/s）。</p>
+<ol>
+<li><strong>求解安全利用率上限</strong>：令 $4.6 \times 3.53 / (1 - \rho_{\text{serv}}) \le 50$，解得 $\rho_{\text{serv}} \le 1 - (4.6 \times 3.53)/50 \approx \mathbf{67.5\%}$。</li>
+<li><strong>计算所需总服务能力</strong>：$\mu_{\text{required}} = 5{,}000 / 0.675 \approx \mathbf{7{,}402.9\text{ req/s}}$。</li>
+<li><strong>核算基础 GPU 数量</strong>：$7{,}402.9 / 283.4 \approx 26.1 \rightarrow \mathbf{27\text{ 张 H100}}$。</li>
+<li><strong>叠加流量波动裕度（30%）</strong>：$27 \times 1.3 = 35.1 \rightarrow \mathbf{36\text{ 张 H100}}$。</li>
+<li><strong>校验 $N+1$ 容错能力</strong>：单卡宕机后剩余 35 张 GPU 承接 5,000 QPS，故障后利用率为 $5{,}000 / (283.4 \times 35) \approx \mathbf{50.4\%}$，依然远低于 67.5% 的安全红线，确认满足 $N+1$ 冗余（若需 $N+2$ 冗余，则纯安全红线下需 29 张，叠加 30% 波动裕度后约需 38 张）。</li>
+</ol>
+<p><strong>重要说明</strong>：上述结果基于 batch-1 M/M/1 闭式模型，且需通过真实压测验证尾延迟；引入动态批处理后单卡服务率可提升数倍，所需 GPU 数量将显著减少（后文经济账章节将直接对比两种范式）。同样，MLPerf Server 基准测试正是采用泊松到达并在严格尾延迟约束下计量有效 QPS——任何突破 p99 阈值的吞吐结果一律无效。</p>
+</div>
+<h3 id="尾部延迟容错技术">尾部延迟容错技术</h3>
+<p>基于平稳泊松到达制定的容量计划，在遭遇突发性、非协调流量洪峰（如“黑色星期五”大促引发的 10 倍流量暴增至 10,000 QPS）时会迅速失效：一旦到达率超过集群总服务速率，利用率钉死在 100%，每秒净增的请求不断堆积在无法排空的队列中，延迟飙升至 10 秒以上引发大面积客户端超时。</p>
+<p>由于彻底消除一切延迟抖动源在工程上不切实际，生产系统依赖以下三类尾部容错机制，且必须严格区分<strong>孤立慢节点（Straggler）</strong>与<strong>全局过载（Overload）</strong>：</p>
+<ul>
+<li><strong>对冲请求（Hedging）</strong>：仅适用于存在充足空闲裕度的孤立长尾场景（向另一副本发送副本请求并取先返回者）；在系统已经过载时发起对冲只会注入重复负载，火上浇油。</li>
+<li><strong>优雅降级（Graceful Degradation）</strong>：在过载时主动返回较低保真度的结果以换取更高服务速率——例如分类管道回退至缓存近似、生成模型截断输出长度、集成模型动态缩减激活子模型数量。缩短单批服务时间 $T_{\text{svc}}(B)$ 可直接提高有效服务率 $\mu_{\text{eff}}(B) = B/T_{\text{svc}}(B)$，把利用率 $\rho_{\text{serv}}$ 拉回安全拐点左侧，以可控的精度小幅折损避免灾难性延迟崩溃。</li>
+<li><strong>准入控制 / 主动丢载（Admission Control / Load Shedding）</strong>：当入队积压超过阈值时，立即返回 HTTP 503 拒绝超额请求，而非接纳注定超时的工作白白浪费算力（前提是客户端配合指数退避而非立即重试）。精准的拒绝阈值基于<strong>截止期限筛查（Deadline Screen）</strong>：用请求总截止期限减去已消耗的接入/预处理时间、剩余非工作节点阶段上界以及本请求自身的服务时间上界，得到<strong>等待余量（Waiting Allowance）</strong>；将之与队列前方所有在途请求及当前执行请求的剩余服务时间总和——即<strong>未完成工作上界（Outstanding-Work Bound）</strong>——作比较。仅当未完成工作上界小于等于等待余量时才予以准入；若主模型无法通过筛查，可尝试路由至已常驻预热的轻量降级模型（缩小自身服务时间上界从而扩大等待余量）；若均不满足则立即拒绝。当请求耗时近似均匀时，工程上常以每工作节点 2–3 个请求的队列深度作为初始经验上限，再结合实测尾延迟微调。务必注意：汇报线上尾延迟时必须同时统计拒绝率与降级率，绝不能通过悄悄丢弃难题来伪造漂亮的延迟指标。</li>
+</ul>
+<h3 id="多副本扩展与规模化长尾效应">多副本扩展与规模化长尾效应</h3>
+<p>当流量越过单节点的安全拐点，就需要通过<strong>水平复制（Horizontal Replication）</strong>在负载均衡器后部署多个持有完整模型副本的独立节点（区别于用于解决单卡显存装不下单个超大模型的跨卡模型并行）。多服务器排队模型 <strong>M/M/c</strong> 表明，在均衡调度（如最少负载路由）下，将多个副本共享同一个逻辑请求池能比各自孤立的队列更高效地吸收突发流量，因为不会出现“一台空闲而另一台排队”的浪费。</p>
+<p>然而，Dean 与 Barroso 揭示了分布式扩展中的<strong>规模化长尾（The Tail at Scale）</strong>放大效应：当一次用户请求需要扇出（Fan-out）到 $m$ 个并行后端（如模型集成、分片嵌入表检索或流水线并行阶段），且整条请求必须等待最慢的子任务返回时，假设各子任务独立满足延迟 SLO 的概率为 99%，则全部 $m$ 个子任务同时达标的概率骤降为 $(0.99)^m$：</p>
+<ul>
+<li>扇出 $m=10$ 时，整请求达标率降至 $0.99^{10} \approx \mathbf{90.4\%}$；</li>
+<li>扇出 $m=100$ 时，整请求达标率崩塌至 $0.99^{100} \approx \mathbf{36.6\%}$——近三分之二的用户请求都会遭遇尾部卡顿！</li>
+</ul>
+<p>为抑制规模化长尾，分布式系统除对冲请求（如超过历史 p95 未响应即发备份请求，稳态下仅增加约 5% 冗余流量，但需注意已发射至 GPU 的内核通常难以廉价中途取消，故须单列冗余算力预算）外，还采用<strong>绑定请求（Tied Requests）</strong>（同时进入多个服务器队列，一旦某台开始执行即向其余节点发取消指令，减少空等探测时间）以及扇出专用的<strong>探针请求（Canary Requests）</strong>（先发往 1–2 个节点确认无系统级异常后再展开全量扇出）。</p>
+<div class="callout"><p><strong>核心自检：排队与 SLO 裕度</strong></p>
+<ul>
+<li><strong>利特尔法则</strong>：在稳态吞吐不变时，为何更高的平均在途请求数必然意味着更高的平均响应时间，即便单次推理耗时毫无变化？</li>
+<li><strong>利用率悬崖</strong>：为何服务系统要将目标利用率锚定在 60%–70% 而非 100%？</li>
+<li><strong>吞吐有效性</strong>：为何离开 p99 延迟约束的峰值 QPS 数字毫无工程意义？</li>
+<li><strong>在途估算</strong>：一个稳态服务以 2,000 QPS 运行、平均响应时间 10 ms，其平均在途请求数为 $2{,}000 \times 0.01 = 20$；为何仅凭这两个数依然无法确认它是否满足 50 ms p99 SLO？</li>
+</ul>
+</div>
+<hr>
+<h2 id="吞吐量优化与动态批处理">吞吐量优化与动态批处理</h2>
+<p>保留容量裕度与横向增加副本虽能稳住队列，但本质上是在花钱买空闲算力。将利用率压回拐点左侧的另一大核心杠杆，是大幅提升单个副本的服务速率——对于每次只算一张图的加速器而言，最直接的杠杆就是把多张图合并成一批同时计算。</p>
+<p>以参考 H100 上的 ResNet-50 为例：在 batch-1 下，每张图片独自承担整套权重从 HBM 的读取与 174 个小内核的发射开销，持续吞吐仅 280 张/秒，其中 99% 的时间都消耗在固定开销上；将 32 张图片打包为一批后，同一套内核发射与一次权重读取服务 32 份输入，吞吐飙升至 <strong>7,040 张/秒（提升 25 倍）</strong>！</p>
+<p><strong>批处理（Batching）</strong>是优化服务经济性的第一杠杆，但在线服务与离线训练的批处理约束截然不同：训练用极大固定批次榨干吞吐，而服务必须在加速器饱和度与单请求截止期限之间走钢丝。推理服务器通过<strong>动态批处理（Dynamic Batching）</strong>在运行时根据实时到达节奏弹性调节批大小。</p>
+<div class="callout"><p><strong>定义：动态批处理（Dynamic Batching）</strong></p>
+<p><strong>动态批处理</strong>是在随机到达流量下以可控延迟换取高吞吐的 ML 服务核心优化技术。</p>
+<ol>
+<li><strong>核心意义</strong>：通过批处理窗口缓冲请求，将每批次的固定开销——内核启动延迟（$L_{\text{lat}}$）与显存权重读取（$D_{\text{vol}}/\text{BW}$）——平摊到多个输入之上，推动计算从开销受限/带宽受限区迈向算力受限区（$R_{\text{peak}}$）。</li>
+<li><strong>关键区分</strong>：不同于编译期锁死的静态批次，动态批处理在推理运行时依据实时到达流量、超时窗口与最大批大小上限自适应决定实际执行的批大小。</li>
+<li><strong>常见误区</strong>：误以为“批处理总是越大越好”。实际上批处理是在延迟-吞吐帕累托前沿上移动，过大的窗口会导致组批排队延迟率先击穿 SLO。</li>
+</ol>
+</div>
+<h3 id="为何批处理能带来数量级收益">为何批处理能带来数量级收益</h3>
+<p>小批量下有两类固定成本压制了硬件效率：</p>
+<ol>
+<li><strong>内核启动开销</strong>：CPU 为每个内核组装参数、写入 GPU 可见内存并发射信号，其耗时与批大小无关。参考 ResNet-50 发射 174 个内核、每内核 15 μs，单批固定耗去 2.6 ms；batch-1 由 1 张图全额买单，batch-32 则由 32 张图均摊。</li>
+<li><strong>权重加载开销</strong>：单批为 1 张图流式读取全部权重，而 batch-32 将同一轮权重流复用于 32 张图，使权重侧算术强度直接提升 32 倍。</li>
+</ol>
+<div class="callout"><p><strong>示例：低延迟的硬件代价（4 美元/小时 GPU 服务器）</strong></p>
+<ul>
+<li><strong>方案 A（极低延迟，Batch-1）</strong>：纯推理延迟 3.5 ms，吞吐 283 req/s，每百万次查询硬件成本 <strong>3.92 美元</strong>。</li>
+<li><strong>方案 B（高吞吐，Batch-8）</strong>：纯推理延迟 3.8 ms（仅增加 0.3 ms，因为固定启动开销占主导），吞吐飙升至 2,129 req/s，每百万次查询成本骤降至 <strong>0.52 美元</strong>。</li>
+</ul>
+<p><strong>系统洞察</strong>：坚持单条推理仅在纯执行环节省下 0.3 ms，却让每百万次查询的算力账单暴涨 <strong>7.5 倍</strong>！工程师必须量化这零点几毫秒（外加 batch-8 所需的组批等待时间）究竟能否带来足以覆盖 7.5 倍成本溢价的商业价值。</p>
+</div>
+<p>然而，批大小无法无限放大。在一个严格串行且每批等满完整窗口的非流水化单工作节点模型（$\text{Latency} = T_{\text{window}} + T_{\text{svc}}(B)$）中，随着批大小在对数坐标上增长：起初固定开销占主导，每多加一张图仅增 33 μs，吞吐几乎与批大小成正比攀升；当所有样本的累加计算时间恰好等于“窗口+固定开销”时（在参考画像中位于约 <strong>batch 410</strong> 处），即抵达<strong>规划拐点（Throughput-Latency Knee）</strong>——此时延迟约为 batch-1 的 2 倍，吞吐达到理论天花板的一半。越过拐点后，批大小每翻一倍，延迟随之翻倍，而吞吐增量却微乎其微。在真实系统中，延迟上限、显存容量或推理引擎最大批大小三者中率先触顶的那一项，决定了实际可用的最大批次。</p>
+<p>下表展示了参考 H100 上 ResNet-50 从 batch-1 到 batch-32 的完整扫描结果（“固定成本占比”衡量的是内核发射、每内核最小设备占位与权重读取等不随批大小增长的耗时占单批总推理时间的比例，区别于排队利用率 $\rho_{\text{serv}}$ 与硬件占空比）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>批大小 $B$</strong></th>
+<th style="text-align:center"><strong>纯推理耗时</strong></th>
+<th style="text-align:center"><strong>完整 10 ms 窗口 + 推理</strong></th>
+<th style="text-align:center"><strong>单图等效耗时</strong></th>
+<th style="text-align:center"><strong>饱和流水化吞吐</strong></th>
+<th style="text-align:center"><strong>固定成本占比</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1</strong></td>
+<td style="text-align:center">3.53 ms</td>
+<td style="text-align:center">13.5 ms</td>
+<td style="text-align:center">3.53 ms</td>
+<td style="text-align:center">280 张/秒</td>
+<td style="text-align:center">99%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>4</strong></td>
+<td style="text-align:center">3.63 ms</td>
+<td style="text-align:center">13.6 ms</td>
+<td style="text-align:center">0.91 ms</td>
+<td style="text-align:center">1,100 张/秒</td>
+<td style="text-align:center">96%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>8</strong></td>
+<td style="text-align:center">3.76 ms</td>
+<td style="text-align:center">13.8 ms</td>
+<td style="text-align:center">0.47 ms</td>
+<td style="text-align:center">2,130 张/秒</td>
+<td style="text-align:center">93%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>16</strong></td>
+<td style="text-align:center">4.02 ms</td>
+<td style="text-align:center">14.0 ms</td>
+<td style="text-align:center">0.25 ms</td>
+<td style="text-align:center">3,980 张/秒</td>
+<td style="text-align:center">87%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>32</strong></td>
+<td style="text-align:center">4.55 ms</td>
+<td style="text-align:center">14.5 ms</td>
+<td style="text-align:center">0.14 ms</td>
+<td style="text-align:center">7,040 张/秒</td>
+<td style="text-align:center">77%</td>
+</tr>
+</tbody>
+</table></div>
+<p>若从<strong>访存字节与物理能耗</strong>的视角审视同一批大小扫描（采用 FP32 权重 102.2 MB、单图激活读写共 25 MB，以及 160 pJ/byte DRAM 搬运能耗与 2.3 pJ/FLOP 浮点运算能耗基准），批处理的物理收益极限一目了然：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>批大小 $B$</strong></th>
+<th style="text-align:right"><strong>单图分摊权重字节</strong></th>
+<th style="text-align:right"><strong>单图激活字节</strong></th>
+<th style="text-align:right"><strong>算术强度</strong></th>
+<th style="text-align:right"><strong>单图耗时（参考画像）</strong></th>
+<th style="text-align:right"><strong>单图总能耗</strong></th>
+<th style="text-align:right"><strong>数据搬运能耗占比</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1</strong></td>
+<td style="text-align:right">102.2 MB</td>
+<td style="text-align:right">25.0 MB</td>
+<td style="text-align:right">64 FLOP/byte</td>
+<td style="text-align:right">3.53 ms</td>
+<td style="text-align:right">39.2 mJ</td>
+<td style="text-align:right">52%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>8</strong></td>
+<td style="text-align:right">12.8 MB</td>
+<td style="text-align:right">25.0 MB</td>
+<td style="text-align:right">217 FLOP/byte</td>
+<td style="text-align:right">0.47 ms</td>
+<td style="text-align:right">24.9 mJ</td>
+<td style="text-align:right">24%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>32</strong></td>
+<td style="text-align:right">3.2 MB</td>
+<td style="text-align:right">25.0 MB</td>
+<td style="text-align:right">291 FLOP/byte</td>
+<td style="text-align:right">0.14 ms</td>
+<td style="text-align:right">23.4 mJ</td>
+<td style="text-align:right">19%</td>
+</tr>
+</tbody>
+</table></div>
+<p>从 batch-1 到 batch-8，单图能耗因权重搬运平摊而骤降；而从 batch-8 到 batch-32，由于每张图独占的 25 MB 激活读写与浮点算术已占主导（搬运占比降至 19%），继续放大批大小几乎不再省电，却会持续拉长每个请求的等待时间。</p>
+<h3 id="组批形成延迟与延迟-吞吐前沿">组批形成延迟与延迟-吞吐前沿</h3>
+<p>批处理带来的吞吐红利是以刻意引入的队列等待——<strong>组批形成延迟（Batch Formation Delay）</strong>——为代价的。工程分析中常用四种规划模型刻画不同触发机制下的组批行为（它们均用于筛选候选配置，最终 SLO 达标仍需压测认证）：</p>
+<ol>
+<li><strong>双触发批处理器（Dual-Trigger Batcher）</strong>：生产服务器标准实现——队列凑齐最大批大小 $B_{\text{max}}$，或队首最早请求的等待时间触及窗口上限 $T_{\text{window}}$，二者先到者触发就绪发射。</li>
+<li><strong>满窗最坏上界模型</strong>：保守假设请求等满整个 $T_{\text{window}}$，用于单节点扫描上界估算。</li>
+<li><strong>计数触发批处理器（Count-Triggered Batcher）</strong>：凑满 $B$ 个请求才发射，用于揭示形成延迟对到达率 $\lambda_{\text{arr}}$ 的反比依赖。</li>
+<li><strong>日历窗口批处理器（Calendar-Window Batcher）</strong>：按固定周期 $T_{\text{window}}$ 定时发射，便于推导平均等待、泊松批大小分布与尾部包络。</li>
+</ol>
+<p>设大小为 $B$ 的批次执行时间为 $T_{\text{svc}}(B)$，则单批饱和吞吐为 $\mu_{\text{eff}}(B) = B / T_{\text{svc}}(B)$。在泊松到达率 $\lambda_{\text{arr}}$ 下的计数触发批处理器中，批次内第 1 个请求平均等待 $(B-1)/\lambda_{\text{arr}}$，最后一个请求等待 0，平均形成延迟为 $(B-1)/(2\lambda_{\text{arr}})$。假设就绪时执行单元恰好空闲，则单请求批处理阶段响应时间由<strong>形成延迟</strong>与<strong>推理膨胀</strong>共同构成：</p>
+<p>\[L_{\text{lat,batch}} \approx \underbrace{\frac{B - 1}{2\lambda_{\text{arr}}}}_{\text{组批形成延迟}} + \underbrace{T_{\text{svc}}(B)}_{\text{推理执行时间}}\]</p>
+<p>在 500 QPS 下，从 batch-1 升至 batch-32 会使形成等待从 0 ms 增至 31 ms（孤立阶段耗时从 3.5 ms 增至 36 ms）。但千万不要误以为 batch-1 更快——单卡 batch-1 峰值速率只有 283 req/s，在 500 QPS 下根本无法稳定，队列会发散至无穷大！因此，批大小选型首先是<strong>队列稳定性门槛</strong>（必须先满足 $\lambda_{\text{arr}} < \mu_{\text{eff}}(B)$），其次才是在显存上限与延迟 SLO 内的经济优化。</p>
+<h3 id="静态批处理与动态批处理">静态批处理与动态批处理</h3>
+<p><strong>静态批处理（Static Batching）</strong>在编译期锁死批大小，虽利于编译器做静态显存规划与内核特化，但若用于在线交互流量，低峰期会导致早期到达的请求无限期“饿死”等待凑批，而若强行缩小静态批次又会在高峰期白白浪费算力。<strong>动态批处理</strong>通过 $(T_{\text{window}}, B_{\text{max}})$ 双触发机制完美兼顾两端：高峰期队列瞬间填满 $B_{\text{max}}$，以极低等待换取高算术强度；低谷期由 $T_{\text{window}}$ 兜底强制发射未满批次，牢牢锁死组批等待上限。</p>
+<h3 id="动态批处理的定量分析与工程配置">动态批处理的定量分析与工程配置</h3>
+<p>将批处理与服务阶段耗时拆解为等待时间与批服务时间：</p>
+<p>\[L_{\text{lat,batch}} = L_{\text{lat,wait}} + T_{\text{svc}}(B)\]</p>
+<p>其中 $L_{\text{lat,wait}}$ 同时包含<strong>组批形成等待</strong>与就绪后遭遇忙碌加速器的<strong>资源排队等待</strong>（仅当无额外资源积压时才有 $L_{\text{lat,wait}} \le T_{\text{window}}$）。基于固定日历窗口模型，可得以下核心定量规律：</p>
+<ul>
+<li><strong>平均形成等待</strong>：在平稳泊松到达下，请求到达时刻均匀分布于 $[0, T_{\text{window}}]$，因此期望形成等待恰好为窗口一半：</li>
+</ul>
+<p>\[\mathbb{E}[L_{\text{lat,wait}}] = \frac{T_{\text{window}}}{2}\]</p>
+<ul>
+<li><strong>窗口批大小分布</strong>：长度为 $T_{\text{window}}$ 的日历窗口内收集到的请求数 $k$ 服从均值为 $\lambda_{\text{arr}} T_{\text{window}}$ 的泊松分布：</li>
+</ul>
+<p>\[\Pr(\text{batch size} = k) = \frac{(\lambda_{\text{arr}} T_{\text{window}})^k e^{-\lambda_{\text{arr}} T_{\text{window}}}}{k!}\]</p>
+<p>在 10 ms 窗口下，50 QPS 时均值仅 0.5（61% 的窗口完全为空）；到 1,000 QPS 时均值升至 10，大数定律使相对波动大幅收窄（采集数超过均值两倍的概率从 39% 骤降至 0.3%）。</p>
+<ul>
+<li><strong>饱和吞吐与仿射服务模型</strong>：持续负载下组批可与上一批推理流水重叠，因此稳态吞吐受制于到达率与批服务能力的较小值：</li>
+</ul>
+<p>\[\mu_{\text{eff}}(B) \approx \frac{B}{T_{\text{svc}}(B)}, \qquad \text{throughput} = \min(\lambda_{\text{arr}}, \mu_{\text{eff}}(B))\]</p>
+<p>参考 ResNet-50 画像满足简洁的仿射关系：$T_{\text{svc}}(B) = 3.50\text{ ms} + 0.033\text{ ms} \cdot B$（3.50 ms 固定成本 + 每图 0.033 ms 设备计算）。</p>
+<ul>
+<li><strong>延迟约束下的可行批大小初筛</strong>：针对分配给批处理与服务的均值预算 $L_{\text{lat,budget}}$：</li>
+</ul>
+<p>\[B_{\text{SLO}} = \max\left\{B : \frac{T_{\text{window}}}{2} + T_{\text{svc}}(B) \le L_{\text{lat,budget}}\right\}\]</p>
+<p>对于 50 ms 均值预算，5 ms 窗口留出 47.5 ms 可算约 1,340 张图，远超假定的引擎上限 $B_{\text{max}} = 128$（饱和吞吐约 16,600 张/秒）；盲目把窗口拉宽到 25 ms 不会提升任何饱和吞吐，却白白多出 10 ms 平均等待！</p>
+<ul>
+<li><strong>SLO 违约与请求视角尾部包络</strong>：日历窗口分布包含空窗口，而延迟只在<strong>实际到达的请求</strong>上度量。在泊松过程下，任一到达请求看到的同批其他请求数仍服从 $\operatorname{Poisson}(\lambda_{\text{arr}} T_{\text{window}})$，加上自身即得<strong>请求视角批大小（Request-Seen Batch Size）</strong> $B_{\text{req}} = 1 + \operatorname{Poisson}(\lambda_{\text{arr}} T_{\text{window}})$。组合满窗等待与 99 分位请求视角批大小的服务时间，即得保守尾部包络：</li>
+</ul>
+<p>\[L_{\text{lat,envelope}} = T_{\text{window}} + T_{\text{svc}}(B_{\text{req,p99}})\]</p>
+<p>在 $\lambda_{\text{arr}} = 500\text{ QPS}$、$T_{\text{window}} = 10\text{ ms}$ 时，平均请求视角批大小为 6、p99 为 12，均值延迟仅 8.7 ms，但保守尾部包络达 13.9 ms（均值的 1.6 倍）。</p>
+<ul>
+<li><strong>自适应批处理窗口（Adaptive Batching Window）</strong>：静态窗口在高峰期多等、在低谷期低效。自适应策略在高峰期收缩窗口、低谷期适度放宽以在预算内兼顾低延迟与高批大小：</li>
+</ul>
+<pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">adaptive_batching_window</span>(<span class="hljs-params">
+    queue_depth, arrival_rate, slo_ms, service_ms, fixed_overhead_ms
+</span>):
+    <span class="hljs-string">&quot;&quot;&quot;基于当前队列深度、到达率与剩余 SLO 预算启发式计算批处理窗口。&quot;&quot;&quot;</span>
+    target_batch_size = <span class="hljs-number">16</span>  <span class="hljs-comment"># 针对具体部署调优的目标批大小</span>
+
+    <span class="hljs-comment"># 快速路径：队列已达目标批次，立即发射以最小化延迟</span>
+    <span class="hljs-keyword">if</span> queue_depth &gt;= target_batch_size:
+        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>
+
+    <span class="hljs-comment"># 从剩余预算中扣减服务与固定开销，计算最大允许等待时间</span>
+    max_wait_ms = <span class="hljs-built_in">max</span>(<span class="hljs-number">0</span>, slo_ms - service_ms - fixed_overhead_ms)
+
+    <span class="hljs-comment"># 估算在当前到达率下攒齐目标批次所需时间</span>
+    <span class="hljs-keyword">if</span> arrival_rate &gt; <span class="hljs-number">0</span>:
+        requests_needed = target_batch_size - queue_depth
+        estimated_wait_ms = requests_needed / arrival_rate * <span class="hljs-number">1000.0</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">min</span>(estimated_wait_ms, max_wait_ms)
+
+    <span class="hljs-keyword">return</span> max_wait_ms  <span class="hljs-comment"># 极低流量下用剩余预算尽量攒批</span>
+</code></pre>
+<p>注意上述启发式仅输出形成计时器，生产级截止期限感知调度还需纳入队首请求已耗时间以及前方积压批次的工作量。在流水化日历窗口模型下扫过帕累托前沿（从 4 ms / batch 15 到 20 ms / batch 502），吞吐从 3,750 张/秒跃升至 25,100 张/秒（6.7 倍），但大部分收益集中在拐点之前（4 ms→10 ms 已达 19,700 张/秒，再翻倍到 20 ms 仅多换来 5,400 张/秒，包络延迟却翻倍至 40 ms）。</p>
+<h4>实践配置示例与调度追踪</h4>
+<p>假设 ResNet-50 服务面临 50 ms 总 SLO 与 500 QPS 流量，将 30% 预算（15 ms）留给组批等待，结合显存批上限 $B_{\text{max}}=32$ 与效率折减系数 0.89，可筛选出候选配置：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>配置与运行指标</strong></th>
+<th style="text-align:left"><strong>数值</strong></th>
+<th style="text-align:left"><strong>工程角色</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>组批延迟预算 / 最大窗口</strong></td>
+<td style="text-align:left">15 ms</td>
+<td style="text-align:left">由总 SLO 预算反推的等待上界</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>期望 / p99 请求视角批大小</strong></td>
+<td style="text-align:left">7 / 13</td>
+<td style="text-align:left">泊松到达下实际单请求所见的批大小中心与尾部</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>选定候选参数</strong></td>
+<td style="text-align:left">$T_{\text{window}} = 12\text{ ms},\ B_{\text{max}} = 32$</td>
+<td style="text-align:left">进入压测验证的旋钮配置</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>保守尾部包络</strong></td>
+<td style="text-align:left">15.9 ms</td>
+<td style="text-align:left">满窗 12 ms + 13 张图的服务时间</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>折减后饱和容量 / 当前负载</strong></td>
+<td style="text-align:left">6,300 张/秒 / 500 张/秒</td>
+<td style="text-align:left">具备充足吞吐裕度（需全链路压测确认）</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>调度追踪实例：从批处理窗口到一次真实发射决策</strong></p>
+<p>在上述双触发配置（$T_{\text{window}}=12\text{ ms},\ B_{\text{max}}=32$）下，4 个请求分别在 0、2、5、9 ms 到达，此后暂无新请求；工作节点于 18 ms 变为空闲，剩余响应链路需 4 ms。</p>
+<ul>
+<li><strong>分析</strong>：批次未满 32，队首请求计时器于 <strong>12 ms</strong> 到期使该批进入就绪态；但因工作节点忙碌，批次继续等待至 <strong>18 ms</strong>（新增 6 ms 资源队列等待）方才发射；4 图批次执行耗时 3.6 ms（21.6 ms 完成），叠加 4 ms 剩余响应路径，队首请求总耗时 <strong>25.6 ms</strong>，距离 50 ms 期限尚留 24.4 ms 裕量。</li>
+<li><strong>系统洞察</strong>：超时窗口决定的是“何时具备发射资格”，而工作节点何时释放才决定“何时真正发射”。若在极严苛 p99 目标、缺乏变长张量（Ragged Tensor）支持导致大量填充浪费、或显存已被权重占满的场景下，反推结果甚至可能是直接<strong>关闭批处理（$T_{\text{window}}=0$）</strong>。</li>
+</ul>
+</div>
+<h3 id="流量形态与批处理策略匹配">流量形态与批处理策略匹配</h3>
+<p>针对独立 Web API 调优的超时窗口会卡死多目机器人同步帧，对每次只拍一张照的智能手机更是毫无用处。MLPerf Inference 的四大标准场景恰好映射了生产环境中的四类典型流量形态：</p>
+<ol>
+<li><strong>服务器流量（Server，泊松到达）</strong>：云端 API 场景，流量越高填满批次越快，可缩短等待窗口或放大目标批次，但必须确保批服务速率跟得上持续到达率。</li>
+<li><strong>流式同步流量（MultiStream，相关到达）</strong>：多摄像头或机器人多传感器同步到达，批大小等于传感器数量、截止期限等于帧周期，瓶颈在于<strong>到达抖动（Jitter）</strong>——必须设置同步截止时间并在某路传感器迟到时采用复用上一帧等兜底策略。</li>
+<li><strong>单用户顺序流量（SingleStream，移动/端侧）</strong>：无跨请求批处理机会，核心目标全面转向<strong>单请求延迟、单次能耗与被动散热热包络</strong>。</li>
+</ol>
+<div class="callout"><p><strong>示例：移动端 ResNet-50 单流流水线的延迟与能耗剖析</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>阶段</strong></th>
+<th style="text-align:center"><strong>耗时</strong></th>
+<th style="text-align:center"><strong>能耗</strong></th>
+<th style="text-align:left"><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>相机缓冲读取</strong></td>
+<td style="text-align:center">8 ms</td>
+<td style="text-align:center">0.08 mJ</td>
+<td style="text-align:left">系统 API</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>JPEG 解码（CPU）</strong></td>
+<td style="text-align:center">15 ms</td>
+<td style="text-align:center">1.50 mJ</td>
+<td style="text-align:left">单线程 CPU，能耗最大头</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>缩放与归一化</strong></td>
+<td style="text-align:center">5 ms</td>
+<td style="text-align:center">0.40 mJ</td>
+<td style="text-align:left">CPU 预处理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>NPU 模型推理</strong></td>
+<td style="text-align:center">12 ms</td>
+<td style="text-align:center">0.80 mJ</td>
+<td style="text-align:left">batch-1 下即达 82% 利用率</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>后处理与 UI 渲染</strong></td>
+<td style="text-align:center">5 ms</td>
+<td style="text-align:center">0.20 mJ</td>
+<td style="text-align:left">结果呈现</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>总计</strong></td>
+<td style="text-align:center"><strong>45 ms</strong></td>
+<td style="text-align:center"><strong>2.98 mJ</strong></td>
+<td style="text-align:left"><strong>持续 22 FPS，推理路径功耗约 66 mW</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>系统洞察</strong>：2.98 mJ/次意味着一块 10 Wh 手机电池可支撑约 1,210 万次推理；若退回到 CPU 执行推理（45 ms / 4.2 mJ），全链路将恶化至 78 ms / 6.4 mJ。与云端 H100 在 batch-1 下 99% 时间花在固定开销截然不同，专为单流设计的移动 NPU 在 batch-1 即可达到 82% 利用率，这解释了为何端侧无需依赖大批量即可高效运行。</p>
+</div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>MLPerf 场景</strong></th>
+<th style="text-align:left"><strong>典型业务场景</strong></th>
+<th style="text-align:left"><strong>推荐批处理策略</strong></th>
+<th style="text-align:left"><strong>核心优化焦点</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Server</strong></td>
+<td style="text-align:left">云端 API、Web 在线服务</td>
+<td style="text-align:left">带超时窗口的动态批处理</td>
+<td style="text-align:left">窗口调优、利用率-延迟曲线</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MultiStream</strong></td>
+<td style="text-align:left">同步多传感器/多路视频分析</td>
+<td style="text-align:left">联合分组批处理</td>
+<td style="text-align:left">帧周期内同步截止与抖动控制</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>SingleStream</strong></td>
+<td style="text-align:left">移动 App、嵌入式单流设备</td>
+<td style="text-align:left">不批处理（$B=1$）</td>
+<td style="text-align:left">预处理能耗与能效比</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Offline</strong></td>
+<td style="text-align:left">离线批量作业、数据管道</td>
+<td style="text-align:left">显存上限内最大化批大小</td>
+<td style="text-align:left">峰值吞吐与硬件利用率</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="推理运行时选择与精度工程">推理运行时选择与精度工程</h2>
+<p>在不修改任何一个模型权重的前提下，将同一个 ResNet-50 模型从即时执行 Python 解释器迁移到编译型 C++ 推理引擎，就能在参考 H100 上将 batch-1 延迟压低 <strong>5 倍以上</strong>。<strong>推理运行时（Inference Runtime）</strong>——即将张量运算映射到物理计算单元并管理设备显存层级的软件层——直接决定了既定模型架构的延迟与吞吐上限。</p>
+<h3 id="运行时约束图谱">运行时约束图谱</h3>
+<p>企图把 Python 服务端运行时塞进 256 KB 微控制器在第一个请求到来前就会崩溃；而将含自定义算子的模型导出到手机 NPU 代理（Delegate）则可能悄悄将不支持的层回退到 CPU 执行。部署目标的硬件边界在任何速度跑分之前就先筛掉了一大批运行时家族：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>运行时家族</strong></th>
+<th style="text-align:left"><strong>适用部署位置</strong></th>
+<th style="text-align:left"><strong>约束锚点</strong></th>
+<th style="text-align:left"><strong>核心优化路径</strong></th>
+<th style="text-align:left"><strong>必须验证的失败风险</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>PyTorch Eager</strong></td>
+<td style="text-align:left">算法研究与快速迭代</td>
+<td style="text-align:left">基线延迟；完整 Python 与运行时开销</td>
+<td style="text-align:left">动态图、即时调试</td>
+<td style="text-align:left">算子调度开销与缺乏全图视角</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>编译型 PyTorch / TF</strong></td>
+<td style="text-align:left">服务端训练与服务</td>
+<td style="text-align:left">计算图捕获干净时收益显著</td>
+<td style="text-align:left">图捕获、融合、内存布局规划</td>
+<td style="text-align:left">算子覆盖率与图断裂（Graph Breaks）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TensorFlow Lite / Core ML</strong></td>
+<td style="text-align:left">移动与端侧推理</td>
+<td style="text-align:left">目标端侧延迟与安装包体积预算</td>
+<td style="text-align:left">量化、静态图、NPU 硬件代理</td>
+<td style="text-align:left">目标设备专属转换限制</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TFLite Micro / microTVM</strong></td>
+<td style="text-align:left">微控制器裸机推理</td>
+<td style="text-align:left">目标微控制器 SRAM 与 Flash 预算</td>
+<td style="text-align:left">静态内存分配、INT8 内核</td>
+<td style="text-align:left">极窄算子子集与严苛内存限制</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ONNX Runtime</strong></td>
+<td style="text-align:left">跨框架跨硬件服务</td>
+<td style="text-align:left">依赖后端执行提供器，支持良好时可逼近原生引擎</td>
+<td style="text-align:left">标准图格式、多硬件执行提供器</td>
+<td style="text-align:left">导出语义缺口与自定义算子回退</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TensorRT / TVM</strong></td>
+<td style="text-align:left">特定硬件极致推理</td>
+<td style="text-align:left">相对未调优 Eager 基线有大幅目标专属加速</td>
+<td style="text-align:left">算子融合、低精度下沉、内核自动调优</td>
+<td style="text-align:left">目标硬件锁定与严格的形状/转换假设</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="运行时生态与配置">运行时生态与配置</h3>
+<p>直接用训练时的 Python 解释器对外提供服务虽上手最快，但在高并发生产流量下，全局解释器锁（GIL）争用、逐算子发射缺乏全图融合以及动态内存分配碎片化会迅速拖垮系统。当开发迭代与动态控制流优先时，可使用框架原生运行时；当解释器成为瓶颈时，需借助 <code>torch.export</code> 或 TensorFlow SavedModel（以及遗留的 TorchScript）捕获静态计算图，转入多线程 C++ 执行环境。</p>
+<h4>通用跨平台优化与 ONNX 枢纽</h4>
+<p><strong>ONNX（Open Neural Network Exchange）</strong> 以“中心辐射（Hub-and-Spoke）”架构弥合训练框架与部署运行时之间的生态割裂：各类训练框架向内导出为统一的 ONNX 中间表示，<strong>ONNX Runtime</strong> 等推理引擎向外加载并执行常量折叠、冗余节点消除与算子融合等硬件无关图优化，随后将子图分派给各硬件专属的<strong>执行提供器（Execution Providers，如 CUDA、TensorRT、CoreML、OpenVINO）</strong>。</p>
+<figure class="book-figure"><img src="../assets/images/vol1-13-model-serving/onnx_new.jpg" alt="ONNX 跨框架互操作性中心辐射架构图：展示上游训练框架向内导出至共享 ONNX 中间表示，下游各类推理运行时与硬件引擎向外加载执行" loading="lazy" /><figcaption>ONNX 跨框架互操作性中心辐射架构图：展示上游训练框架向内导出至共享 ONNX 中间表示，下游各类推理运行时与硬件引擎向外加载执行</figcaption></figure>
+<p>但需牢记：中间格式无法拯救本身就违背目标硬件物理上限的模型架构；且跨平台部署必须借助性能剖析核查全图每一个算子的实际执行提供器归属——一旦某个算子触发静默 CPU 回退，由此引入的主客数据拷贝与同步屏障会瞬间吞噬全部加速红利。</p>
+<h4>专用推理引擎</h4>
+<p>当延迟预算或集群成本高于跨平台便携性时，NVIDIA <strong>TensorRT</strong>、Intel <strong>OpenVINO</strong>（生成 AVX-512/AMX 向量与低精度指令）或 <strong>Apache TVM</strong> 等硬件专用编译器成为首选。它们的核心杀手锏包括：</p>
+<ul>
+<li><strong>层/算子融合（Layer / Kernel Fusion）</strong>：在构建引擎阶段将 <code>Conv → BatchNorm → ReLU</code>（由于推理期 BN 参数恒定，可直接折叠进卷积权重）等相邻算子合并为单一复合内核，使中间激活值驻留在寄存器与片上共享内存中，仅从 HBM 读取一次输入特征图。</li>
+<li><strong>内核自动调优（Kernel Auto-Tuning）</strong>：针对具体卷积核尺寸、批大小与目标 GPU 寄存器/共享内存规格，在编译期实测直接卷积、隐式 GEMM、Winograd 等数十种分块实现并缓存最优内核，以离线编译时间换取线上极速且稳定的执行延迟。</li>
+</ul>
+<div class="callout"><p><strong>对比实验：参考 H100 上 ResNet-50 各运行时 Batch-1 表现</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>运行时与精度</strong></th>
+<th style="text-align:center"><strong>Batch-1 延迟</strong></th>
+<th style="text-align:center"><strong>加速比</strong></th>
+<th style="text-align:left"><strong>关键变化机制</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>PyTorch（Eager FP16）</strong></td>
+<td style="text-align:center">3.53 ms</td>
+<td style="text-align:center">1.0×</td>
+<td style="text-align:left">基准画像（174 个内核，逐算子 Python 调度）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TorchScript</strong></td>
+<td style="text-align:center">1.79 ms</td>
+<td style="text-align:center">2.0×</td>
+<td style="text-align:left">图执行器消除逐算子 Python 调度开销</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ONNX Runtime</strong></td>
+<td style="text-align:center">0.61 ms</td>
+<td style="text-align:center">5.8×</td>
+<td style="text-align:left">算子融合将 174 个内核压缩至 56 个</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TensorRT FP32（TF32）</strong></td>
+<td style="text-align:center">0.38 ms</td>
+<td style="text-align:center">9.3×</td>
+<td style="text-align:left">整图单次 CUDA Graph 发射 + TF32 Tensor Core</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TensorRT FP16</strong></td>
+<td style="text-align:center">0.33 ms</td>
+<td style="text-align:center">10.6×</td>
+<td style="text-align:left">FP16 Tensor Core 加速</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TensorRT INT8</strong></td>
+<td style="text-align:center">0.30 ms</td>
+<td style="text-align:center">11.6×</td>
+<td style="text-align:left">INT8 低精度执行（需代表性数据校准）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>系统洞察</strong>：在 batch-1 下，<strong>消除逐算子发射与调度开销</strong>（而非降低数值精度）贡献了绝大部分加速——仅 TensorRT FP32 就已提速 <strong>9.3 倍</strong>，再降至 INT8 仅额外带来 1.3 倍提升（因为单图下固定内核门槛已占主导）。低精度的威力在大批量算力受限区才会彻底爆发。</p>
+</div>
+<p>选定引擎后还需精细配置运行时资源：CPU 推理需将线程池大小精准匹配物理核数，避免线程过少导致空闲或过多引发缓存抖动与跨 NUMA 锁争用；加速器引擎需在初始化阶段执行<strong>静态显存预分配</strong>，将 <code>cudaMalloc</code> 与页表缺页彻底逐出线上延迟敏感路径。</p>
+<h3 id="服务期数值精度选择">服务期数值精度选择</h3>
+<p>在参考 H100 上，每将数值位宽减半（FP32 → FP16 → FP8/INT8），Tensor Core 稠密峰值算力翻倍，显存搬运字节减半。对于<strong>显存带宽受限</strong>的内核，仅靠减少字节搬运能获得的理论加速上限为：</p>
+<p>\[\frac{\text{Throughput}_{\text{INT8}}}{\text{Throughput}_{\text{FP32}}} = \frac{32}{8} = 4\times \text{（带宽受限理论上限）}\]</p>
+<p>而在大批量<strong>算力受限</strong>场景下，实际吞吐增益取决于不同精度对应的峰值算力之比与引擎持续效率（因此可能超过 4 倍而并不违背上述带宽上限），前提是张量维度对齐硬件 Tensor Core 执行瓦片（如 8 或 16 的倍数），否则 cuBLAS/cuDNN 会触发填充或回退至低速路径。</p>
+<div class="callout"><p><strong>示例：参考 H100 上 ResNet-50 精度-吞吐-准确率权衡</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>精度格式</strong></th>
+<th style="text-align:center"><strong>Batch-1 延迟</strong></th>
+<th style="text-align:center"><strong>大批量吞吐</strong></th>
+<th style="text-align:center"><strong>权重体积</strong></th>
+<th style="text-align:center"><strong>Top-1 准确率</strong></th>
+<th style="text-align:left"><strong>校准要求</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>FP32（TF32）</strong></td>
+<td style="text-align:center">0.38 ms</td>
+<td style="text-align:center">15,200 张/秒</td>
+<td style="text-align:center">102.2 MB</td>
+<td style="text-align:center">76.13%</td>
+<td style="text-align:left">无</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>FP16</strong></td>
+<td style="text-align:center">0.33 ms</td>
+<td style="text-align:center">30,400 张/秒</td>
+<td style="text-align:center">51.1 MB</td>
+<td style="text-align:center">76.13%</td>
+<td style="text-align:left">无</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>INT8（PTQ）</strong></td>
+<td style="text-align:center">0.30 ms</td>
+<td style="text-align:center">89,500 张/秒</td>
+<td style="text-align:center">25.6 MB</td>
+<td style="text-align:center">75.80%</td>
+<td style="text-align:left">约 1,000 个校准样本</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>INT8（QAT）</strong></td>
+<td style="text-align:center">0.30 ms</td>
+<td style="text-align:center">89,500 张/秒</td>
+<td style="text-align:center">25.6 MB</td>
+<td style="text-align:center">76.05%</td>
+<td style="text-align:left">需额外量化感知重训</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>系统洞察</strong>：在大批量下 INT8 实现约 <strong>6 倍</strong>于 FP32 的持续吞吐，训练后量化（PTQ）仅损失 0.33 个百分点准确率，量化感知训练（QAT）几乎无损挽回。折算为集群规模，<strong>10 张 INT8 GPU 即可提供约 59 张 FP32 GPU 的同等饱和容量</strong>——精度工程本质上就是基础设施资本开支与能耗规划！</p>
+</div>
+<p>对于 Transformer 类大语言模型，H100 原生支持的 <strong>FP8（E4M3）</strong> 是更自然的服务默认格式：其稠密算力峰值达 <strong>1,979 TFLOP/s</strong>（FP16 989 TFLOP/s 的 2 倍），单值占 1 字节，且保留的浮点指数位能更好地兼容 Transformer 宽广的激活分布（比 INT8 更不易溢出）。对于 GPT-2 XL，FP8 将权重从 3 GB 缩至 1.5 GB，batch-1 解码带宽下界直接从 0.90 ms 降至 <strong>0.45 ms</strong>。</p>
+<p>然而，精度选择受三大工程红线制约：</p>
+<ol>
+<li><strong>层敏感度差异</strong>：首层卷积（仅 3 通道原始 RGB 输入，缺乏冗余）与末层分类头（微小数值扰动直接翻转 Top-1 决策边界）通常需保留在 FP16，仅对中间层实施 INT8 量化。</li>
+<li><strong>校准集分布一致性</strong>：PTQ 依赖校准集确定截断区间 $[\alpha, \beta]$ 与缩放因子 $s$；若用白天棚拍照片校准而线上服务夜间监控图像，截断或下溢将引发严重的精度塌方。</li>
+<li><strong>动态精度路由策略</strong>：可在显存同时常驻 FP16 与 INT8 两套引擎——队列空闲时走 FP16 追求最高质量，突发高峰逼近饱和时切换 INT8 保住 SLO，或仅对 INT8 输出低置信度的疑难请求做 FP16 级联复核。</li>
+</ol>
+<hr>
+<h2 id="节点级优化">节点级优化</h2>
+<p>当编译引擎把 ResNet-50 的前向传播压缩至 0.33 ms 后，宿主机预处理占比便飙升至 83%。孤立的模型跑分掩盖了物理服务器节点内部跨越四道物理边界的真实损耗——除模型存储加载边界外，活跃请求路径上横亘着三道必须逐一击破的节点级边界：</p>
+<ol>
+<li><strong>计算图到内核边界（Graph-to-Kernel）</strong>：碎片化细粒度内核发射造成驱动串行阻塞，并迫使中间激活反复进出 HBM；</li>
+<li><strong>宿主机到加速器边界（Host-Accelerator）</strong>：宿主机未能提前异步投喂，未流水化的 PCIe 拷贝与同步阻塞让计算单元空转；</li>
+<li><strong>CPU 执行边界（CPU Execution）</strong>：解释型标量代码、跨 NUMA 访存以及操作系统后台进程抢占拖垮预处理或纯 CPU 推理。</li>
+</ol>
+<h3 id="运行时图编译与-cuda-graphs">运行时图编译与 CUDA Graphs</h3>
+<p>由于线上服务在有界输入形状上反复执行固定算子图，推理编译器可在部署前完成算子融合、常量折叠与<strong>静态显存规划（Static Memory Planning）</strong>——为生命周期互不重叠的张量预先分配单一内存竞技场，彻底清除请求路径上的动态显存分配。</p>
+<p>进一步地，针对小批量高频调用场景，<strong>CUDA Graphs</strong> 将整条前向或解码步骤的内核发射序列在预热阶段一次性捕获（每种支持的批大小各捕获一张图，因重放要求固定张量形状与显存地址），线上推理时只需单次驱动调用（典型仅约 <strong>5 μs</strong>）即可重放整张图。若不捕获图，一个 32 层 Transformer 每步解码逐个发射 8–10 个微内核，仅宿主机驱动提交就可能累计耗去数毫秒，远超 GPU 真正的张量计算时间。</p>
+<div class="callout"><p><strong>工程视角：即时编译（JIT）与提前编译（AOT）的时机权衡</strong></p>
+<ul>
+<li><strong>JIT 编译</strong>：推迟至运行时见到具体输入形状后再优化特化，能灵活兼容动态控制流与多变序列长度，但会把多秒级编译尖峰直接注入早期线上请求。</li>
+<li><strong>AOT 编译</strong>：在上线前完成图分析、融合与硬件自动调优，把编译耗时移出请求路径（权重加载、上下文建立与预热仍需在启动时完成），但引擎受限于预编译的形状配置集，处理动态尺寸需配合多档 Profile 或填充。</li>
+</ul>
+</div>
+<h3 id="确定性延迟与资源隔离">确定性延迟与资源隔离</h3>
+<figure class="book-figure"><img src="../assets/images/vol1-13-model-serving/model_serving_blast_radius.svg" alt="吵闹邻居效应与尾部延迟爆炸半径示意图：展示共享宿主机上未隔离的后台进程争用如何将相同前向传播的执行时间不均匀拉长，进而显著展宽尾部延迟分布" loading="lazy" /><figcaption>吵闹邻居效应与尾部延迟爆炸半径示意图：展示共享宿主机上未隔离的后台进程争用如何将相同前向传播的执行时间不均匀拉长，进而显著展宽尾部延迟分布</figcaption></figure>
+<p>编译解决了加速器算什么，却管不了操作系统如何稳定地向它喂数据。在共享宿主机上，监控采集进程、日志代理与内核工作线程等<strong>“吵闹邻居（Noisy Neighbors）”</strong>会随时抢占推理线程，引发剧烈的<strong>延迟抖动（Latency Jitter）</strong>——即使平均利用率很低，相同前向传播的实际耗时仍剧烈波动，通过服务时间方差直接撑爆 p99（这与排队饱和引发的延迟暴涨是两类截然不同的物理退化）。</p>
+<p>Clockwork 等系统证明，在严格受控环境下深度神经网络推理延迟可预测至亚毫秒级。实现确定性延迟需在宿主机实施三层硬件隔离：</p>
+<ol>
+<li><strong>CPU 亲和性与线程绑核（CPU Affinity / Pinning）</strong>：将推理工作线程绑定到专属物理核，同时将其内存分配锁定在本地 <strong>NUMA</strong> 节点。这避免了操作系统迁移线程导致 L1/L2 缓存失效以及跨 Socket 互连访存（每次远程事务多出数十纳秒）。</li>
+<li><strong>宿主机内存锁定（<code>mlock</code>）</strong>：阻止内核在内存吃紧时将宿主机驻留权重、输入暂存缓冲区或卸载的 KV 缓存页换出至磁盘（缺页中断可造成毫秒级停顿），同时保证 PCIe DMA 所需的物理页常驻（注意 <code>mlock</code> 仅作用于宿主机页表，不涉及由驱动直接管理的 GPU HBM）。</li>
+<li><strong>中断屏蔽（Interrupt Shielding）</strong>：网卡突发收包会触发硬件中断（IRQ），瞬间打断当前核心上的用户态代码；若中断落到 GPU 命令发射核心上，哪怕极短的暂停都会让以微秒计执行算子的 GPU 队列断粮。将网卡 IRQ 亲和性限定到专用的系统杂务核（Housekeeping Cores），即可保护推理发射主循环免受抢占。</li>
+</ol>
+<h3 id="cpu-推理优化">CPU 推理优化</h3>
+<p>对于 batch-1 的轻量欺诈检测或排序模型，经 PCIe 拷贝数据加 GPU 驱动发射的固定开销可能超过直接在宿主机 CPU 上算完整个前向传播的耗时。此时，CPU 推理不仅可行而且更经济。高效 CPU 推理必须抛弃未调优的标量 Python 路径，借助 OpenVINO 等运行时对 L1/L2 缓存分块并充分调度现代服务器 CPU（Intel Xeon / AMD EPYC）的宽 <strong>SIMD 向量单元（AVX-512）与矩阵扩展指令（AMX）</strong>。同时，由于数百 MB 至数十 GB 的模型权重远超单 Socket 的 L3 缓存容量，每次前向都必须从主存流式读取权重——若未做好 NUMA 绑核与本地内存分配，跨 Socket 读取权重将导致严重的尾延迟退化。</p>
+<h3 id="服务节点性能剖析profiling">服务节点性能剖析（Profiling）</h3>
+<p>定位“平均 GPU 利用率不足 30% 却频频击穿 p99”这类疑难杂症，必须依靠同步记录 CPU 线程、OS 调用、内存搬运与 GPU 硬件队列的时间轴剖析工具（如 <strong>PyTorch Profiler</strong> 与 <strong>NVIDIA Nsight Systems / <code>nsys</code></strong>）。生产级服务 Trace 中有三类高频瓶颈指纹：</p>
+<ol>
+<li><strong>计算空闲气泡（Idle Compute Bubbles）</strong>：GPU 执行轨出现大片空白，通常源于宿主机预处理拖慢、按需加载触发缺页、阻塞式线程同步或发射线程遭 OS 抢占。</li>
+<li><strong>内核发射碎片化（Kernel Launch Fragmentation）</strong>：大量耗时不足 5–10 μs 的微内核串联，且设备内核间出现空隙，直指宿主机发射瓶颈——应采用算子融合或 CUDA Graph 捕获。</li>
+<li><strong>互连传输停顿（Interconnect Transfer Stalls）</strong>：主 CUDA 流上出现同步 <code>MemcpyHtoD</code> 阻塞，需改用页锁定（Pinned）宿主机内存并在独立拷贝流上异步重叠传输与计算。</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>节点级优化技术</strong></th>
+<th style="text-align:left"><strong>主攻指标</strong></th>
+<th style="text-align:center"><strong>典型收益参考</strong></th>
+<th style="text-align:left"><strong>工程实现成本</strong></th>
+<th style="text-align:left"><strong>最适用场景</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>算子融合（Kernel Fusion）</strong></td>
+<td style="text-align:left">延迟与吞吐</td>
+<td style="text-align:center">2–5×</td>
+<td style="text-align:left">中（编译器/引擎）</td>
+<td style="text-align:left">访存受限层</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>INT8 量化</strong></td>
+<td style="text-align:left">吞吐量</td>
+<td style="text-align:center">3–4×</td>
+<td style="text-align:left">高（校准与精度验证）</td>
+<td style="text-align:left">计算密集型推理节点</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>计算图编译 / CUDA Graph</strong></td>
+<td style="text-align:left">延迟</td>
+<td style="text-align:center">1.5–3×</td>
+<td style="text-align:left">低（极少量代码改造）</td>
+<td style="text-align:left">静态计算图模型</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>零拷贝模型加载</strong></td>
+<td style="text-align:left">启动时间</td>
+<td style="text-align:center">10–50×</td>
+<td style="text-align:left">低（文件格式转换）</td>
+<td style="text-align:left">弹性扩缩容 / 冷启动</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>CPU 绑核与中断隔离</strong></td>
+<td style="text-align:left">尾部延迟（p99）</td>
+<td style="text-align:center">降低 20%–50%</td>
+<td style="text-align:left">低（运维配置）</td>
+<td style="text-align:left">严苛延迟敏感型服务</td>
+</tr>
+</tbody>
+</table></div>
+<p>优化应严格遵循<strong>由外向内的四层审计阶梯</strong>：① 系统预算层（先逐段测准网络、宿主机、排队与推理耗时）→ ② 应用调度层（评估动态批处理收益与队列等待）→ ③ 模型运行时层（选型编译引擎并复核精度）→ ④ 内核微架构层（针对剖析确认的碎片或访存瓶颈实施融合与异步重叠）。</p>
+<hr>
+<h2 id="模型加载多模型服务与版本管理">模型加载、多模型服务与版本管理</h2>
+<p>前面各节将已预热副本的稳态性能压榨到了物理极限，但副本生命周期的两端同样暗藏杀机：容器刚拉起或切换模型版本时的<strong>冷启动停顿</strong>，以及宿主机预处理细微差异导致的<strong>静默精度退化</strong>。</p>
+<h3 id="冷启动与初始化动力学">冷启动与初始化动力学</h3>
+<p>当自动扩缩容在流量突增时拉起新副本，新实例可能长达 <strong>35 秒</strong>无法响应首个请求——其中绝大部分时间耗在从远端拉取权重后现场编译执行引擎。这种初始化延迟即<strong>冷启动（Cold Start）</strong>，它直接决定了服务应对流量洪峰和故障自愈的真实弹性速度。</p>
+<div class="callout"><p><strong>定义：冷启动（Cold Start）</strong></p>
+<p><strong>冷启动</strong>是启动新模型副本或按需加载模型实例时付出的一次性初始化延迟。</p>
+<ol>
+<li><strong>核心意义</strong>：包含权重加载、图编译、显存分配与预热的固定启动成本可达数秒至数分钟，直接阻塞突发流量下的弹性扩容。</li>
+<li><strong>概念区分</strong>：推理延迟（$L_{\text{lat,infer}}$）是每次请求的经常性成本；冷启动是副本创建、扩容或恢复时的启动成本。</li>
+<li><strong>常见误区</strong>：以为冷启动“只是读权重”。实际上图编译与显存分配往往比受带宽限制的数据读取（$D_{\text{vol}}/\text{BW}$）慢得多。</li>
+</ol>
+</div>
+<p>冷启动延迟沿四步物理路径叠加：<strong>① 权重加载</strong>（从存储经网络/本地磁盘到宿主机 RAM 再经 PCIe 进 GPU HBM）→ <strong>② CUDA 上下文初始化</strong>（驱动层建立虚拟地址空间与事件队列，耗时约 0.3–0.5 s 并占用数十至数百 MB 显存；CUDA 延迟加载虽缩短启动停顿，却只是把代价转嫁给了首个线上请求）→ <strong>③ 计算图编译</strong>（算子融合与内核自动调优）→ <strong>④ 显存分配与合成预热（Warmup）</strong>（运行若干合成推理填满内核缓存与内存池，触发所有懒初始化）。多进程共享单卡时，<strong>CUDA MPS</strong> 可协调多客户端并发执行以降低调度开销，但 Volta 及之后架构虽提供独立地址空间却无硬件级故障隔离，单进程致命 GPU 故障可能波及同卡其余副本。</p>
+<div class="callout"><p><strong>示例：ResNet-50 冷启动全流程时间账本</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>冷启动阶段</strong></th>
+<th style="text-align:center"><strong>典型耗时</strong></th>
+<th style="text-align:left"><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>权重加载（本地 SSD）</strong></td>
+<td style="text-align:center">0.5 s</td>
+<td style="text-align:left">本地读取 102.2 MB FP32 权重</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>权重加载（云端 S3）</strong></td>
+<td style="text-align:center">3–5 s</td>
+<td style="text-align:left">受云对象存储网络延迟主导</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>CUDA 上下文创建</strong></td>
+<td style="text-align:center">0.3–0.5 s</td>
+<td style="text-align:left">GPU 驱动初始化与显存基础设施建立</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TensorRT 现场编译</strong></td>
+<td style="text-align:center">15–30 s</td>
+<td style="text-align:left">将 PyTorch 模型编译为目标 GPU 专属引擎</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>预热（10 次推理）</strong></td>
+<td style="text-align:center">0.2 s</td>
+<td style="text-align:left">触发剩余懒初始化与缓存填充</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>运行时启动开销</strong></td>
+<td style="text-align:center">0.4 s</td>
+<td style="text-align:left">进程拉起、框架钩子与运行环境配置</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>总计（本地预编译优化路径）</strong></td>
+<td style="text-align:center"><strong>约 1.5 s</strong></td>
+<td style="text-align:left">使用离线预编译 TensorRT 引擎 + 温热容器</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>总计（云端首次冷部署）</strong></td>
+<td style="text-align:center"><strong>约 35 s</strong></td>
+<td style="text-align:left">包含冷态网络拉取与现场编译</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>系统洞察</strong>：提前离线编译并缓存目标引擎，可直接削去 30 秒的最大延迟头。若跳过预热，首个实时请求可能从稳态 3.5 ms 骤涨至数百毫秒。此外，因为扩容期间新副本尚未就绪，旧副本必须独自硬扛整段冷启动窗口——因此生产集群常维护<strong>温热资源池（Warm Pool）</strong>，保留少量已加载并预热完毕的待命副本，扩容时毫秒级切入流量，仅在补充资源池时异步支付冷启动代价。</p>
+</div>
+<h3 id="加载策略与序列化格式">加载策略与序列化格式</h3>
+<p>移除 30 秒编译后，多 GB 权重加载成为冷启动主体。<strong>全量预加载</strong>在就绪前读完所有权重，稳态最快但冷启动长；<strong>延迟加载</strong>缩短启动却把首包延迟转嫁给早期请求，需搭配合成预热。在存储读取层面，传统 PyTorch <code>torch.load()</code> 基于 Zip 封装的 <strong>Pickle</strong> 字节码，CPU 必须逐条解释反序列化指令、构造大量 Python 字典与对象并执行冗余内存拷贝（且无限制反序列化存在任意代码执行安全隐患）。</p>
+<p>张量原生格式 <strong>Safetensors</strong> 以轻量头部元数据紧接连续对齐的原始未压缩张量字节流，其磁盘布局与内存数组布局完全一致，支持直接调用操作系统内存映射 <strong><code>mmap(2)</code></strong>，跳过繁重的 CPU Python 对象重建与用户态急切拷贝。在一个 5 GB 无服务器冷启动模型案例中，Pickle 加载耗时 15 秒，而 Safetensors 内存映射仅需 <strong>1.5 秒（提速 10 倍）</strong>！不过仍需注意：稠密模型最终几乎会访问全部权重，延迟缺页可能把读取耗时推迟到早期请求（需配合预读/预缺页），且跨 PCIe/NVLink 拷入离散加速器的时间依然不可省略。</p>
+<h3 id="模型缓存基础设施">模型缓存基础设施</h3>
+<p>零拷贝格式再快也受限于底层存储吞吐，生产环境需按模型更新频率匹配三级权重缓存策略：</p>
+<ul>
+<li><strong>嵌入容器镜像</strong>：启动零网络拉取，但 10–50 GB 巨型镜像会拖慢每次镜像分发，仅适合极少更新的模型；</li>
+<li><strong>版本化共享文件系统</strong>：多副本共享单一副本、无需重打镜像，但每次冷启动引入网络延迟与共享存储可用性依赖，且必须保证原子版本切换以免修改正在运行的副本文件；</li>
+<li><strong>节点本地 NVMe SSD 缓存</strong>：将高频模型预置在节点本地 NVMe 盘，实现数 GB/s 无网络极速加载，但需配套实现缓存淘汰与版本刷新机制。</li>
+</ul>
+<h3 id="多模型服务与显存隔离">多模型服务与显存隔离</h3>
+<p>为每个区域模型、A/B 候选模型或集成子模型独占一整张 GPU 会造成巨大闲置浪费；但未经隔离地把多个模型硬塞进同一张卡又会引发 OOM 崩溃与吵闹邻居抖动。多模型托管取决于聚合体积是否超过单卡显存：装得下时采用<strong>显存共享</strong>并发驻留（每个模型分得较小并发空间）；装不下时只能<strong>时分复用（Time-Multiplexing）</strong>按需换入换出。Triton 等服务器通过<strong>模型虚拟化</strong>（模型仓库与动态加载/卸载控制 API）将模型生命周期与业务代码解耦。</p>
+<h4>单卡硬件切分（MIG vs. CUDA Streams）</h4>
+<p>在数据中心 GPU（如 A100/H100）上，<strong>多实例 GPU（MIG）</strong> 可将一张物理卡在硬件层面切分为最多 <strong>7 个独立 GPU 实例</strong>，各自拥有专属计算核心、缓存与显存带宽，从根源上杜绝跨模型干扰（代价是只能按固定规格切分，灵活性略低）。不支持 MIG 的卡则依赖 CUDA 流调度实现软件共享与时间片复用。</p>
+<h4>模型换入换出与 PCIe 墙</h4>
+<figure class="book-figure"><img src="../assets/images/vol1-13-model-serving/vol1_model_serving_margin_001.svg" alt="模型跨 PCIe 加载耗时与紧迫服务 SLO 对比图：展示 10 GB 模型经 PCIe Gen4 x16 传输需 312.5 ms，远超 50 ms 级在线交互延迟预算" loading="lazy" /><figcaption>模型跨 PCIe 加载耗时与紧迫服务 SLO 对比图：展示 10 GB 模型经 PCIe Gen4 x16 传输需 312.5 ms，远超 50 ms 级在线交互延迟预算</figcaption></figure>
+<p>当多模型总容量超出显存而必须在宿主机 DRAM 与显存（VRAM）间动态换入换出时，<strong>PCIe 总线带宽</strong>构成了绝对物理墙：一个 10 GB 模型在 PCIe Gen4 x16（理论带宽 32 GB/s）上，仅原始字节搬运就至少耗时 <strong>312.5 ms</strong>（尚未计入反序列化、建图与预热），超过 50 ms 在线 SLO <strong>6 倍以上</strong>——因此按需换入在同步交互路径上完全不可行。虽然用 <code>cudaHostAlloc</code> 将活跃权重锁定在<strong>页锁定内存（Pinned Memory）</strong>中可以省去一次 CPU 暂存拷贝以逼近 DMA 峰值带宽，但页锁定内存无法被操作系统回收，故系统通常只锁定活跃模型与 I/O 环形缓冲，将冷备模型留在可换页内存中。</p>
+<h3 id="训练-服务偏差training-serving-skew">训练-服务偏差（Training-Serving Skew）</h3>
+<p>即便加载了与训练完全一致的权重文件，只要宿主机推理流水线对原始输入的变换逻辑与训练流水线存在丝毫差异，模型就会在所有延迟、吞吐和错误率监控面板“一片绿灯”的情况下发生<strong>静默精度崩塌</strong>。模型服务中最典型的表现是<strong>预处理分歧（Preprocessing Divergence）</strong>：例如训练管线使用 Python/PIL（<code>PIL.BILINEAR</code>、RGB 通道顺序、特定归一化常数），而为了追求线上性能，服务团队用 C++/OpenCV 重写了预处理（<code>cv2.INTER_LINEAR</code>、BGR 通道顺序、细微差异的均值标准差）。这类偏差绝不会抛出任何运行时异常，却悄无声息地改变了输入分布。由于在同一批原始输入上无需人工标注即可直接比对两套流水线的张量输出差异，建立跨训练与服务的<strong>共享变换代码/算子库</strong>与<strong>上线前等价性校验（Parity Tests）</strong>，是杜绝此类低级事故的根本之道。</p>
+<hr>
+<h2 id="大语言模型llm服务">大语言模型（LLM）服务</h2>
+<p>图像分类器在几毫秒内返回单个类别向量并立即释放全部激活显存；而对话式大语言模型在数秒内逐字流式生成数百个 Token，同时必须在 GPU 显存中持续维护一个不断膨胀的键值缓存（KV Cache）。LLM 服务将三大特性推向了极致，逐一打破了传统定长输出服务的工具假设：</p>
+<ol>
+<li><strong>自回归串行生成（Autoregressive Generation）</strong>：每个新 Token 都条件依赖于此前全部 Token，输出天然串行，将单一延迟预算撕裂为截然不同的两个阶段；</li>
+<li><strong>输出长度未知且多变（Variable-Length Output）</strong>：直到模型吐出结束符（EOS）才知道回答有多长，彻底击穿静态或请求级批处理假设；</li>
+<li><strong>有状态动态显存（Stateful KV Cache）</strong>：每生成一个 Token 就追加一行 KV 缓存，使显存容量而非算术算力成为并发上限的决定性瓶颈。</li>
+</ol>
+<p>本章用两组灯塔模型剖析 LLM 服务：<strong>GPT-2 XL</strong>（带宽受限灯塔）锚定两阶段指标、解码带宽下界与投机解码；<strong>Llama 3 8B</strong> 承载 GQA 下的 KV 缓存预算、分页管理与前缀复用；最后以大规模生产对话集群核算单 Token 能耗。</p>
+<h3 id="核心性能指标ttft-与-tpot">核心性能指标：TTFT 与 TPOT</h3>
+<figure class="book-figure"><img src="../assets/images/vol1-13-model-serving/vol1_model_serving_margin_004.svg" alt="预填充（Prefill）与小批量解码（Decode）资源瓶颈对比示意图：预填充阶段并行处理长提示词常呈算力受限，而小批量解码阶段逐 Token 读取全量权重呈显存带宽受限" loading="lazy" /><figcaption>预填充（Prefill）与小批量解码（Decode）资源瓶颈对比示意图：预填充阶段并行处理长提示词常呈算力受限，而小批量解码阶段逐 Token 读取全量权重呈显存带宽受限</figcaption></figure>
+<p>单一端到端延迟无法区分“100 ms 立刻开始流畅吐字”与“白屏死等 2.5 秒后瞬间甩出整段文字”的天壤体验。因此 LLM 服务将延迟拆分为两大核心指标：</p>
+<ul>
+<li><strong>首 Token 延迟（TTFT, Time To First Token）</strong>：由<strong>预填充阶段（Prefill）</strong>决定——并行处理整段输入提示词并填充其初始 KV 缓存，高算术强度使其通常呈<strong>算力受限</strong>。TTFT 决定用户的“白屏等待时间”。</li>
+<li><strong>单输出 Token 延迟（TPOT, Time Per Output Token）</strong>：即请求内部各 Token 间延迟（ITL）的均值，由<strong>解码阶段（Decode）</strong>决定——逐个生成输出 Token，小批量下因极低算术强度呈<strong>显存带宽受限</strong>。TPOT 决定用户的“阅读流畅度”。</li>
+</ul>
+<p>低 TTFT 绝不等于快模型：若显存带宽受限导致 TPOT 过慢，回答虽迅速开头却会步履蹒跚地卡顿。典型交互式 LLM 服务的参考多维 SLO 目标（示例值）为：<strong>TTFT &lt; 500 ms</strong>（针对 1,000-token 提示词）、<strong>TPOT &lt; 50 ms</strong>（等效约 20 tokens/s，快于人类阅读速度），以及集群聚合吞吐 <strong>&gt; 1,000 tokens/s</strong>。</p>
+<h3 id="解码物理下界the-decode-floor">解码物理下界（The Decode Floor）</h3>
+<p>在参考 H100 上，GPT-2 XL 清晰量化了两阶段的物理鸿沟：</p>
+<ul>
+<li><strong>Prefill</strong>：处理 512-token 提示词约需 1.5 TFLOP 算术运算，按 H100 FP16 峰值的 40% 持续效率仅需 <strong>3.9 ms</strong>（模型侧 TTFT）。</li>
+<li><strong>Batch-1 Decode</strong>：每生成 1 个 Token 必须完整流式读取 3 GB 的 FP16 权重，权重侧算术强度仅约 <strong>1 FLOP/byte</strong>——比 H100 约 <strong>295 FLOP/byte</strong> 的硬件屋顶线拐点低了超过两个数量级！因此单 Token 耗时存在由 HBM 带宽锁死的硬物理下界：</li>
+</ul>
+<p>\[T_{\text{token}} \approx \frac{D_{\text{vol}}}{\text{BW}_{\text{accelerator}}}\]</p>
+<p>在 3.35 TB/s 带宽下，3 GB 权重读取锁定了 <strong>0.9 ms</strong> 的模型侧 TPOT 下界——此时无论给 GPU 再加多少倍算术核心，单 Token 延迟也纹丝不动！注意该下界前提是将单步解码捕获为单张 CUDA Graph；若用 Eager 框架逐算子发射 576 个内核，仅宿主机发射就耗去 8.6 ms（带宽下界的近 10 倍）。</p>
+<p>批处理改变了主导数据搬运的字节构成：每个并发序列每步除共享读取一次权重外，还必须<strong>各自读取自己的 KV 缓存</strong>。GPT-2 XL 采用标准多头注意力（MHA），单 Token KV 缓存占 307.2 KB，1,024-token 满上下文即达 314.6 MB。在满上下文下：</p>
+<ul>
+<li><strong>Batch-1</strong>：每步搬运 3.3 GB（权重为主），耗时 <strong>1.0 ms</strong>，总吞吐 ~1,010 tokens/s；</li>
+<li><strong>Batch-32</strong>：每步搬运 <strong>13.1 GB</strong>（其中 <strong>77%</strong> 是 32 份独立 KV 缓存！），单步耗时拉长至 <strong>3.9 ms</strong>（单用户 TPOT 变慢 3.9 倍），但集群总吞吐飙升至 <strong>8,200 tokens/s</strong>。</li>
+</ul>
+<h3 id="解码策略与流式输出">解码策略与流式输出</h3>
+<p>每步执行的采样策略同样直接牵动硬件成本：<strong>贪心解码（Greedy）</strong>与随机采样（温度缩放 + Top-$k$ / Top-$p$ 核采样）每步只需维护单条候选序列，仅增加微小的归约内核开销；而宽度为 $k$ 的<strong>束搜索（Beam Search）</strong>会同时维护 $k$ 条候选轨迹，使每步算力与 KV 缓存显存占用同步暴涨 $k$ 倍。此外，现代交互服务几乎一律采用<strong>流式响应（Streaming）</strong>，逐 Token 推送至前端渲染，将 2 秒的总生成时长转化为平滑的实时阅读体验。</p>
+<h3 id="连续批处理分块预填充与投机解码">连续批处理、分块预填充与投机解码</h3>
+<h4>连续批处理（Continuous Batching）</h4>
+<p>若将传统的请求级批处理套用到自回归 LLM 上，一个 batch-8 中只要有一条序列在第 10 个 Token 结束而其余序列要生成 100 个 Token，该槽位剩余 90% 的算力与带宽就会白白空转在填充（Padding）上。由 Orca 提出并在 vLLM、TensorRT-LLM（称为 In-Flight Batching）广泛落地的<strong>连续批处理（迭代级批处理）</strong>将调度粒度从“整个请求”细化到了<strong>每一个解码迭代步</strong>：任意序列一旦吐出 EOS，其执行槽位立刻在下一步被回收并填入等待队列中的新请求，彻底消除长短不一造成的空闲槽位浪费，极大提升有效吞吐并缩短新请求的排队等待。</p>
+<h4>分块预填充（Chunked Prefill）</h4>
+<p>动态准入新请求会引发 <strong>Prefill-Decode 干扰</strong>：一段长提示词的 Prefill 动辄独占 GPU 数十毫秒，若一次性全量塞入执行，正在流畅吐字的活跃 Decode 流会被强行卡住，造成明显的字间停顿（ITL 尖峰）。<strong>Sarathi-Serve</strong> 提出的<strong>分块预填充与无停顿批处理</strong>将长提示词切分为固定大小的块（如 512 tokens），每轮迭代只把一个 Prefill 分块与当前活跃的所有 Decode 请求打包同跑——虽然新提示词的 TTFT 略有拉长，但彻底抹平了活跃解码流的卡顿，在单次迭代边界上稳定兑现 TPOT 承诺。</p>
+<h4>投机解码（Speculative Decoding）</h4>
+<p>连续批处理靠拉大并发共享权重流，但低并发下每步依然只能产出 1 个 Token。<strong>投机解码</strong>直接利用小批量解码时严重闲置的矩阵算力单元：先由一个体量极小、速度飞快的<strong>草稿模型（Draft Model）</strong>串行猜测 $\gamma$ 个候选 Token，随后由庞大的<strong>目标模型（Target Model）</strong>在<strong>单次类 Prefill 并行前向传播</strong>中同时验证这 $\gamma$ 个候选位置（利用因果注意力掩码一次算出所有位置的概率分布）。从左至右依次核对，在首个被拒绝的位置用目标模型自身分布重采样并丢弃后续草稿；若全部接受，还可白赚目标模型在末位给出的第 $(\gamma+1)$ 个额外 Token——<strong>数学上严格无损地保持与目标模型完全一致的输出分布</strong>！</p>
+<p>若目标模型独立接受每个草稿 Token 的概率为 $\alpha$，由几何级数求和可得单次目标模型前向传播的期望产出 Token 数：</p>
+<p>\[\mathbb{E}[\text{tokens per target pass}] = \frac{1 - \alpha^{\gamma+1}}{1 - \alpha}\]</p>
+<p>在 batch-1 下，并行验证 $\gamma+1$ 个位置虽使算术量增至 $\gamma+1$ 倍，但算术强度仍远低于 H100 295 FLOP/byte 的屋顶线拐点，故验证耗时几乎仍等于一次权重读取。以 GPT-2 Small（248 MB FP16）作为 GPT-2 XL 的草稿模型，$\gamma=4$ 时草稿读取耗时 0.30 ms、目标验证耗时 0.90 ms；假设接受率 $\alpha = 70\%$，单轮平均产出 2.8 个 Token，单 Token 等效延迟从 0.90 ms 骤降至 <strong>0.43 ms（2.1 倍加速）</strong>。不过当接受率降低或批量变大（大批量下算力单元已被充分利用，不再空闲）时，投机解码的收益会随之收敛。</p>
+<h3 id="pagedattention-与-kv-缓存显存管理">PagedAttention 与 KV 缓存显存管理</h3>
+<figure class="book-figure"><img src="../assets/images/vol1-13-model-serving/vol1_model_serving_margin_002.svg" alt="PagedAttention 消除 KV 缓存碎片对比示意图：传统连续显存预分配造成 60%–80% 的内外部碎片浪费，PagedAttention 通过分页块表机制将浪费压至 4% 以下" loading="lazy" /><figcaption>PagedAttention 消除 KV 缓存碎片对比示意图：传统连续显存预分配造成 60%–80% 的内外部碎片浪费，PagedAttention 通过分页块表机制将浪费压至 4% 以下</figcaption></figure>
+<p>让连续批处理始终保持满批后，系统的头号瓶颈立刻从算力与带宽转移到了<strong>显存碎片管理</strong>。由于每个序列的生成长度事先未知，传统连续显存分配器不得不按最大序列长度提前预留整块连续空间（造成严重<strong>内部碎片</strong>），且不同长度序列交替释放后会在 HBM 中留下大量无法拼合的零散空洞（造成严重<strong>外部碎片</strong>）——朴素实现下高达 <strong>60%–80%</strong> 的 KV 缓存显存被白白浪费，极大压制了并发批大小。</p>
+<p><strong>vLLM</strong> 借鉴操作系统 1962 年诞生的虚拟内存分页思想，提出 <strong>PagedAttention</strong>：将物理 HBM 划分为固定大小的 KV 块（Block），为每个请求维护一张<strong>块表（Block Table）</strong>，把逻辑上连续的 Token 序列映射到物理上完全离散的非连续显存块中（例如请求 E 的 4 个逻辑页可无缝穿插在请求 C、D 之间的空闲物理块中，完成后立即归还空闲池，无需移动 C、D 或做内存紧缩）。专用的 PagedAttention CUDA 内核直接遍历块表将离散物理块分批载入片上 SRAM 完成注意力计算。该机制彻底消除了外部碎片，将内部碎片严格封顶在每条序列最后一个未填满的尾块内，把 KV 显存浪费压缩至 <strong>4% 以下</strong>，在同等硬件上带来 <strong>2–4 倍</strong>的吞吐跃升（需注意分页只优化空间放置、略增寻址间接开销，并不减少单 Token 本身所需的 KV 字节数）。</p>
+<h4>KV 缓存容量预算与模型并行</h4>
+<p>消除了碎片后，随着上下文拉长，KV 缓存本身占用的物理容量仍会率先撞墙。单 Token 的 KV 缓存精确字节公式为：</p>
+<p>\[\text{KV Bytes per Token} = 2 \cdot N_L \cdot H_{\text{KV}} \cdot d_{\text{head}} \cdot s_{\text{elem}}\]</p>
+<p>以采用<strong>分组查询注意力（GQA）</strong>的 <strong>Llama 3 8B</strong> 为例（$N_L = 32$ 层，32 个查询头共享 $H_{\text{KV}} = 8$ 个键值头，将缓存砍至 MHA 的 $1/4$；头维度 $d_{\text{head}} = 128$；FP16 单元素 $s_{\text{elem}} = 2$ 字节）：</p>
+<ul>
+<li>单 Token KV 缓存：$2 \times 32 \times 8 \times 128 \times 2 = 131{,}072\text{ B} \approx \mathbf{131\text{ KB/token}}$；</li>
+<li>单条 8,192-token 会话需占 <strong>1.07 GB</strong>。</li>
+<li>在参考 H100 上（标称 80 GiB 二进制显存即 $80 \times 2^{30}\text{ B} \approx \mathbf{85.9\text{ GB}}$ 十进制容量），扣除 16.1 GB FP16 权重后剩余约 69.8 GB（未扣运行时工作区），最多同时容纳约 <strong>65 条</strong> 8k 上下文会话。</li>
+</ul>
+<p>对 <strong>70B 级 GQA 模型</strong>而言，即便将权重压缩至 INT4（占 35.3 GB），剩余 50.6 GB FP16 缓存空间在 batch-32 并发下，仅需约 <strong>4,800 tokens</strong> 上下文即彻底打满显存——服务引擎被迫在并发批大小与上下文长度之间做刚性取舍。若单卡即便低精度仍装不下模型与缓存，在线服务通常首选<strong>节点内张量并行（Tensor Parallelism, TP）</strong>（借助高带宽 NVLink 互联）：每张卡只读取自己分片的权重与 KV 缓存，使整机多卡的聚合 HBM 带宽共同加速同一个 Token；相比之下，流水线并行（PP）虽能装下模型，但单个 Token 仍需顺序穿越各阶段，无法缩短单步延迟。由于 TP 每层矩阵乘后都要做一次 AllReduce 集合通信，跨 PCIe 或跨机网络会严重拖慢解码，因此生产部署通常将 TP 组严格限定在单机 NVLink 域内，再通过跨机水平复制扩展总吞吐。</p>
+<h4>前缀缓存与显存卸载</h4>
+<p>在单机容量之内，还有两大机制进一步拓展有效显存与吞吐：</p>
+<ul>
+<li><strong>前缀缓存（Prefix Caching）</strong>：大量请求共享相同的长系统提示词（如 2,000-token 指令）或 RAG 公共文档上下文。通过将公共前缀的 KV 块哈希缓存并多请求共享映射，对于 $n_{\text{req}}$ 个共享 $S_{\text{prefix}}$ 长度前缀的请求，既免去了约 $(n_{\text{req}}-1) S_{\text{prefix}}$ 次冗余 Prefill 计算，又让公共前缀在显存中只占一份物理空间；多轮对话续接时也只需增量 Prefill 最新一轮输入。</li>
+<li><strong>KV 缓存卸载（KV Cache Offloading）</strong>：将非活跃或低优先级会话的 KV 缓存溢写至宿主机 CPU RAM 或 NVMe SSD 以避免 OOM，但换回耗时受限于搬运字节除以 PCIe/NVMe 带宽，必须显式计入亲和性失效与热解码延迟风险预算。</li>
+</ul>
+<h3 id="会话亲和性约束">会话亲和性约束</h3>
+<p>前缀复用、多轮对话 KV 缓存驻留以及个性化微调 <strong>LoRA 适配器</strong>（冻结基座权重常驻 HBM，按用户动态加载小型低秩矩阵对）都隐含了一个路由前提——<strong>同一会话的连续轮次必须命中持有其本地状态的同一副本（Session Affinity）</strong>。一旦第 $i+1$ 轮被路由到另一台机器，本地 KV 缓存瞬间作废，新节点不得不从头重算整段历史前缀，急剧推高 TTFT 并挤占活跃解码资源；LoRA 用户请求若四处飘散，也会引发灾难性的 PCIe 反复换入换出。</p>
+<p>然而，<strong>严格粘性会话（Strict Affinity）</strong>与动态批处理存在直接冲突：将请求硬性钉死在指定副本上会割裂集群的合批池，导致某些副本批次填不满而跌回带宽受限深渊，另一些热点副本却排起长队。生产级智能路由器因此采用<strong>软亲和性（Soft Affinity）</strong>：优先路由至缓存命中的副本，但当该副本的排队等待已超过跨机重算前缀或重传 LoRA 适配器的物理耗时时，果断溢出至负载更轻的备用节点。</p>
+<h3 id="llm-单-token-能耗账本与推理时计算演进">LLM 单 Token 能耗账本与推理时计算演进</h3>
+<p>加速器的基础功耗无论单卡跑 batch-1 还是满批都在持续燃烧，因此批处理效率与前缀复用同样主宰了<strong>单 Token 能耗（Joules per Token）</strong>。</p>
+<div class="callout"><p><strong>计算实例：一次对话的物理能耗账本</strong></p>
+<p>假设一台搭载 H100（TDP 700 W）+ 宿主机开销（300 W，整机 <strong>1,000 W</strong>）的生产大模型推理节点，在 114 并发、单流 8 tokens/s 下实现 <strong>912 tokens/s</strong> 聚合解码吞吐：</p>
+<ul>
+<li><strong>单 Token 能耗</strong>：$1{,}000\text{ W} / 912\text{ tokens/s} \approx \mathbf{1.0965\text{ J/token}}$。</li>
+<li><strong>500-token 回复总能耗</strong>：约 <strong>548.2 J</strong>（作为量级参考，Google 公布的 Gemini 文本提示中位数全设施能耗约 864 J / 0.24 Wh；给手机充满电约 40,000 J，烧开一杯水约 100,000 J）。</li>
+<li><strong>低利用率的能耗惩罚</strong>：若因批处理不当使 GPU 处于 10% 低利用率，GPU 仍耗约 300 W、宿主机仍耗 300 W，单 Token 能耗将暴涨至 <strong>6.6 J/token（基线的 6 倍）</strong>！</li>
+</ul>
+</div>
+<p>展望前沿，具备内部思维链搜索能力的<strong>推理模型（Reasoning Models / Inference-Time Compute）</strong>进一步改写了服务优化目标：传统服务把输出 Token 数视为固定值并追求端到端延迟趋零，而推理模型主动选择多花费大量中间推理 Token 来换取更高回答质量。每多生成 1 个思考 Token，都要实打实支付一步解码时间、多占一份 KV 缓存直到回答结束，并消耗一份焦耳能耗——答案质量由此与 TPOT、显存并发上限及单查询能耗直接挂钩。</p>
+<div class="callout"><p><strong>核心自检：LLM 服务基础</strong></p>
+<ul>
+<li><strong>TTFT 与 TPOT</strong>：将 50 ms TPOT 目标换算为生成速率（$1000/50 = 20\text{ tokens/s}$），并解释为何长提示词 Prefill 与小批量 Decode 的物理瓶颈完全不同。</li>
+<li><strong>连续批处理与 PagedAttention</strong>：对比定长请求批处理的填充浪费与迭代级调度，说明分页块表如何消除外部碎片并封顶内部碎片。</li>
+<li><strong>内存墙</strong>：解释为何在带宽受限区堆算力对 Decode 无效，以及提升 HBM 带宽、权重量化与批处理各自如何改写约束。</li>
+<li><strong>能耗经济学</strong>：说明为何低利用率会令单 Token 能耗暴涨数倍，以及前缀缓存如何同步削减 TTFT 与能耗。</li>
+</ul>
+</div>
+<hr>
+<h2 id="服务经济学与容量规划">服务经济学与容量规划</h2>
+<p>即便团队已通过批处理将单张 H100 的 ResNet-50 吞吐提升了数十倍，集群层面依然面临一道核心经济题：在满足同一 p99 SLO 下支撑 5,000 QPS，究竟买几张昂贵的 H100 更划算，还是买多倍数量的廉价 T4 更划算？训练成本是一次性的研发投入，而推理服务成本随线上请求量永续增长。<strong>苦涩的教训（The Bitter Lesson）</strong>进一步放大了这种不对称——靠算力规模取胜的模型越做越大，训练只需为规模付一次钱，服务却要为每一次用户点击重复买单。</p>
+<p>更耐人寻味的是<strong>杰文斯悖论（Jevons Paradox）</strong>在 AI 推理中的应验：随着硬件加速与软件编译持续压低单次推理边际成本（如公开 API 提示词价格在 2022 年底至 2025 年间呈多个数量级断崖式“智能通缩”——从初代 GPT-4 的约 30 美元/百万 Token，一路跌破 Gemini 1.5 Flash 的 0.10 美元与 DeepSeek-V3 未命中缓存的 0.30 美元），低廉的单位价格反而催生了此前经济上完全不可行的新兴高频产品形态，导致总查询量暴增。正如 Meta（Facebook）每天在全球业务中执行数十万亿次推理所揭示的：在超大规模线上服务中，持续性的推理算力与能源总拥有成本（TCO）早已远远碾压一次性的离线训练开支。</p>
+<h3 id="跨硬件单次推理成本">跨硬件单次推理成本</h3>
+<p>单看小时租金或单看峰值吞吐都会在波动流量下误导采购决策。<strong>单次推理成本（Cost per Inference）</strong>等于分配的总服务小时成本除以<strong>满足 SLO 约束的成功完成推理总数</strong>。当流量打满利用率时，GPU 靠极高的矩阵吞吐可以把单次成本压到 CPU 的数分之一；一旦夜间流量骤降、昂贵的 GPU 大量空转，单位成本就会瞬间反超。</p>
+<p>同时，实例启动速度也深度影响扩容经济性：GPU 实例因驱动初始化、镜像拉取、权重加载与预热，就绪速度往往慢于 CPU。对于两类硬件均可兼容的模型，可采用<strong>GPU+CPU 混合弹性架构</strong>：常驻 GPU 承接稳态基线流量，突发尖峰瞬时由启动更快的 CPU 节点兜底（前提是跨硬件输出语义完全一致）。</p>
+<div class="callout"><p><strong>示例：ResNet-50 云端跨硬件推理成本对比</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>云实例规格</strong></th>
+<th style="text-align:center"><strong>小时租金</strong></th>
+<th style="text-align:center"><strong>饱和吞吐</strong></th>
+<th style="text-align:center"><strong>每百万张图像成本</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>c5.xlarge（CPU）</strong></td>
+<td style="text-align:center">0.17 美元</td>
+<td style="text-align:center">50 张/秒</td>
+<td style="text-align:center"><strong>0.94 美元</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>g4dn.xlarge（T4 GPU）</strong></td>
+<td style="text-align:center">0.53 美元</td>
+<td style="text-align:center">400 张/秒</td>
+<td style="text-align:center"><strong>0.37 美元</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单张 H100 GPU（Batch-32）</strong></td>
+<td style="text-align:center">4.00 美元</td>
+<td style="text-align:center">7,040 张/秒</td>
+<td style="text-align:center"><strong>0.16 美元</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>系统洞察</strong>：满载时 H100 单位成本最低，但小时租金是 T4 的 7.5 倍，只有在流量足够饱满时才占优——持续流量低于约 <strong>3,000 张/秒</strong>时，按需配比的 T4 集群反而比一张半空转的 H100 更省钱。</p>
+</div>
+<h3 id="容量规划从-batch-1-到批处理的卡数跃迁">容量规划：从 Batch-1 到批处理的卡数跃迁</h3>
+<p>容量规划将<strong>峰值流量曲线</strong>、<strong>p99 延迟 SLO</strong> 与<strong>不同批大小下的服务速率</strong>转化为集群卡数。回顾前述 5,000 QPS 的 ResNet-50 集群规划：在 batch-1（283.4 张/秒/卡）与 67.5% 安全利用率下需要 27 张 H100（叠加 30% 波动裕度后需 <strong>36 张</strong>）；若采用 batch-32（7,040 张/秒/卡）按同等安全利用率系数折算，基础仅需 <strong>2 张 H100</strong>（叠加裕度后仅 <strong>3 张</strong>）！当然，批处理改变了等待分布，最终有效容量必须经含组批延迟与队列积压的真实压测认证，绝不能直接照搬 batch-1 的 M/M/1 系数签字上线。</p>
+<h3 id="生产案例研究单张-h100-部署-8b-参数-llama-3">生产案例研究：单张 H100 部署 8B 参数 Llama 3</h3>
+<p>为将前述全部 LLM 理论收束为一笔清晰的商业账，下面对单张 <strong>NVIDIA H100 SXM5（80 GiB = 85.9 GB 十进制 HBM3，3.35 TB/s 带宽，4 美元/小时）</strong> 上部署 <strong>AWQ 4-bit 量化版 Llama 3 8B</strong> 进行全维度拆解：</p>
+<ul>
+<li><strong>工作负载与 SLO</strong>：输入提示词 1,000 tokens（Prefill），生成回复 256 tokens（Decode），单请求总计 1,256 tokens；目标 <strong>TTFT &lt; 200 ms</strong>，<strong>TPOT &lt; 20 ms</strong>。</li>
+<li><strong>延迟拆解</strong>：
+<ul>
+<li><strong>Prefill（TTFT）</strong>：并行处理 1,000-token 提示词，按峰值算力 40% 持续效率计，模型侧 TTFT 估算为 <strong>41.3 ms</strong>，距 200 ms SLO 留有充足的接入、分词与排队余量。</li>
+<li><strong>Decode（TPOT）</strong>：AWQ 4-bit 权重仅占 <strong>4 GB</strong>。除以 3.35 TB/s HBM 带宽得纯权重读取下界 $4\text{ GB} / 3.35\text{ TB/s} \approx \mathbf{1.2\text{ ms}}$；计入 FP16 KV 缓存读取并假设经 CUDA Graph 捕获消除 32 层约 250–320 个微内核的逐个发射开销，建模 TPOT 约为 <strong>1.25 ms</strong>，生成全部 256 tokens 耗时约 $256 \times 1.25\text{ ms} = \mathbf{0.32\text{ s}}$。</li>
+</ul>
+</li>
+<li><strong>显存容量与并发驻留上限</strong>：85.9 GB 显存扣除 4 GB 权重剩约 81.9 GB；预留工作区后划出 <strong>77.3 GB</strong> 给 KV 缓存。AWQ 仅量化权重，KV 缓存仍为 FP16（每 Token 约 0.131 MB），因此最多驻留约 <strong>59 万（~0.6M）个 Token</strong>。按单请求 1,256 tokens 计，单卡显存可同时容纳的并发批大小上限高达约 <strong>469 个请求</strong>。</li>
+<li><strong>单位经济性核算</strong>：
+<ul>
+<li><strong>瓶颈 1（孤立 Prefill 吞吐天花板）</strong>：保守设定有效 Prefill 速率为 10,000 prompt tokens/s（低于纯模型 41.3 ms 推算值以扣除调度与内核折损），除以 1,000-token 提示词得准入速率上限 <strong>10 请求/秒</strong>。按包含输入与输出的总计 1,256 tokens 折算混合吞吐：$10 \times 1{,}256 \times 3{,}600 \approx \mathbf{4{,}520\text{ 万 tokens/小时}}$。</li>
+<li><strong>瓶颈 2（KV 驻留周转天花板）</strong>：由利特尔法则，用 469 并发除以单请求理想耗时，推算出的乐观周转速率比 10 req/s 高出十倍以上。</li>
+<li><strong>定价底线</strong>：较小者定生死——本场景受限于是孤立 Prefill 而非 KV 显存驻留。以 4 美元/小时除以 45.2M 混合 tokens/小时，得理论混合成本下界为 <strong>0.088 美元/百万 tokens</strong>！</li>
+</ul>
+</li>
+</ul>
+<p>必须强调：真实服务中 Prefill 与 Decode 共享同一张 GPU 并相互争抢资源，上述 0.088 美元/百万 tokens 仅是<strong>理论成本底线</strong>而非线上实测售价。最终决策必须通过完整的容量验收实验闭环：明确 TTFT/TPOT 百分位、可用性与显存留余 → 固定配置下沿并发梯度压测记录分布、拒绝率与峰值显存 → 取满足全部 SLO 条件的最低成本工作点作为最终部署方案。</p>
+<hr>
+<h2 id="谬误与陷阱">谬误与陷阱</h2>
+<p>在线服务将离线训练的直觉彻底颠倒。以下七大常见谬误与陷阱是导致生产系统 SLO 击穿、优化徒劳无功以及精度静默退化的首要元凶：</p>
+<div class="callout"><p><strong>谬误 1：降低模型推理延迟会按比例降低用户感知延迟</strong></p>
+<p>孤立看固定占比的阿姆达尔定律似乎说明系统提速不会超过模型本身，但在高负载动态排队系统中却会出现反直觉的<strong>超线性加速</strong>！在 M/M/1 队列中，平均排队等待时间为 $W_q = T_{\text{svc}}(1) \cdot \frac{\rho_{\text{serv}}}{1 - \rho_{\text{serv}}}$（其中 $\rho_{\text{serv}} = \lambda_{\text{arr}} T_{\text{svc}}(1)$）。在 80% 利用率、3.5 ms 服务时间下，仅排队就需 14.1 ms（总耗时 17.6 ms）。当内核优化把推理压缩近一半至 1.8 ms（2 倍提速）时，它在缩短服务时间的同时将利用率骤降至 41%，使排队等待从 14.1 ms 断崖跌至 1.2 ms（12 倍缩减）——端到端总延迟从 17.6 ms 骤降至 3.0 ms（<strong>6 倍系统级提速</strong>）！内核优化通过“缩服务+排队列”产生双重红利；反之，不带到达负载的孤立延迟剖析会完全错过用户体验的真正主宰者。</p>
+</div>
+<div class="callout"><p><strong>陷阱 2：以高利用率运行服务基础设施以最大化成本效率</strong></p>
+<p>团队常试图把线上 GPU 推至 90% 利用率以消灭“闲置浪费”。然而由排队公式可知，将利用率从 70% 推到 90% 虽节省了 22.2% 的建模硬件成本，却令平均响应时间暴涨 <strong>3 倍</strong>——对于 3.5 ms 服务，M/M/1 建模 p99 延迟将从约 54.1 ms 飙升至 <strong>162 ms</strong>。线上目标利用率（典型如 60%–70%）必须依据实测到达过程、服务方差、SLO 与容错裕度审慎设定。</p>
+</div>
+<div class="callout"><p><strong>谬误 3：训练验证精度保证线上服务精度</strong></p>
+<p>相同的权重文件绝不自动保证相同的预测结果。正如训练-服务偏差所示，缩放插值算法、RGB/BGR 通道顺序、数值精度或特征时效的细微差异都会把输入推出训练分布，在零报错的情况下造成验证集 95% 跌至线上 90% 这类静默准确率塌方。必须依靠共享预处理实现与线上任务质量监控兜底。</p>
+</div>
+<div class="callout"><p><strong>陷阱 4：使用平均延迟评估服务系统性能</strong></p>
+<p>平均延迟曲线平滑且易于计算，却对尾部灾难完全失明。在 70% 利用率、3.5 ms 服务时间下，平均延迟仅 11.8 ms，而 p99 已高达 <strong>54.1 ms</strong>（4.6 倍鸿沟）。生产监控必须始终围绕 SLO 指定的完整延迟分布与高分位点（p95/p99/p99.9）建设。</p>
+</div>
+<div class="callout"><p><strong>谬误 5：更大的批处理量总能在不影响延迟 SLO 的前提下提升吞吐</strong></p>
+<p>在参考 ResNet-50 画像中，将批大小从 16 扩至 32 虽让饱和吞吐提升 77% 且纯推理耗时仅从 4.0 ms 微增至 4.5 ms，但在 500 QPS 流量下，凑满 32 个请求的平均组批形成等待却从 15 ms 暴涨至 <strong>31 ms</strong>！叠加变长输入的填充浪费与队列积压，盲目拉大批次极易直接击穿紧迫的 p99 目标。</p>
+</div>
+<div class="callout"><p><strong>陷阱 6：使用缺乏代表性的数据校准量化范围</strong></p>
+<p>PTQ 依赖校准集的激活极值决定 INT8 缩放因子。用与线上分布脱节的随手抽样数据集校准，会导致推理期大量激活被粗暴截断或下溢（典型示例准确率从 76.1% 跌至 72.9%，暴跌 3.2 个百分点）。校准与验证集必须真实覆盖线上服务支持的输入分布。</p>
+</div>
+<div class="callout"><p><strong>谬误 7：冷启动延迟仅影响第一个请求</strong></p>
+<p>冷启动恰恰在系统最急需算力的时刻——流量突增、版本发布与故障恢复——集中爆发。若 10 个新扩容实例各需 30 秒现场编译，虽并行预热仍会造成整整 <strong>30 秒的算力真空期</strong>，而任何提前打到未预热副本的请求延迟都会从 5 ms 恶化至 500 ms。弹性扩容预算必须囊括加载、编译、预热与健康检查全时长，并通过预编译引擎、温热资源池与准入控制兜底。</p>
+</div>
+<hr>
+<h2 id="本章小结与核心公式速查">本章小结与核心公式速查</h2>
+<p>模型服务将经过验证的模型真正推向不可预测的实时流量。在线请求在训练熟悉的吞吐维度之上，叠加了延迟分布、队列动力学、流量剧变与容错裕度四大约束。有效的服务优化绝不能只盯着神经网络本身，而必须先逐段剖析完整请求路径——从网络协议、序列化、预处理、排队、动态批处理、编译与精度、节点隔离，一直延伸到冷启动管理与训练-服务一致性校验。面对自回归流式生成的大语言模型，整个工具箱更被拉升至新维度：延迟拆分为 TTFT 与 TPOT，批处理细化至迭代级连续调度与分块预填充，单步解码受限于显存带宽墙（可用投机解码与权重量化突破），而并发上限最终由 KV 缓存容量与 PagedAttention/前缀缓存主宰。最终，一切内核加速与架构优化只有转化为<strong>满足 SLO 的有效吞吐、更少的集群卡数与更低的单次推理/单百万 Token 成本</strong>，才算真正兑现了工程价值。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align:left"><strong>核心工程量</strong></th>
+<th style="text-align:left"><strong>计算公式</strong></th>
+<th style="text-align:left"><strong>适用前提与物理角色</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>稳态在途请求数（利特尔法则）</strong></td>
+<td style="text-align:left">$Q_{\text{req}} = \lambda_{\text{arr}} \cdot T_{\text{lat}}$</td>
+<td style="text-align:left">任意稳态队列；换算并发与缓冲需求</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>平均响应时间（M/M/1）</strong></td>
+<td style="text-align:left">$T_{\text{lat}} = \frac{\text{service time}}{1 - \rho_{\text{serv}}}$</td>
+<td style="text-align:left">泊松到达/单服务台；揭示高利用率发散</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>p99 尾部响应时间（M/M/1）</strong></td>
+<td style="text-align:left">$T_{\text{lat,p99}} \approx \frac{4.6 \cdot \text{service time}}{1 - \rho_{\text{serv}}}$</td>
+<td style="text-align:left">推导安全利用率上限与容量规划基线</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>计数触发组批延迟</strong></td>
+<td style="text-align:left">$L_{\text{lat,batch}} \approx \frac{B - 1}{2\lambda_{\text{arr}}} + T_{\text{svc}}(B)$</td>
+<td style="text-align:left">量化低流量下的形成延迟与推理膨胀</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>固定日历窗口平均等待</strong></td>
+<td style="text-align:left">$\mathbb{E}[L_{\text{lat,wait}}] = \frac{T_{\text{window}}}{2}$</td>
+<td style="text-align:left">泊松到达下窗口时间预算估算</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>批处理饱和有效吞吐</strong></td>
+<td style="text-align:left">$\mu_{\text{eff}}(B) \approx \frac{B}{T_{\text{svc}}(B)}$</td>
+<td style="text-align:left">流水化重叠下的单副本服务能力上限</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>保守尾部组批包络</strong></td>
+<td style="text-align:left">$L_{\text{lat,envelope}} = T_{\text{window}} + T_{\text{svc}}(B_{\text{req,p99}})$</td>
+<td style="text-align:left">筛查满窗与 99 分位批大小同时发生的尾延迟</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>LLM 单 Token 解码带宽下界</strong></td>
+<td style="text-align:left">$T_{\text{token}} \approx \frac{D_{\text{vol}}}{\text{BW}_{\text{accelerator}}}$</td>
+<td style="text-align:left">经图捕获的 Batch-1 解码硬物理地板</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>投机解码单轮期望产出 Token</strong></td>
+<td style="text-align:left">$\mathbb{E}[\text{tokens}] = \frac{1 - \alpha^{\gamma+1}}{1 - \alpha}$</td>
+<td style="text-align:left">独立接受率 $\alpha$ 与草稿步数 $\gamma$ 下的验证增益</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单 Token KV 缓存显存占用</strong></td>
+<td style="text-align:left">$2\,N_L\,H_{\text{KV}}\,d_{\text{head}}\,s_{\text{elem}}$ 字节</td>
+<td style="text-align:left">核算 LLM 长上下文并发驻留上限</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单次推理经济成本</strong></td>
+<td style="text-align:left">分配小时总成本 $\div$ 每小时满足 SLO 的完成推理数</td>
+<td style="text-align:left">跨硬件与跨精度基础设施选型终极标尺</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><p><strong>本章核心要点：彻底倒置训练优先级</strong></p>
+<ul>
+<li><strong>服务即延迟经济学</strong>：训练在长周期上追逐吞吐，服务则在固定单请求预算内精打细算序列化、预处理、排队、推理、后处理与网络开销。</li>
+<li><strong>利用率即等待时间</strong>：在 M/M/1 近似下，利用率从 80% 升至 90% 会使平均响应时间从 5 倍服务时间翻倍至 10 倍；预留裕度是抵御突发的生命线。</li>
+<li><strong>越快的模型越暴露全链路短板</strong>：一旦加速器将前向压至亚毫秒级，图像解码与分词便成为主角，优化对象必须上升为整条请求路径。</li>
+<li><strong>批处理顺应流量形态而非盲从习惯</strong>：云端泊松 API 用动态窗口，多传感器同步流靠帧周期对齐，移动端单流直跑 batch-1 保能效。</li>
+<li><strong>偏差在不报错中摧毁精度</strong>：跨训练与服务的预处理分歧无声篡改输入分布，必须靠共享变换算子与线上质量切片监控严防死守。</li>
+<li><strong>运行时与精度直接换算为集群账单</strong>：图编译、算子融合与低精度量化直接削减所需 GPU 卡数与单请求成本。</li>
+<li><strong>LLM 服务本质是显存带宽与容量管理</strong>：小批量解码受限于权重带宽墙，高并发受限于 KV 缓存容量；连续批处理、PagedAttention、分块预填充、前缀缓存与投机解码协同撬动每瓦特、每美元的有效 Token 产出。</li>
+</ul>
+</div>
+<div class="callout"><p><strong>承上启下：从“跑得快”到“持续算得对”</strong></p>
+<p>本章围绕既定负载完成了请求路径的全栈性能闭环：预算受控、裕度充足、吞吐转化为单位经济成本。但跑得快并不等于答案一直正确——训练-服务偏差已揭示了流水线不一致的静默危害，而在真实世界分布随时间推移发生漂移（Drift）时，模型同样会在零报错中逐渐失效。下一章（MLOps）将把工程视角从单请求性能拓展至模型的全运维生命周期，借助质量监控、特征存储、模型注册表以及带回滚机制的渐进式发布体系，确保模型在持续迭代中既快又准、稳健可控。</p>
+</div>
+</article>
+      
+      <nav class="chapter-pager" aria-label="章节导航">
+        <a class="pager-card prev" href="../vol1-12-benchmarking/"><span class="pager-dir">← 上一章 (V1·C12)</span><span class="pager-title">基准测试与性能度量</span></a>
+        <a class="pager-card next" href="../vol1-14-ml-ops/"><span class="pager-dir">下一章 (V1·C14) →</span><span class="pager-title">MLOps 自动化运维</span></a>
+      </nav>
+    </main>
+    <aside class="toc-sidebar" aria-label="本页目录"><div class="toc-title">本页目录</div><ul class="toc-list"><li class="toc-h2"><a href="#本章导读">本章导读</a></li><li class="toc-h2"><a href="#服务范式倒置">服务范式倒置</a></li><li class="toc-h2"><a href="#服务模式与部署位置">服务模式与部署位置</a></li><li class="toc-h3"><a href="#静态推理与动态推理">静态推理与动态推理</a></li><li class="toc-h3"><a href="#服务架构光谱">服务架构光谱</a></li><li class="toc-h2"><a href="#服务系统架构">服务系统架构</a></li><li class="toc-h3"><a href="#内部架构与请求流转">内部架构与请求流转</a></li><li class="toc-h3"><a href="#接口协议与序列化">接口协议与序列化</a></li><li class="toc-h3"><a href="#负载均衡层">负载均衡层</a></li><li class="toc-h2"><a href="#请求生命周期">请求生命周期</a></li><li class="toc-h3"><a href="#延迟预算">延迟预算</a></li><li class="toc-h3"><a href="#逐阶段延迟拆解">逐阶段延迟拆解</a></li><li class="toc-h3"><a href="#分辨率与输入尺寸权衡">分辨率与输入尺寸权衡</a></li><li class="toc-h3"><a href="#后处理">后处理</a></li><li class="toc-h3"><a href="#硬件利用率与请求流水化">硬件利用率与请求流水化</a></li><li class="toc-h2"><a href="#排队论与尾部延迟">排队论与尾部延迟</a></li><li class="toc-h3"><a href="#利特尔法则littles-law">利特尔法则（Little's Law）</a></li><li class="toc-h3"><a href="#利用率-延迟非线性关系">利用率-延迟非线性关系</a></li><li class="toc-h3"><a href="#尾部延迟与容量规划">尾部延迟与容量规划</a></li><li class="toc-h3"><a href="#尾部延迟容错技术">尾部延迟容错技术</a></li><li class="toc-h3"><a href="#多副本扩展与规模化长尾效应">多副本扩展与规模化长尾效应</a></li><li class="toc-h2"><a href="#吞吐量优化与动态批处理">吞吐量优化与动态批处理</a></li><li class="toc-h3"><a href="#为何批处理能带来数量级收益">为何批处理能带来数量级收益</a></li><li class="toc-h3"><a href="#组批形成延迟与延迟-吞吐前沿">组批形成延迟与延迟-吞吐前沿</a></li><li class="toc-h3"><a href="#静态批处理与动态批处理">静态批处理与动态批处理</a></li><li class="toc-h3"><a href="#动态批处理的定量分析与工程配置">动态批处理的定量分析与工程配置</a></li><li class="toc-h3"><a href="#流量形态与批处理策略匹配">流量形态与批处理策略匹配</a></li><li class="toc-h2"><a href="#推理运行时选择与精度工程">推理运行时选择与精度工程</a></li><li class="toc-h3"><a href="#运行时约束图谱">运行时约束图谱</a></li><li class="toc-h3"><a href="#运行时生态与配置">运行时生态与配置</a></li><li class="toc-h3"><a href="#服务期数值精度选择">服务期数值精度选择</a></li><li class="toc-h2"><a href="#节点级优化">节点级优化</a></li><li class="toc-h3"><a href="#运行时图编译与-cuda-graphs">运行时图编译与 CUDA Graphs</a></li><li class="toc-h3"><a href="#确定性延迟与资源隔离">确定性延迟与资源隔离</a></li><li class="toc-h3"><a href="#cpu-推理优化">CPU 推理优化</a></li><li class="toc-h3"><a href="#服务节点性能剖析profiling">服务节点性能剖析（Profiling）</a></li><li class="toc-h2"><a href="#模型加载多模型服务与版本管理">模型加载、多模型服务与版本管理</a></li><li class="toc-h3"><a href="#冷启动与初始化动力学">冷启动与初始化动力学</a></li><li class="toc-h3"><a href="#加载策略与序列化格式">加载策略与序列化格式</a></li><li class="toc-h3"><a href="#模型缓存基础设施">模型缓存基础设施</a></li><li class="toc-h3"><a href="#多模型服务与显存隔离">多模型服务与显存隔离</a></li><li class="toc-h3"><a href="#训练-服务偏差training-serving-skew">训练-服务偏差（Training-Serving Skew）</a></li><li class="toc-h2"><a href="#大语言模型llm服务">大语言模型（LLM）服务</a></li><li class="toc-h3"><a href="#核心性能指标ttft-与-tpot">核心性能指标：TTFT 与 TPOT</a></li><li class="toc-h3"><a href="#解码物理下界the-decode-floor">解码物理下界（The Decode Floor）</a></li><li class="toc-h3"><a href="#解码策略与流式输出">解码策略与流式输出</a></li><li class="toc-h3"><a href="#连续批处理分块预填充与投机解码">连续批处理、分块预填充与投机解码</a></li><li class="toc-h3"><a href="#pagedattention-与-kv-缓存显存管理">PagedAttention 与 KV 缓存显存管理</a></li><li class="toc-h3"><a href="#会话亲和性约束">会话亲和性约束</a></li><li class="toc-h3"><a href="#llm-单-token-能耗账本与推理时计算演进">LLM 单 Token 能耗账本与推理时计算演进</a></li><li class="toc-h2"><a href="#服务经济学与容量规划">服务经济学与容量规划</a></li><li class="toc-h3"><a href="#跨硬件单次推理成本">跨硬件单次推理成本</a></li><li class="toc-h3"><a href="#容量规划从-batch-1-到批处理的卡数跃迁">容量规划：从 Batch-1 到批处理的卡数跃迁</a></li><li class="toc-h3"><a href="#生产案例研究单张-h100-部署-8b-参数-llama-3">生产案例研究：单张 H100 部署 8B 参数 Llama 3</a></li><li class="toc-h2"><a href="#谬误与陷阱">谬误与陷阱</a></li><li class="toc-h2"><a href="#本章小结与核心公式速查">本章小结与核心公式速查</a></li></ul></aside>
+  </div>
+  <div class="lightbox" id="imgLightbox" hidden><img id="lightboxImg" src="" alt="" /></div>
+  <script src="../assets/app.js"></script>
+  
+</body>
+</html>
